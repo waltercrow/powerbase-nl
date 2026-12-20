@@ -50,7 +50,7 @@ body:has(.login) main { max-width: none; padding: 0; }
   --l-line: #ffffff17; --l-blood: #8a0f1d; --l-blood-hi: #b3172b; --l-gold: #b89b6a;
   position: relative; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; overflow: hidden;
   color: var(--l-text);
-  background: linear-gradient(180deg, #6b0a1a 0%, #3a0610 22%, #14080b 52%, var(--l-bg) 78%);
+  background: linear-gradient(180deg, #8a0303 0, #660208 70px, #350307 150px, #170506 210px, var(--l-bg) 250px);
 }
 /* granulado de papel velho */
 .login::before {
