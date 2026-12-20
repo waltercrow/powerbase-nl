@@ -319,3 +319,73 @@ button.wide { width: 100%; padding: 11px; font-weight: 600; margin-top: 6px; }
   .cal-day .tag { font-size: 9px; }
   .cal-day .seal { width: 14px; height: 14px; top: 5px; right: 5px; }
 }
+
+/* Perfil do jogador */
+.crumbs { margin: 0 0 18px; font-size: 13px; color: var(--dim); }
+.crumbs a { color: var(--dim); text-decoration: none; }
+.crumbs a:hover { color: var(--text); }
+.crumbs span { margin: 0 6px; color: var(--faint); }
+.pf-head { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 28px; }
+.pf-head .avatar { box-shadow: 0 0 0 3px #a3122a55; }
+.pf-who { flex: 1; min-width: 220px; }
+.pf-who h1 { font-size: 36px; margin: 0 0 4px; }
+.pf-who p { margin: 0; color: var(--dim); font-size: 14px; }
+.pf-stats { display: flex; gap: 32px; margin: 0; }
+.pf-stats div { text-align: right; }
+.pf-stats dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+.pf-stats dd { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pf-stats dd.gold { color: #d9b56a; }
+.pf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; margin-top: 8px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+.pf-side { display: flex; flex-direction: column; gap: 20px; }
+.pf-side h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.pf-none { margin: 0; color: var(--dim); font-size: 14px; }
+.pf-deck-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.pf-deck-head h2 { margin: 0 0 4px; font-family: var(--font-book), serif; font-size: 26px; font-weight: 600; }
+.pf-deck-head p { margin: 0; font-size: 13px; color: var(--dim); }
+.pf-deck-tools { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.pf-deck-tools .btn-ghost { margin: 0; }
+.chip { padding: 6px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.pf-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pf-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.pf-table td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.pf-table tbody tr:last-child td { border-bottom: 0; }
+.pf-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-table .gw { font-weight: 700; }
+.pf-table .dim { color: var(--dim); white-space: nowrap; }
+.pf-table .deck { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-decks { list-style: none; margin: 0; padding: 0; }
+.pf-decks a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; font-size: 14px; color: var(--text); }
+.pf-decks a:hover { background: #ffffff08; }
+.pf-decks a.on { background: #a3122a26; box-shadow: inset 3px 0 0 var(--accent-hi); }
+.pf-decks small { color: var(--faint); }
+.pf-decks em { font-style: normal; color: var(--dim); white-space: nowrap; }
+.deck-sheet .crypt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.deck-sheet .crypt th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.deck-sheet .crypt td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+.deck-sheet .crypt .n { width: 36px; color: var(--dim); text-align: right; padding-right: 4px; }
+.deck-sheet .crypt .name { font-weight: 600; }
+.deck-sheet .crypt .c { text-align: center; width: 64px; }
+.deck-sheet .crypt .dim { color: var(--dim); }
+.deck-sheet .disc { font-size: 12px; letter-spacing: .04em; color: var(--dim); }
+.deck-sheet .disc > * { margin-right: 5px; }
+.deck-sheet .disc b { color: #f1dcdc; }
+.lib-title { margin: 22px 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.lib-cols { columns: 3 200px; column-gap: 28px; }
+.lib-group { break-inside: avoid; margin-bottom: 14px; }
+.lib-group h4 { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #d4606f; }
+.lib-group ul { list-style: none; margin: 0; padding: 0; }
+.lib-group li { font-size: 14px; padding: 2px 0; }
+.lib-group .n { display: inline-block; width: 22px; text-align: right; margin-right: 8px; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .pf-grid { grid-template-columns: 1fr; }
+  .pf-stats { width: 100%; justify-content: space-between; gap: 12px; }
+  .pf-stats div { text-align: left; }
+  .pf-stats dd { font-size: 22px; }
+  .pf-who h1 { font-size: 28px; }
+  .deck-sheet .crypt .c:nth-of-type(3), .deck-sheet .crypt th.c:nth-of-type(3) { display: none; }
+  .deck-sheet .crypt td, .deck-sheet .crypt th { padding: 8px 5px; }
+  .deck-sheet .crypt .name { white-space: nowrap; }
+  .deck-sheet .crypt .c { width: 40px; }
+  .panel { padding: 16px; }
+}
