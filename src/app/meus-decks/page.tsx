@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { DeckSheet } from "@/components/DeckSheet";
 import { requirePlayer } from "@/lib/auth";
 import { cryptInfo } from "@/lib/cardInfo";
+import { HandTester } from "./HandTester";
 import { playerDecks, playerHistory } from "@/lib/queries";
 import { ARCHETYPES, deckDiff, deckLegality, deckNumbers, deckPerf, deckText, type DeckPlay } from "@/lib/deckStats";
 import { DeleteDeck } from "./DeleteDeck";
@@ -22,7 +23,7 @@ const ORDERS = [
   { key: "gw", label: "GW" },
 ] as const;
 
-export default async function MeusDecksPage({ searchParams }: { searchParams: Promise<{ deck?: string; erro?: string; ok?: string; ordem?: string }> }) {
+export default async function MeusDecksPage({ searchParams }: { searchParams: Promise<{ deck?: string; erro?: string; ok?: string; ordem?: string; aba?: string }> }) {
   const player = await requirePlayer();
   const sp = await searchParams;
   const [decks, history] = await Promise.all([playerDecks(player.id), playerHistory(player.id)]);
@@ -31,6 +32,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
     const rows = history.filter((h) => h.deckVersionId && versionIds.includes(h.deckVersionId));
     return { days: rows.length, tables: rows.reduce((n, r) => n + r.tables, 0), gw: rows.reduce((n, r) => n + r.gw, 0) };
   };
+  const tab = sp.aba === "testar" ? "testar" : "deck";
   const order = ORDERS.find((o) => o.key === sp.ordem)?.key ?? "nome";
   const lastPlayed = (versionIds: number[]) => history.find((h) => h.deckVersionId && versionIds.includes(h.deckVersionId))?.date ?? "";
   const sortedDecks = decks
@@ -96,14 +98,14 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
           <div className="md-side">
             <div className="md-order">
               {ORDERS.map((o) => (
-                <Link key={o.key} href={q({ ordem: o.key, deck: selected ? String(selected.deck.id) : undefined })} className={o.key === order ? "on" : ""}>
+                <Link key={o.key} href={q({ ordem: o.key, deck: selected ? String(selected.deck.id) : undefined, aba: tab === "testar" ? "testar" : undefined })} className={o.key === order ? "on" : ""}>
                   {o.label}
                 </Link>
               ))}
             </div>
             <nav className="md-list">
               {sortedDecks.map(({ deck, versions, u }) => (
-                <Link key={deck.id} href={q({ deck: String(deck.id) })} className={deck.id === selected?.deck.id ? "on" : ""}>
+                <Link key={deck.id} href={q({ deck: String(deck.id), aba: tab === "testar" ? "testar" : undefined })} className={deck.id === selected?.deck.id ? "on" : ""}>
                   <strong>
                     {deck.isMain && <span className="md-star" title="Deck principal">★</span>}
                     {deck.name}
@@ -184,6 +186,22 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                 {selected.deck.isMain && " Este é o seu deck principal: ele aparece primeiro no seu perfil."}
               </p>
 
+              <nav className="md-tabs">
+                <Link href={q({ deck: String(selected.deck.id) })} className={tab === "testar" ? undefined : "on"}>Deck</Link>
+                <Link href={q({ deck: String(selected.deck.id), aba: "testar" })} className={tab === "testar" ? "on" : undefined}>Testar mão</Link>
+              </nav>
+
+              {tab === "testar" ? (
+                <HandTester
+                  deckId={selected.deck.id}
+                  crypt={latest.cards.filter((c) => c.kind === "Crypt").map((c) => {
+                    const i = info.get(c.id);
+                    return { id: c.id, name: c.name, count: c.count, capacity: i?.capacity ?? null, disciplines: i?.disciplines ?? [], img: i?.img ?? "" };
+                  })}
+                  library={latest.cards.filter((c) => c.kind === "Library").map((c) => ({ id: c.id, name: c.name, count: c.count, types: c.types, img: info.get(c.id)?.img ?? "" }))}
+                />
+              ) : (
+              <>
               <div className="md-about">
                 <form action={setDeckArchetype} className="md-arch-form">
                   <input type="hidden" name="deckId" value={selected.deck.id} />
@@ -359,6 +377,8 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                     })}
                   </ol>
                 </div>
+              )}
+              </>
               )}
             </section>
           )}

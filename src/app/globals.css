@@ -960,3 +960,34 @@ li.done .ck { background: #9fd3a6; border-color: #9fd3a6; color: #10220f; }
   .mk-cotd { grid-template-columns: 1fr; justify-items: center; text-align: left; }
   .mk-new .mk-form { position: static; width: 100%; margin-top: 8px; }
 }
+
+/* ---------- Meus decks: abas e Testar mão ---------- */
+.md-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 14px 0 18px; }
+.md-tabs a { padding: 10px 14px; font-size: 14px; color: var(--dim); text-decoration: none; }
+.md-tabs a.on { color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-hi); }
+.ht { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
+.ht-table { border-radius: 16px; padding: 20px; background: radial-gradient(ellipse at 50% 0, #1f3a26 0, #12201a 60%, #0e1813 100%); border: 1px solid #2a4a33; }
+.ht-zone { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #a9c9b0; margin: 0 0 8px; }
+.ht-zone span { text-transform: none; letter-spacing: 0; color: #a9c9b099; }
+.ht-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.ht-card { position: relative; width: 86px; display: flex; flex-direction: column; gap: 4px; padding: 0; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
+button.ht-card { cursor: pointer; transition: transform .12s; }
+button.ht-card:hover { transform: translateY(-4px); }
+.ht-card .card-art { width: 86px; }
+.ht-card.new .card-art { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ht-card small { font-size: 11px; line-height: 1.2; color: #e6dcd8; }
+.ht-card em { font-style: normal; font-size: 10px; color: #a9c9b0; }
+.ht-cap { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 11px; box-shadow: 0 2px 6px #000a; }
+.ht-played { margin: -8px 0 14px; font-size: 12px; color: #a9c9b0; }
+.ht-ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ht-ctrl .faint { margin-left: auto; font-size: 12px; }
+.ht-side { display: flex; flex-direction: column; gap: 14px; }
+.ht-side .panel { padding: 14px 16px; }
+.ht-side h3 { margin: 0 0 6px; font-size: 14px; }
+.ht-kv { margin: 0; }
+.ht-kv div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.ht-kv dt { color: var(--dim); }
+.ht-kv dd { margin: 0; font-weight: 600; text-align: right; }
+.ht-reset { margin-top: 8px; padding: 0; background: none; color: var(--faint); font-size: 12px; text-decoration: underline; }
+.ht-tip { margin: 0; padding: 12px 14px; border-radius: 10px; background: #d9b56a10; border: 1px solid #d9b56a44; font-size: 13px; color: #eadcc2; }
+@media (max-width: 960px) { .ht { grid-template-columns: 1fr; } }
