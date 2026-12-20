@@ -62,8 +62,8 @@ body:has(.login) main { max-width: none; padding: 0; }
 .login > * { position: relative; z-index: 1; }
 
 .login-hero { display: flex; flex-direction: column; padding: 64px 64px 56px; }
-.login-brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-gothic), serif; font-weight: 600; letter-spacing: .2em; font-size: 13px; color: #d9cbc8; }
-.login-brand svg { color: var(--l-blood-hi); filter: drop-shadow(0 0 6px #b3172b88); }
+.login-brand { display: flex; align-items: center; gap: 14px; font-family: var(--font-gothic), serif; font-weight: 700; letter-spacing: .2em; font-size: 15px; color: #fff; text-shadow: 0 1px 8px #0008; }
+.pb-mark { width: 48px; height: 48px; flex: none; background: #f6efed; -webkit-mask: url(/powerbase-logo.png) center / contain no-repeat; mask: url(/powerbase-logo.png) center / contain no-repeat; filter: drop-shadow(0 1px 8px #0009); }
 .login-pitch { margin: auto 0; max-width: 520px; }
 .login-pitch .vtes { display: block; width: min(100%, 360px); height: auto; opacity: .72; margin-bottom: 34px; }
 .login-pitch h1 { font-family: var(--font-gothic), serif; font-weight: 500; font-size: clamp(28px, 3vw, 40px); line-height: 1.25; letter-spacing: .04em; margin: 0 0 18px; text-shadow: 0 2px 24px #8a0f1d66; }

@@ -21,7 +21,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
     <div className="login">
       <section className="login-hero">
         <div className="login-brand">
-          <DropIcon />
+          <span className="pb-mark" aria-hidden />
           POWERBASE NL
         </div>
         <div className="login-pitch">
@@ -73,14 +73,6 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         </div>
       </section>
     </div>
-  );
-}
-
-function DropIcon() {
-  return (
-    <svg width="18" height="24" viewBox="0 0 18 24" aria-hidden>
-      <path fill="currentColor" d="M9 0C9 0 0 10.5 0 15.5A9 8.5 0 0 0 18 15.5C18 10.5 9 0 9 0Z" />
-    </svg>
   );
 }
 
