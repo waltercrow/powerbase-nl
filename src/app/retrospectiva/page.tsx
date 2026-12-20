@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { awardByKey } from "@/lib/awards";
-import { shortDate, todayIso, MONTHS } from "@/lib/dates";
-import { achievements } from "@/lib/profile";
+import { MONTHS, shortDate, todayIso } from "@/lib/dates";
 import { allAwardRows, datedResultRows, pastGameDayDates, photoVersions } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { deckRowsForPeriod } from "@/lib/queries";
@@ -36,17 +35,7 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
   const deckOfYear = computeDeckStandings(deckRows)[0];
   const totalGw = rows.reduce((n, r) => n + r.gw, 0);
 
-  // Conquistas ganhas no ano: as entregues pelo organizador e as automáticas.
   const yearAwards = awards.filter((a) => (a.date ?? "").startsWith(year));
-  const conquests = [
-    ...yearAwards.filter((a) => awardByKey.get(a.award)?.kind === "conquista").map((a) => ({ date: a.date!, rare: true, playerId: a.playerId, playerName: a.playerName, name: awardByKey.get(a.award)!.name, how: awardByKey.get(a.award)!.how })),
-    ...standings.flatMap((s) =>
-      achievements(allRows, s.playerId)
-        .filter((b) => b.earnedOn?.startsWith(year))
-        .map((b) => ({ date: b.earnedOn!, rare: false, playerId: s.playerId, playerName: s.playerName, name: b.name, how: b.how })),
-    ),
-  ];
-  conquests.sort((a, b) => Number(b.rare) - Number(a.rare) || a.date.localeCompare(b.date));
   const highlights = yearAwards.filter((a) => awardByKey.get(a.award)?.kind === "destaque");
   const byMonth = new Map<number, typeof highlights>();
   for (const h of highlights) {
@@ -70,6 +59,11 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
         <p className="rt-sub">
           {yearDays.length} dias de jogo · {standings.length} jogadores · {totalGw} GW
         </p>
+        {me && standings.some((s) => s.playerId === me.id) && (
+          <Link href={`/retrospectiva/wrapped?ano=${year}`} className="rt-cta">
+            Ver o seu ano na Jyhad →
+          </Link>
+        )}
       </header>
 
       {standings.length === 0 ? (
@@ -113,25 +107,6 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
               </div>
             )}
           </section>
-
-          {conquests.length > 0 && (
-            <section className="rt-section">
-              <h2>Conquistas do ano</h2>
-              <ul className="rt-conquests">
-                {conquests.map((c, i) => (
-                  <li key={i} className={c.rare ? "rare" : ""}>
-                    <i className="seal" />
-                    <div>
-                      <strong>{c.name}</strong> · <Link href={`/jogadores/${c.playerId}?periodo=${year}`}>{c.playerName}</Link>
-                      <small>
-                        {c.how} · {shortDate(c.date)}
-                      </small>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           {highlights.length > 0 && (
             <section className="rt-section">
