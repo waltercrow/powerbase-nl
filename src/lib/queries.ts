@@ -119,6 +119,7 @@ export async function deckRowsForPeriod(period: Period) {
     .select({
       deckId: schema.decks.id,
       deckName: schema.decks.name,
+      archetype: schema.decks.archetype,
       playerId: schema.players.id,
       playerName: schema.players.name,
       tables: schema.results.tables,

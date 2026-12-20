@@ -49,6 +49,12 @@ export const decks = pgTable("decks", {
   sourceUrl: text("source_url"),
   /** Lista privada: o nome do deck continua aparecendo, mas as cartas só o dono e o organizador veem. */
   isPrivate: boolean("is_private").notNull().default(false),
+  /** Arquétipo escolhido pelo dono (Stealth Bleed, Wall...). */
+  archetype: text("archetype"),
+  /** Notas que só o dono vê. */
+  notes: text("notes").notNull().default(""),
+  /** Deck que aparece em destaque no perfil. No máximo um por jogador. */
+  isMain: boolean("is_main").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

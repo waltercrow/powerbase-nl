@@ -240,3 +240,75 @@ export async function deleteDeck(formData: FormData) {
   revalidatePath("/meus-decks");
   redirect("/meus-decks?ok=apagado");
 }
+
+/** Define o arquétipo do deck (texto livre, com sugestões na tela). */
+export async function setDeckArchetype(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const archetype = String(formData.get("archetype") ?? "").trim().slice(0, 40);
+  if (await ownDeck(deckId)) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ archetype: archetype || null }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/", "layout");
+  }
+  redirect(`/meus-decks?deck=${deckId}`);
+}
+
+/** Guarda as notas pessoais do deck. Só o dono vê. */
+export async function saveDeckNotes(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const notes = String(formData.get("notes") ?? "").slice(0, 4000);
+  if (await ownDeck(deckId)) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ notes }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/meus-decks");
+  }
+  redirect(`/meus-decks?deck=${deckId}&ok=notas`);
+}
+
+/** Marca (ou desmarca) o deck principal, que aparece em destaque no perfil. */
+export async function toggleMainDeck(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const deck = await ownDeck(deckId);
+  if (deck) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ isMain: false }).where(eq(schema.decks.playerId, deck.playerId));
+    if (!deck.isMain) await db.update(schema.decks).set({ isMain: true }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/", "layout");
+  }
+  redirect(`/meus-decks?deck=${deckId}`);
+}
+
+/** Cria um deck novo com as cartas da versão atual, para montar uma variante. */
+export async function duplicateDeck(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const deck = await ownDeck(deckId);
+  if (!deck) redirect("/meus-decks");
+  const db = await getDb();
+  const [latest] = await db
+    .select()
+    .from(schema.deckVersions)
+    .where(eq(schema.deckVersions.deckId, deckId))
+    .orderBy(desc(schema.deckVersions.version))
+    .limit(1);
+  if (!latest) redirect(`/meus-decks?deck=${deckId}`);
+  const [copy] = await db
+    .insert(schema.decks)
+    .values({
+      playerId: deck.playerId,
+      name: `${deck.name} (cópia)`.slice(0, 80),
+      source: "texto",
+      archetype: deck.archetype,
+      isPrivate: deck.isPrivate,
+    })
+    .returning();
+  await db.insert(schema.deckVersions).values({
+    deckId: copy.id,
+    version: 1,
+    cards: latest.cards,
+    hash: latest.hash,
+    cryptCount: latest.cryptCount,
+    libraryCount: latest.libraryCount,
+  });
+  revalidatePath("/meus-decks");
+  redirect(`/meus-decks?deck=${copy.id}&ok=duplicado`);
+}

@@ -80,10 +80,13 @@ export default async function PlayerPage({
   const played = decks
     .flatMap(({ deck, versions }) => versions.filter((v) => usage.has(v.id)).map((v) => ({ deck, version: v, ...usage.get(v.id)! })))
     .sort((a, b) => b.tables - a.tables || b.gw - a.gw);
-  const selected = played.find((p) => String(p.version.id) === sp.deck) ?? played[0];
+  const selected =
+    played.find((p) => String(p.version.id) === sp.deck) ??
+    played.filter((p) => p.deck.isMain).sort((a, b) => b.version.version - a.version.version)[0] ??
+    played[0];
   const viewer = await currentPlayer();
   const listVisible = !selected?.deck.isPrivate || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
-  const info = selected && listVisible ? await cryptInfo(selected.version.cards.filter((c) => c.kind === "Crypt").map((c) => c.id)) : new Map();
+  const info = selected && listVisible ? await cryptInfo(selected.version.cards.map((c) => c.id)) : new Map();
 
   const link = (extra: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
@@ -194,7 +197,11 @@ export default async function PlayerPage({
               <>
                 <div className="pf-deck-head">
                   <div>
-                    <h2>{selected.deck.name}</h2>
+                    <h2>
+                      {selected.deck.isMain && <span className="md-star" title="Deck principal">★</span>}
+                      {selected.deck.name}
+                      {selected.deck.archetype && <span className="chip md-arch">{selected.deck.archetype}</span>}
+                    </h2>
                     <p>
                       Versão {selected.version.version} · importada {SOURCE[selected.deck.source] ? `do ${SOURCE[selected.deck.source]} ` : ""}em{" "}
                       {dateBr(selected.version.importedAt)} · {selected.tables} mesas · {selected.gw} GW
@@ -300,11 +307,12 @@ export default async function PlayerPage({
                     <li key={p.version.id}>
                       <Link href={link({ deck: String(p.version.id) })} className={p === selected ? "on" : ""}>
                         <span>
+                          {p.deck.isMain && <span className="md-star" title="Deck principal">★</span>}
                           {p.deck.name}
                           {decks.find((d) => d.deck.id === p.deck.id)!.versions.length > 1 && <small> v{p.version.version}</small>}
                         </span>
                         <em>
-                          {p.tables} mesas · {p.gw} GW
+                          {p.deck.archetype ? `${p.deck.archetype} · ` : ""}{p.tables} mesas · {p.gw} GW
                         </em>
                       </Link>
                     </li>

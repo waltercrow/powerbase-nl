@@ -35,6 +35,16 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
   const ironmen = standings.filter((s) => s.tables === maxTables && maxTables > 0);
   const deckOfYear = computeDeckStandings(deckRows)[0];
   const totalGw = rows.reduce((n, r) => n + r.gw, 0);
+  const archetypes = new Map<string, { tables: number; gw: number; players: Set<number> }>();
+  for (const r of deckRows) {
+    if (!r.archetype) continue;
+    const a = archetypes.get(r.archetype) ?? { tables: 0, gw: 0, players: new Set<number>() };
+    a.tables += r.tables;
+    a.gw += r.gw;
+    a.players.add(r.playerId);
+    archetypes.set(r.archetype, a);
+  }
+  const topArchetype = [...archetypes.entries()].sort(([, a], [, b]) => b.tables - a.tables || b.gw - a.gw)[0];
 
   const yearAwards = awards.filter((a) => (a.date ?? "").startsWith(year));
   const highlights = yearAwards.filter((a) => awardByKey.get(a.award)?.kind === "destaque");
@@ -104,6 +114,16 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
                 <strong className="deck">{deckOfYear.deckName}</strong>
                 <small>
                   de {deckOfYear.playerName} · {deckOfYear.gw} GW em {deckOfYear.tables} mesas
+                </small>
+              </div>
+            )}
+            {topArchetype && (
+              <div className="panel rt-award">
+                <span className="label">Arquétipo mais jogado</span>
+                <strong className="deck">{topArchetype[0]}</strong>
+                <small>
+                  {topArchetype[1].tables} mesas · {topArchetype[1].gw} GW · {topArchetype[1].players.size}{" "}
+                  {topArchetype[1].players.size === 1 ? "jogador" : "jogadores"}
                 </small>
               </div>
             )}

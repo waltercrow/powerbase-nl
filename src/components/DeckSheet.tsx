@@ -29,6 +29,17 @@ function Disciplines({ list }: { list: string[] }) {
   );
 }
 
+/** Nome da carta; com a imagem do KRCG, ela aparece ao passar o mouse. */
+function CardName({ name, img }: { name: string; img?: string }) {
+  if (!img) return <>{name}</>;
+  return (
+    <span className="card-name" tabIndex={0}>
+      {name}
+      <img className="card-pop" src={img} alt={name} loading="lazy" />
+    </span>
+  );
+}
+
 /** Decklist completa: cripta em tabela e biblioteca agrupada por tipo. */
 export function DeckSheet({ cards, info }: { cards: DeckCard[]; info: Map<number, CryptInfo> }) {
   const crypt = cards
@@ -62,7 +73,7 @@ export function DeckSheet({ cards, info }: { cards: DeckCard[]; info: Map<number
             return (
               <tr key={c.id}>
                 <td className="n">{c.count}×</td>
-                <td className="name">{c.name}</td>
+                <td className="name"><CardName name={c.name} img={i?.img} /></td>
                 {hasInfo && <td className="c dim">{i?.group ? `G${i.group}` : ""}</td>}
                 {hasInfo && <td className="c">{i?.capacity ?? ""}</td>}
                 {hasInfo && <td className="disc">{i && <Disciplines list={i.disciplines} />}</td>}
@@ -84,7 +95,7 @@ export function DeckSheet({ cards, info }: { cards: DeckCard[]; info: Map<number
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((c) => (
                   <li key={c.id}>
-                    <span className="n">{c.count}</span> {c.name}
+                    <span className="n">{c.count}</span> <CardName name={c.name} img={info.get(c.id)?.img} />
                   </li>
                 ))}
             </ul>
