@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { archonConfig } from "@/lib/env";
+import { randomQuote } from "@/lib/quotes";
 import { currentPlayer } from "@/lib/session";
 import { GuestLogin } from "./GuestLogin";
 
@@ -14,6 +15,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   if (await currentPlayer()) redirect("/meus-jogos");
   const { erro } = await searchParams;
   const archon = archonConfig();
+  const quote = randomQuote();
 
   return (
     <div className="login">
@@ -23,22 +25,20 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
           POWERBASE NL
         </div>
         <div className="login-pitch">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="vtes" src="/vtes-logo.png" alt="Vampire: The Eternal Struggle" width={634} height={179} />
           <h1>
-            Toda noite,
-            <br />uma nova <em>Jyhad</em>.
+            A <em>Jyhad</em>
+            <br />se decide à mesa.
           </h1>
-          <p>
-            Leaderboard anual do playgroup de V:TES. VPs, GWs e decklists de cada noite de jogo, no padrão dos
-            torneios VEKN.
-          </p>
+          <p>Leaderboard de V:TES. VPs, GWs e Decklists no padrão de torneios VEKN.</p>
           <div className="ornament" aria-hidden>
             <AnkhIcon />
           </div>
           <blockquote className="nod">
-            <p>Antes de todos vocês, eu caminhei sozinho pela noite. Tudo o que bebe sangue nasceu de mim.</p>
-            <cite>Caim, Livro de Nod</cite>
+            <p>{quote.text}</p>
+            <cite>
+              {quote.author}
+              {quote.clan && `, ${quote.clan}`}
+            </cite>
           </blockquote>
         </div>
       </section>
