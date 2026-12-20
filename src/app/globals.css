@@ -438,3 +438,52 @@ button.wide { width: 100%; padding: 11px; font-weight: 600; margin-top: 6px; }
 .highlights strong { display: block; font-size: 14px; }
 .highlights small { display: block; font-size: 12px; color: var(--dim); }
 p.error { color: #ff8a98; }
+
+/* Retrospectiva */
+.retro { max-width: 1040px; margin: 0 auto; }
+.rt-hero { text-align: center; padding: 18px 0 30px; }
+.rt-kicker { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+.rt-hero h1 { font-size: 46px; margin: 0 0 10px; }
+.rt-sub { margin: 0; color: var(--dim); font-size: 15px; }
+.rt-podium { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 18px; align-items: end; margin-bottom: 28px; }
+.rt-step { position: relative; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rt-step.p1 { padding: 34px 18px 28px; border-color: #d9b56a66; background: radial-gradient(120% 90% at 50% 0%, #5a0a16 0%, #2a0d13 45%, var(--panel) 100%); box-shadow: 0 0 0 1px #d9b56a33, 0 20px 60px -20px #a3122a88; }
+.rt-place { font-family: var(--font-gothic), serif; font-size: 22px; font-weight: 600; color: #c3c0c6; }
+.rt-step.p1 .rt-place { font-size: 34px; color: #e7c98a; }
+.rt-step.p3 .rt-place { color: #c08a5a; }
+.rt-step.p1 .avatar { box-shadow: 0 0 0 3px #e7c98a, 0 0 30px #e7c98a55; }
+.rt-step.p2 .avatar { box-shadow: 0 0 0 2px #c3c0c6; }
+.rt-step.p3 .avatar { box-shadow: 0 0 0 2px #c08a5a; }
+.rt-winner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rt-winner small { color: var(--dim); font-size: 13px; }
+.rt-person { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.rt-person strong { font-size: 16px; }
+.rt-step.p1 .rt-person strong { font-family: var(--font-gothic), serif; font-size: 24px; font-weight: 600; letter-spacing: .02em; }
+.rt-title { margin: 0; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #e7c98a; }
+.rt-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 34px; }
+.rt-award { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.rt-award .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.rt-award .rt-person { flex-direction: row; }
+.rt-award .deck { font-family: var(--font-book), serif; font-size: 26px; font-weight: 600; }
+.rt-award small { color: var(--dim); font-size: 13px; }
+.rt-section { margin-bottom: 34px; }
+.rt-section h2 { font-family: var(--font-gothic), serif; font-weight: 500; font-size: 24px; margin: 0 0 16px; }
+.rt-conquests { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.rt-conquests li { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.rt-conquests .seal { flex: none; width: 30px; height: 30px; }
+.rt-conquests small { display: block; color: var(--dim); font-size: 12px; }
+.rt-conquests a, .rt-timeline a { color: var(--text); }
+.rt-timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.rt-month h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.rt-month ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.rt-month li { padding-left: 14px; border-left: 2px solid var(--accent-hi); }
+.rt-month .when { display: block; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.rt-month strong { display: block; font-size: 15px; }
+.rt-month small { display: block; font-size: 12px; color: var(--dim); }
+@media (max-width: 760px) {
+  .rt-hero h1 { font-size: 32px; }
+  .rt-podium { grid-template-columns: 1fr; }
+  .rt-podium > :nth-child(2) { order: -1; }
+  .rt-cards { grid-template-columns: 1fr; }
+}
+.rt-conquests li.rare { border-color: #d9b56a55; background: linear-gradient(135deg, #2a1d10, var(--panel) 70%); }

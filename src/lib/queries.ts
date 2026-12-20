@@ -183,3 +183,22 @@ export async function playerAwardRows(playerId: number) {
     .where(eq(schema.playerAwards.playerId, playerId))
     .orderBy(asc(schema.playerAwards.createdAt));
 }
+
+/** Todas as conquistas e destaques entregues, com jogador e data do dia de jogo. */
+export async function allAwardRows() {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.playerAwards.id,
+      award: schema.playerAwards.award,
+      note: schema.playerAwards.note,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      date: schema.gameDays.date,
+    })
+    .from(schema.playerAwards)
+    .innerJoin(schema.players, eq(schema.players.id, schema.playerAwards.playerId))
+    .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
+    .where(eq(schema.players.active, true))
+    .orderBy(asc(schema.gameDays.date), asc(schema.playerAwards.createdAt));
+}

@@ -4,6 +4,7 @@ import { logout } from "@/app/actions/auth";
 import { Dropdown, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
 import { photoVersions } from "@/lib/queries";
+import { isDecember } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -25,11 +26,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/calendario", label: "Calendário" },
     { href: "/jogadores", label: "Jogadores" },
   ];
+  if (isDecember()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
   const organizer: NavItem[] = player?.isOrganizer
     ? [
         { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
+        ...(isDecember() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]
     : [];
   return (
