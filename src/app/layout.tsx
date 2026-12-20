@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ? [
         { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
+        { href: "/organizador/conquistas", label: "Conquistas" },
         ...(isDecember() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]
     : [];

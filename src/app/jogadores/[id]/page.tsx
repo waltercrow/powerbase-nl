@@ -9,7 +9,7 @@ import { cryptInfo } from "@/lib/cardInfo";
 import { shortDate, todayIso } from "@/lib/dates";
 import { inPeriod, parsePeriod } from "@/lib/period";
 import { achievements, attendance, personalRecords, seasonEvolution } from "@/lib/profile";
-import { awardByKey } from "@/lib/awards";
+import { awardCatalog } from "@/lib/awardCatalog";
 import { datedResultRows, playerAwardRows, pastGameDayDates, photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
 
@@ -42,6 +42,7 @@ export default async function PlayerPage({
     pastGameDayDates(todayIso()),
   ]);
   const awardRows = await playerAwardRows(player.id);
+  const awardByKey = await awardCatalog();
   const standing = computeStandings(rows).find((s) => s.playerId === player.id);
   const periodHistory = history.filter((h) => inPeriod(h.date, period));
   const firstYear = history.length ? history[history.length - 1].date.slice(0, 4) : String(player.createdAt.getFullYear());

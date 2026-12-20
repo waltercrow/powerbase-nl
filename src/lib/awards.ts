@@ -3,7 +3,7 @@
 // Destaque: jogada marcante da noite. Pode se repetir, e serve para relembrar no fim do ano.
 
 export type AwardKind = "conquista" | "destaque";
-export type AwardDef = { key: string; kind: AwardKind; name: string; how: string };
+export type AwardDef = { key: string; kind: AwardKind; name: string; how: string; custom?: boolean; active?: boolean };
 
 export const AWARDS: AwardDef[] = [
   { key: "varredura", kind: "conquista", name: "Varredura", how: "Fez os 5 VPs de uma mesa (sweep)" },

@@ -117,10 +117,21 @@ export const playerAwards = pgTable(
     award: text("award").notNull(),
     gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
     note: text("note").notNull().default(""),
+    /** Data do feito, quando não é ligado a um dia de jogo (entrega pela aba Conquistas). */
+    date: date("date", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("player_awards_player_idx").on(t.playerId)],
 );
+
+/** Conquistas criadas pelo organizador, além das que vêm prontas no código. Chave nas entregas: "c<id>". */
+export const achievementDefs = pgTable("achievement_defs", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;

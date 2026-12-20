@@ -42,6 +42,8 @@ header.top {
 }
 .top-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--font-gothic), serif; font-weight: 700; letter-spacing: .18em; font-size: 14px; color: #fff; }
 .top-brand .pb-mark { width: 36px; height: 36px; }
+.top-brand { white-space: nowrap; flex: none; }
+@media (max-width: 1320px) { .top-nav a, .top-nav .dropdown > summary { padding-left: 9px; padding-right: 9px; } }
 .top-nav { display: flex; gap: 6px; }
 .top-nav a { position: relative; padding: 22px 12px; text-decoration: none; font-size: 14px; color: var(--dim); }
 .top-nav a:hover { color: var(--text); }
@@ -522,3 +524,29 @@ p.error { color: #ff8a98; }
 .wr-list li { padding: 10px 14px; border-radius: 10px; background: #ffffff12; border: 1px solid #ffffff1f; font-size: 15px; }
 .wr-end { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
 .wr-end .btn-ghost { margin: 0; padding: 9px 16px; }
+
+/* Organizador: conquistas */
+.org-awards { display: flex; flex-direction: column; gap: 20px; }
+.org-awards .lb-head { margin-bottom: 4px; }
+.org-awards h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+.oa-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.oa-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--dim); min-width: 200px; }
+.oa-form label.wide { flex: 1; min-width: 260px; }
+.oa-form textarea { resize: vertical; font: inherit; min-height: 0; height: 40px; padding: 9px 10px; }
+.oa-form label.wide:has(textarea) { flex-basis: 100%; order: 4; }
+.oa-form label.wide:has(textarea) ~ button { order: 5; }
+.oa-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; }
+.oa-list li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.oa-list li.off { opacity: .5; }
+.oa-list .seal { flex: none; width: 26px; height: 26px; }
+.oa-info { flex: 1; min-width: 0; }
+.oa-info strong { display: block; font-size: 14px; }
+.oa-info strong em { font-style: normal; font-weight: 400; color: var(--faint); }
+.oa-info small { display: block; font-size: 12px; color: var(--dim); }
+.oa-info a { color: var(--text); }
+.oa-date { flex: none; width: 92px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+.oa-edit summary, .oa-builtin summary { cursor: pointer; font-size: 13px; color: var(--dim); }
+.oa-edit[open] { flex-basis: 100%; order: 5; }
+.oa-edit form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.oa-builtin { margin-top: 18px; }
+p.ok { color: #9fd8a8; }

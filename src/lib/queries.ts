@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -173,11 +173,14 @@ export async function pastGameDayDates(today: string): Promise<string[]> {
   return rows.map((r) => r.date);
 }
 
+/** Data de uma entrega: a escolhida pelo organizador, ou a do dia de jogo. */
+const awardDate = sql<string | null>`coalesce(${schema.playerAwards.date}, ${schema.gameDays.date})::text`;
+
 /** Conquistas entregues pelo organizador a um jogador, com a data do dia de jogo. */
 export async function playerAwardRows(playerId: number) {
   const db = await getDb();
   return db
-    .select({ award: schema.playerAwards.award, note: schema.playerAwards.note, date: schema.gameDays.date, createdAt: schema.playerAwards.createdAt })
+    .select({ award: schema.playerAwards.award, note: schema.playerAwards.note, date: awardDate, createdAt: schema.playerAwards.createdAt })
     .from(schema.playerAwards)
     .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
     .where(eq(schema.playerAwards.playerId, playerId))
@@ -194,11 +197,11 @@ export async function allAwardRows() {
       note: schema.playerAwards.note,
       playerId: schema.players.id,
       playerName: schema.players.name,
-      date: schema.gameDays.date,
+      date: awardDate,
     })
     .from(schema.playerAwards)
     .innerJoin(schema.players, eq(schema.players.id, schema.playerAwards.playerId))
     .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
     .where(eq(schema.players.active, true))
-    .orderBy(asc(schema.gameDays.date), asc(schema.playerAwards.createdAt));
+    .orderBy(asc(awardDate), asc(schema.playerAwards.createdAt));
 }

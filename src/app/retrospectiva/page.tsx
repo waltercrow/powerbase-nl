@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { awardByKey } from "@/lib/awards";
+import { awardCatalog } from "@/lib/awardCatalog";
 import { MONTHS, shortDate, todayIso } from "@/lib/dates";
 import { allAwardRows, datedResultRows, pastGameDayDates, photoVersions } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
@@ -27,6 +27,7 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
     photoVersions(),
   ]);
   const rows = allRows.filter((r) => r.date.startsWith(year));
+  const awardByKey = await awardCatalog();
   const yearDays = days.filter((d) => d.startsWith(year));
   const standings = computeStandings(rows);
   const podium = [1, 2, 3].map((pos) => standings.filter((s) => s.position === pos));

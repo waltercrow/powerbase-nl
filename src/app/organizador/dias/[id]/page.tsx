@@ -6,7 +6,8 @@ import { deleteGameDay, saveResults, updateGameDay } from "@/app/actions/gameday
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
-import { CONQUISTAS, DESTAQUES, awardByKey, type AwardDef } from "@/lib/awards";
+import { awardCatalog } from "@/lib/awardCatalog";
+import type { AwardDef } from "@/lib/awards";
 
 export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
@@ -31,6 +32,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       .where(eq(schema.playerAwards.gameDayId, day.id))
       .orderBy(asc(schema.playerAwards.createdAt)),
   ]);
+  const awardByKey = await awardCatalog();
   const byPlayer = new Map(results.map((r) => [r.result.playerId, r]));
 
   return (
@@ -64,7 +66,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
 
       {(["conquista", "destaque"] as const).map((kind) => {
         const list = awards.filter((a) => awardByKey.get(a.award.award)?.kind === kind);
-        const options: AwardDef[] = kind === "conquista" ? CONQUISTAS : DESTAQUES;
+        const options: AwardDef[] = [...awardByKey.values()].filter((a) => a.kind === kind && a.active);
         return (
           <section key={kind} className="card awards-admin" id={kind === "conquista" ? "conquistas" : "destaques"}>
             <h2>{kind === "conquista" ? "Conquistas" : "Destaques do dia"}</h2>

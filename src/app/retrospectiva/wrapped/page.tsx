@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { awardByKey } from "@/lib/awards";
+import { awardCatalog } from "@/lib/awardCatalog";
 import { MONTHS, longDate, todayIso } from "@/lib/dates";
 import { achievements, attendance, personalRecords } from "@/lib/profile";
 import { allAwardRows, datedResultRows, pastGameDayDates } from "@/lib/queries";
@@ -26,6 +26,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
 
   const [allRows, days, awards] = await Promise.all([datedResultRows(), pastGameDayDates(today), allAwardRows()]);
   const rows = allRows.filter((r) => r.date.startsWith(year));
+  const awardByKey = await awardCatalog();
   const mine = rows.filter((r) => r.playerId === playerId);
   const standings = computeStandings(rows);
   const st = standings.find((s) => s.playerId === playerId);
