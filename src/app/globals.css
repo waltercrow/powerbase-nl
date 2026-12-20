@@ -50,10 +50,7 @@ body:has(.login) main { max-width: none; padding: 0; }
   --l-line: #ffffff17; --l-blood: #8a0f1d; --l-blood-hi: #b3172b; --l-gold: #b89b6a;
   position: relative; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; overflow: hidden;
   color: var(--l-text);
-  background:
-    radial-gradient(ellipse 60% 70% at 18% 0%, #5a0c18cc 0%, #2a0710aa 40%, transparent 75%),
-    radial-gradient(ellipse 50% 60% at 100% 100%, #3a06104d 0%, transparent 70%),
-    var(--l-bg);
+  background: linear-gradient(180deg, #6b0a1a 0%, #3a0610 22%, #14080b 52%, var(--l-bg) 78%);
 }
 /* granulado de papel velho */
 .login::before {
@@ -63,9 +60,8 @@ body:has(.login) main { max-width: none; padding: 0; }
 /* vinheta */
 .login::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 180px 40px #000c; }
 .login > * { position: relative; z-index: 1; }
-.login-drip { position: absolute; top: 0; left: 0; width: 100%; height: 72px; z-index: 2; pointer-events: none; color: var(--l-blood); filter: drop-shadow(0 2px 6px #0009); }
 
-.login-hero { display: flex; flex-direction: column; padding: 104px 64px 56px; }
+.login-hero { display: flex; flex-direction: column; padding: 64px 64px 56px; }
 .login-brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-gothic), serif; font-weight: 600; letter-spacing: .22em; font-size: 14px; color: #d9cbc8; }
 .login-brand svg { color: var(--l-blood-hi); filter: drop-shadow(0 0 6px #b3172b88); }
 .login-pitch { margin: auto 0; max-width: 520px; }
@@ -73,11 +69,12 @@ body:has(.login) main { max-width: none; padding: 0; }
 .login-pitch h1 { font-family: var(--font-gothic), serif; font-weight: 500; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.15; letter-spacing: .02em; margin: 0 0 22px; text-shadow: 0 2px 24px #8a0f1d66; }
 .login-pitch h1 em { font-style: normal; color: #d2283f; }
 .login-pitch p { font-family: var(--font-book), Georgia, serif; font-style: italic; color: #cbbcba; font-size: 21px; line-height: 1.45; margin: 0; }
-.ornament { display: flex; align-items: center; gap: 14px; color: var(--l-gold); opacity: .7; margin: 30px 0; max-width: 340px; }
+.nod { margin: 0; max-width: 440px; border-left: 2px solid #8a0f1d99; padding: 2px 0 2px 20px; }
+.nod p { font-family: var(--font-book), Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.45; color: #e3d6d3; margin: 0 0 10px; }
+.nod cite { font-family: var(--font-gothic), serif; font-style: normal; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--l-gold); }
+.nod cite::before { content: "— "; }
+.ornament { display: flex; align-items: center; gap: 14px; color: var(--l-gold); opacity: .7; margin: 30px 0 26px; max-width: 340px; }
 .ornament::before, .ornament::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, currentColor, transparent); }
-.login-stats { display: flex; gap: 40px; }
-.login-stats strong { display: block; font-family: var(--font-gothic), serif; font-weight: 600; font-size: 30px; line-height: 1.1; color: #f0e4e1; }
-.login-stats span { display: block; white-space: nowrap; line-height: 1.5; color: var(--l-dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 
 .login-side { display: flex; align-items: center; justify-content: center; padding: 56px 48px; }
 .login-box {
@@ -117,11 +114,9 @@ body:has(.login) main { max-width: none; padding: 0; }
 .guest .form-actions button { width: 100%; padding: 12px; border-radius: 4px; font-weight: 600; letter-spacing: .04em; }
 @media (max-width: 860px) {
   .login { grid-template-columns: 1fr; }
-  .login-hero { padding: 84px 24px 24px; }
-  .login-stats span { white-space: normal; }
-  .login-pitch { margin: 36px 0 0; }
+  .login-hero { padding: 40px 24px 24px; }
+    .login-pitch { margin: 36px 0 0; }
   .login-pitch .vtes { width: 240px; margin-bottom: 24px; }
-  .login-stats { gap: 24px; }
-  .login-side { padding: 24px 16px 56px; align-items: flex-start; }
+    .login-side { padding: 24px 16px 56px; align-items: flex-start; }
   .login-box { padding: 30px 22px 24px; }
 }
