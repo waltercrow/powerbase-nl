@@ -1,0 +1,88 @@
+import {
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import type { DeckCard } from "@/lib/krcg";
+
+export const players = pgTable(
+  "players",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    veknId: text("vekn_id").unique(),
+    archonUid: text("archon_uid").unique(),
+    accessCodeHash: text("access_code_hash"),
+    isOrganizer: boolean("is_organizer").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("players_access_code_idx").on(t.accessCodeHash)],
+);
+
+export const gameDays = pgTable("game_days", {
+  id: serial("id").primaryKey(),
+  date: date("date", { mode: "string" }).notNull(),
+  location: text("location").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const decks = pgTable("decks", {
+  id: serial("id").primaryKey(),
+  playerId: integer("player_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  source: text("source").notNull(),
+  sourceUrl: text("source_url"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deckVersions = pgTable("deck_versions", {
+  id: serial("id").primaryKey(),
+  deckId: integer("deck_id")
+    .notNull()
+    .references(() => decks.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  cards: jsonb("cards").$type<DeckCard[]>().notNull(),
+  hash: text("hash").notNull(),
+  cryptCount: integer("crypt_count").notNull(),
+  libraryCount: integer("library_count").notNull(),
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const results = pgTable(
+  "results",
+  {
+    id: serial("id").primaryKey(),
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    tables: integer("tables").notNull(),
+    vp: doublePrecision("vp").notNull(),
+    gw: integer("gw").notNull(),
+    deckVersionId: integer("deck_version_id").references(() => deckVersions.id, {
+      onDelete: "set null",
+    }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("results_day_player_idx").on(t.gameDayId, t.playerId)],
+);
+
+export type Player = typeof players.$inferSelect;
+export type GameDay = typeof gameDays.$inferSelect;
+export type Result = typeof results.$inferSelect;
+export type Deck = typeof decks.$inferSelect;
+export type DeckVersion = typeof deckVersions.$inferSelect;

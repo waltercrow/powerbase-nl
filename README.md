@@ -1,2 +1,57 @@
-# powerbase-nl
-LEADERBOARD PLAYGROUP VTES
+# Powerbase NL
+
+Leaderboard anual de playgroups de V:TES (Vampire: The Eternal Struggle).
+
+O organizador lança, a cada dia de jogo, as mesas, os VPs e os GWs de cada jogador. Cada jogador entra com a própria conta e registra o deck que jogou. A leaderboard soma tudo por ano, mês ou desde o início, na ordem GW e depois VP.
+
+## O que já funciona
+
+- **Jogadores**: o organizador cadastra nome e VEKN ID e gera um código de acesso para cada um.
+- **Login**: por código de acesso. O login com VEKN ID pelo [Archon](https://archon.vekn.net/) já está pronto e liga sozinho quando `ARCHON_CLIENT_ID` e `ARCHON_CLIENT_SECRET` forem configurados.
+- **Dias de jogo**: data, local e, para cada jogador, mesas, VP (aceita meio ponto) e GW, com validação.
+- **Decks**: importação pelo [KRCG](https://api.krcg.org/docs) a partir de um link do VDB, Amaranth ou VTES Decks, ou da lista colada em texto. Reimportar o link cria uma nova versão só se a lista mudou.
+- **Leaderboard** por período, com mínimo de mesas opcional, e **página do jogador** com histórico e decklists.
+
+A aparência é provisória.
+
+## Rodar localmente
+
+Precisa de Node.js 22 ou mais novo.
+
+```bash
+npm install
+cp .env.example .env   # preencha SESSION_SECRET e SETUP_TOKEN
+npm run dev
+```
+
+Sem `DATABASE_URL`, o app usa um banco local em `.data/` (PGlite), criado sozinho. Abra http://localhost:3000/setup para criar o primeiro organizador com o `SETUP_TOKEN`.
+
+```bash
+npm test        # testes
+npm run lint    # checagem de tipos
+```
+
+## Colocar no ar (Vercel + Neon)
+
+1. Importe este repositório na Vercel.
+2. Em Storage, adicione um banco Neon (Postgres). A Vercel preenche `DATABASE_URL`.
+3. Em Settings > Environment Variables, defina `SESSION_SECRET` (gere com `openssl rand -base64 32`), `APP_URL` (o endereço do site) e `SETUP_TOKEN`.
+4. Faça o deploy. O build aplica as migrações do banco antes de compilar (`vercel.json`).
+5. Abra `/setup`, crie o organizador e depois apague `SETUP_TOKEN`.
+
+## Login com VEKN ID (Archon)
+
+1. Peça a um IC da VEKN o papel DEV na sua conta do Archon.
+2. Em Perfil > Developer, registre o app com o escopo `profile:read` e a URL de callback `APP_URL/api/auth/archon/callback` (exatamente igual, sem barra no fim).
+3. Configure `ARCHON_CLIENT_ID` e `ARCHON_CLIENT_SECRET` na Vercel.
+
+O jogador é reconhecido pelo VEKN ID cadastrado pelo organizador. Quem não estiver cadastrado vê um aviso para procurar o organizador.
+
+## Estrutura
+
+- `src/app`: páginas e ações (Next.js, App Router)
+- `src/db`: esquema do banco (Drizzle) e conexão
+- `src/lib`: regras de ranking, períodos, importação do KRCG, sessão e PKCE
+- `drizzle/`: migrações SQL (gere com `npm run db:generate` após mudar o esquema)
+
+Credenciais ficam só em `.env` (ignorado pelo Git) e nas variáveis da Vercel.

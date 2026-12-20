@@ -1,0 +1,80 @@
+import "server-only";
+import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import type { Period } from "./period";
+import type { ResultRow } from "./ranking";
+
+export async function resultRowsForPeriod(period: Period): Promise<ResultRow[]> {
+  const db = await getDb();
+  const conds: SQL[] = [eq(schema.players.active, true)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  return db
+    .select({
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      veknId: schema.players.veknId,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+      deckName: schema.decks.name,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+    .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(...conds));
+}
+
+export async function availablePeriods(): Promise<{ years: string[]; months: string[] }> {
+  const db = await getDb();
+  const days = await db.select({ date: schema.gameDays.date }).from(schema.gameDays).orderBy(desc(schema.gameDays.date));
+  const years = new Set<string>();
+  const months = new Set<string>();
+  for (const d of days) {
+    years.add(d.date.slice(0, 4));
+    months.add(d.date.slice(0, 7));
+  }
+  return { years: [...years], months: [...months] };
+}
+
+export async function playerHistory(playerId: number) {
+  const db = await getDb();
+  return db
+    .select({
+      resultId: schema.results.id,
+      date: schema.gameDays.date,
+      location: schema.gameDays.location,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+      deckVersionId: schema.results.deckVersionId,
+      deckId: schema.decks.id,
+      deckName: schema.decks.name,
+      deckVersion: schema.deckVersions.version,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(eq(schema.results.playerId, playerId))
+    .orderBy(desc(schema.gameDays.date));
+}
+
+export async function playerDecks(playerId: number) {
+  const db = await getDb();
+  const rows = await db
+    .select({ deck: schema.decks, version: schema.deckVersions })
+    .from(schema.decks)
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.deckId, schema.decks.id))
+    .where(eq(schema.decks.playerId, playerId))
+    .orderBy(asc(schema.decks.name), desc(schema.deckVersions.version));
+  const map = new Map<number, { deck: (typeof rows)[number]["deck"]; versions: (typeof rows)[number]["version"][] }>();
+  for (const r of rows) {
+    const entry = map.get(r.deck.id) ?? { deck: r.deck, versions: [] };
+    entry.versions.push(r.version);
+    map.set(r.deck.id, entry);
+  }
+  return [...map.values()];
+}
