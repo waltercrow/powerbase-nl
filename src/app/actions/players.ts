@@ -6,6 +6,8 @@ import { getDb, schema } from "@/db";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { generateAccessCode, hashAccessCode } from "@/lib/codes";
 import { sessionSecret } from "@/lib/env";
+import { signToken } from "@/lib/session";
+import { headers } from "next/headers";
 import type { ActionState } from "./state";
 
 function readVeknId(formData: FormData): string | null | "invalid" {
@@ -114,3 +116,17 @@ export async function removeOwnPhoto(): Promise<ActionState> {
   return { message: "Foto removida." };
 }
 
+
+/** Organizador gera um link de acesso de uso fácil (vale 7 dias). Não muda o código do jogador. */
+export async function makeLoginLink(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireOrganizer();
+  const id = Number(formData.get("id"));
+  const db = await getDb();
+  const [p] = await db.select().from(schema.players).where(eq(schema.players.id, id));
+  if (!p || !p.active) return { error: "Jogador não encontrado ou inativo." };
+  const token = await signToken({ login: p.id, sv: p.sessionVersion }, 60 * 60 * 24 * 7);
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return { message: `Link de ${p.name}, vale por 7 dias. Mande pelo WhatsApp.`, link: `${proto}://${host}/entrar/link?t=${token}` };
+}

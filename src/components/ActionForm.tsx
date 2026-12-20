@@ -57,6 +57,12 @@ export function ActionForm({ action, children, submitLabel, className }: Props) 
           <small>Anote e passe ao jogador. Ele não aparece de novo; se perder, gere outro.</small>
         </p>
       )}
+      {state.link && (
+        <p className="msg code link-out">
+          <input readOnly value={state.link} onFocus={(e) => e.currentTarget.select()} aria-label="Link" />
+          <button type="button" className="secondary" onClick={() => navigator.clipboard.writeText(state.link!)}>Copiar</button>
+        </p>
+      )}
     </form>
   );
 }

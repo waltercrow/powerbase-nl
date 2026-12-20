@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ClanMark } from "@/components/ClanMark";
 import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { logoutEverywhere, markNotificationsRead, messageOrganizer, requestDeletion, updatePreferences } from "@/app/actions/account";
+import { setDisplay } from "@/app/actions/display";
 import { setOwnVeknId } from "@/app/actions/players";
 import { toggleAvailability } from "@/app/actions/calendar";
 import { ActionForm } from "@/components/ActionForm";
@@ -13,7 +14,10 @@ import { todayIso } from "@/lib/dates";
 import { initials } from "@/lib/initials";
 import { achievements } from "@/lib/profile";
 import { datedResultRows, missingDeckCount, photoVersions, playerAwardRows, playerDecks } from "@/lib/queries";
+import { InstallApp } from "./InstallApp";
 import { PhotoUpload } from "./PhotoUpload";
+import { cookies, headers } from "next/headers";
+import { signToken } from "@/lib/session";
 import { ProfileEditor } from "./ProfileEditor";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -57,6 +61,12 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
     db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions),
   ]);
   const version = photos.get(player.id);
+  const [theme, textSize] = ((await cookies()).get("pb_display")?.value ?? "escuro.normal").split(".");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const calToken = await signToken({ cal: player.id }, 60 * 60 * 24 * 365 * 5);
+  const myFeed = `webcal://${host}/calendario/meu.ics?t=${calToken}`;
+  const myGoogle = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(myFeed)}`;
   const mine = allRows.filter((r) => r.playerId === player.id);
   const since = mine.length ? mine.map((r) => r.date).sort()[0].slice(0, 4) : String(player.createdAt.getFullYear());
   const unread = notes.filter((n) => !n.readAt).length;
@@ -314,6 +324,39 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
                   ))}
                 </ul>
               )}
+            </section>
+          </div>
+
+          <div className="mc-row">
+            <section className="panel" id="aparencia">
+              <h3>Aparência e app</h3>
+              <form action={setDisplay} className="mc-display">
+                <div className="mc-seg" role="radiogroup" aria-label="Tema">
+                  <label><input type="radio" name="theme" value="escuro" defaultChecked={theme !== "claro"} /> Escuro</label>
+                  <label><input type="radio" name="theme" value="claro" defaultChecked={theme === "claro"} /> Claro</label>
+                </div>
+                <div className="mc-seg" role="radiogroup" aria-label="Tamanho do texto">
+                  <label><input type="radio" name="text" value="normal" defaultChecked={textSize !== "grande"} /> Texto normal</label>
+                  <label><input type="radio" name="text" value="grande" defaultChecked={textSize === "grande"} /> Texto maior</label>
+                </div>
+                <div className="mc-prefs-foot">
+                  {sp.ok === "aparencia" && <small className="ok-inline">Aparência salva neste aparelho.</small>}
+                  <button type="submit" className="secondary">Aplicar</button>
+                </div>
+              </form>
+              <div className="mc-install">
+                <strong>Instalar como app</strong>
+                <InstallApp />
+              </div>
+            </section>
+
+            <section className="panel" id="calendario">
+              <h3>Meu calendário</h3>
+              <p className="faint">Assine e os dias de jogo em que você marcou presença entram sozinhos na sua agenda do celular.</p>
+              <div className="mc-data">
+                <a className="btn-ghost" href={myGoogle} target="_blank" rel="noreferrer">Assinar no Google Agenda</a>
+                <a className="btn-ghost" href={myFeed}>Assinar no iPhone ou Outlook</a>
+              </div>
             </section>
           </div>
 

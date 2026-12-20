@@ -1,5 +1,5 @@
 import { asc } from "drizzle-orm";
-import { createPlayer, regenerateCode, updatePlayer } from "@/app/actions/players";
+import { createPlayer, makeLoginLink, regenerateCode, updatePlayer } from "@/app/actions/players";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
@@ -31,6 +31,7 @@ export default async function JogadoresPage() {
             {p.isOrganizer && " · organizador"}
             {p.archonUid && " · Archon vinculado"}
             {!p.active && <span className="muted"> · inativo</span>}
+            {p.deletionRequestedAt && <span className="error"> · pediu exclusão da conta</span>}
           </summary>
           <ActionForm action={updatePlayer} submitLabel="Salvar">
             <input type="hidden" name="id" value={p.id} />
@@ -42,6 +43,9 @@ export default async function JogadoresPage() {
             </div>
           </ActionForm>
           <ActionForm action={regenerateCode} submitLabel="Gerar novo código de acesso">
+            <input type="hidden" name="id" value={p.id} />
+          </ActionForm>
+          <ActionForm action={makeLoginLink} submitLabel="Gerar link de acesso (7 dias)">
             <input type="hidden" name="id" value={p.id} />
           </ActionForm>
         </details>

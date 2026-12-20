@@ -43,9 +43,10 @@ header.top {
 .top-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--font-gothic), serif; font-weight: 700; letter-spacing: .18em; font-size: 14px; color: #fff; }
 .top-brand .pb-mark { width: 36px; height: 36px; }
 .top-brand { white-space: nowrap; flex: none; }
-@media (max-width: 1320px) { .top-nav a, .top-nav .dropdown > summary { padding-left: 9px; padding-right: 9px; } }
+@media (max-width: 1320px) { .top-nav a, .top-nav .dropdown > summary { padding-left: 8px; padding-right: 8px; } .top-nav a.on::after { left: 8px; right: 8px; } }
+@media (max-width: 1420px) { .top-user .me > summary > span:first-child { display: none; } }
 .top-nav { display: flex; gap: 6px; }
-.top-nav a { position: relative; padding: 22px 12px; text-decoration: none; font-size: 14px; color: var(--dim); }
+.top-nav a { position: relative; padding: 22px 12px; text-decoration: none; font-size: 14px; color: var(--dim); white-space: nowrap; }
 .top-nav a:hover { color: var(--text); }
 .top-nav a.on { color: #fff; font-weight: 600; }
 .top-nav a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 14px; height: 2px; border-radius: 2px; background: var(--accent-hi); }
@@ -864,3 +865,13 @@ li.done .ck { background: #9fd3a6; border-color: #9fd3a6; color: #10220f; }
 .clan-mark.icon img { width: 100%; height: 100%; object-fit: contain; filter: brightness(0) invert(1); }
 .photo-wrap { position: relative; display: inline-block; flex: none; }
 .photo-wrap > .clan-mark { position: absolute; right: -2px; bottom: -2px; box-shadow: 0 0 0 3px var(--panel); }
+.mc-display { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.mc-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.mc-seg label { margin: 0; text-align: center; padding: 7px 8px; border-radius: 8px; font-size: 13px; color: var(--dim); cursor: pointer; }
+.mc-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.mc-seg label:has(input:checked) { background: var(--accent); color: #fff; }
+.mc-install { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.mc-install strong { display: block; margin-bottom: 6px; }
+.mc-install p { margin: 0; }
+.msg.link-out { display: flex; gap: 8px; align-items: center; }
+.msg.link-out input { flex: 1; min-width: 0; font-size: 12px; }

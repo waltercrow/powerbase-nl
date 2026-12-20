@@ -8,6 +8,7 @@ const ERRORS: Record<string, string> = {
   "nao-cadastrado": "Seu VEKN ID ainda não está cadastrado no playgroup. Peça ao organizador para cadastrar você.",
   "falha-archon": "Não deu para concluir o login com o Archon. Tente de novo.",
   "estado-invalido": "O login expirou ou foi interrompido. Tente de novo.",
+  link: "Esse link de acesso expirou ou não vale mais. Peça um novo.",
   negado: "Você cancelou o acesso no Archon.",
 };
 

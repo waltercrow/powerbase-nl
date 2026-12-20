@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { markNotificationsRead } from "@/app/actions/account";
@@ -11,6 +12,7 @@ import { isDecember } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
+import "./theme-light.css";
 
 const sans = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
 const gothic = Cinzel({ subsets: ["latin"], display: "swap", variable: "--font-gothic" });
@@ -19,10 +21,16 @@ const book = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"], st
 export const metadata: Metadata = {
   title: "Powerbase NL",
   description: "Leaderboard do playgroup de V:TES",
+  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
+  appleWebApp: { capable: true, title: "Powerbase", statusBarStyle: "black-translucent" },
 };
+
+export const viewport: Viewport = { themeColor: "#3a0308" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const player = await currentPlayer();
+  const [theme, text] = ((await cookies()).get("pb_display")?.value ?? "escuro.normal").split(".");
+  const displayClass = `${theme === "claro" ? "theme-light" : ""} ${text === "grande" ? "text-lg" : ""}`;
   const photoVersion = player ? (await photoVersions([player.id])).get(player.id) : undefined;
   const nav: NavItem[] = [
     { href: "/leaderboard", label: "Leaderboard" },
@@ -50,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ]
     : [];
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${gothic.variable} ${book.variable}`}>
+    <html lang="pt-BR" className={`${sans.variable} ${gothic.variable} ${book.variable} ${displayClass}`}>
       <body>
         <header className="top">
           <Link href="/leaderboard" className="top-brand">
