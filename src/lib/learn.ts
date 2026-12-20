@@ -1,0 +1,233 @@
+// Conteúdo da tela Aprender: fases do turno, trilhas de lições e glossário.
+// Termos seguem o livro de regras de 2024 (lock/unlock = virar/desvirar).
+
+export type Seat = "voce" | "presa" | "predador" | "crossPresa" | "crossPredador";
+
+export const SEATS: Record<Seat, { title: string; sub: string; text: string }> = {
+  voce: {
+    title: "Você",
+    sub: "o seu lugar",
+    text: "Você ataca a sua presa e se defende do seu predador. Quando a sua presa fica sem pool, ela sai da mesa e você ganha 1 VP e 6 de pool. Aí a presa dela vira a sua nova presa.",
+  },
+  presa: {
+    title: "Presa",
+    sub: "à sua esquerda · quem você ataca",
+    text: "Seus bleeds vão nela. Os servos dela podem bloquear as ações que você faz contra ela e também as suas ações não dirigidas, como caçar ou recrutar.",
+  },
+  predador: {
+    title: "Predador",
+    sub: "à sua direita · quem ataca você",
+    text: "É quem faz bleed em você. Você pode bloquear as ações dele contra você e também as ações não dirigidas dele. Se ele tirar você da mesa, é ele quem ganha o VP.",
+  },
+  crossPresa: {
+    title: "Cross-table",
+    sub: "presa da sua presa",
+    text: "Não está do seu lado, então você não bloqueia as ações dele nem ele as suas, salvo se uma carta permitir. Mas ele entra no jogo quando alguém redireciona um bleed com Deflection, quando uma votação precisa de apoio ou quando vale um acordo contra quem está na frente.",
+  },
+  crossPredador: {
+    title: "Cross-table",
+    sub: "predador do seu predador",
+    text: "Ele ataca o seu predador. Quanto mais pressão ele fizer, menos o seu predador consegue atacar você. Por isso às vezes vale ajudar o cross-table numa votação ou mandar um bleed redirecionado para outro lado.",
+  },
+};
+
+export type Phase = {
+  n: number;
+  name: string;
+  short: string;
+  title: string;
+  text: string;
+  actions?: { name: string; text: string; red?: boolean }[];
+  exampleTitle: string;
+  example: string[];
+};
+
+export const PHASES: Phase[] = [
+  {
+    n: 1,
+    name: "Desvirar",
+    short: "tudo volta a ficar pronto",
+    title: "Começo do turno",
+    text: "Desvire (unlock) todas as suas cartas: os vampiros que agiram no turno passado ficam prontos de novo. Efeitos que dizem \"durante a sua fase de desvirar\" acontecem agora. Se você tem a Edge, pode queimá-la para ganhar 1 de pool.",
+    exampleTitle: "Exemplo na mesa · a Edge",
+    example: [
+      "No turno passado o seu vampiro fez um bleed que deu certo, e você ganhou a Edge.",
+      "Agora, na sua fase de desvirar, ele desvira e fica pronto para agir de novo.",
+      "Você pode queimar a Edge para ganhar 1 de pool, ou guardá-la.",
+    ],
+  },
+  {
+    n: 2,
+    name: "Master",
+    short: "uma carta master",
+    title: "A carta de estratégia do turno",
+    text: "Você tem 1 ação de master: jogar uma carta master da mão e comprar outra para repor. Se você jogou um master fora do turno (como Sudden Reversal) desde o seu último turno, ele já gastou essa ação.",
+    exampleTitle: "Exemplo na mesa · Blood Doll",
+    example: [
+      "Você joga Blood Doll num vampiro seu e compra uma carta para repor.",
+      "Nas próximas fases de master, você pode passar 1 de sangue desse vampiro para o seu pool, ou do pool para ele.",
+      "Como você só tem uma ação de master por turno, muitos masters na mão travam o jogo. Teste isso em Meus decks, na aba Testar mão.",
+    ],
+  },
+  {
+    n: 3,
+    name: "Servos",
+    short: "seus vampiros agem",
+    title: "Onde o jogo acontece",
+    text: "Cada servo desvirado pode fazer uma ação, e ao agir ele vira. Ações dirigidas, como o bleed, podem ser bloqueadas pelos servos do alvo. Ações não dirigidas podem ser bloqueadas pela sua presa e pelo seu predador. Para bloquear, o intercept de quem bloqueia precisa ser pelo menos igual ao stealth da ação. Se a ação for bloqueada, ela falha e os dois entram em combate.",
+    actions: [
+      { name: "Bleed", red: true, text: "Ação dirigida contra a sua presa, com bleed 1 se nada aumentar. Se não for bloqueada, a presa queima pool igual ao bleed e você ganha a Edge." },
+      { name: "Caçar", text: "Ação não dirigida: o vampiro ganha 1 de sangue. É como ele se alimenta para pagar cartas e curar dano." },
+      { name: "Votar", text: "Ação política com uma carta política: abre uma votação. Os vampiros com título dão votos, e algumas cartas também. Passa se tiver mais votos a favor do que contra." },
+      { name: "Equipar", text: "O servo coloca um equipamento em jogo nele, como uma arma, pagando o custo da carta." },
+      { name: "Recrutar aliado", text: "Coloca um aliado em jogo. O aliado é um servo novo, que faz ações e bloqueia como um vampiro." },
+      { name: "Entrar em combate", text: "Com cartas como Bum's Rush, o servo ataca outro servo. Se o alvo bloquear, o combate é com quem bloqueou." },
+    ],
+    exampleTitle: "Exemplo na mesa · um bleed com Deflection",
+    example: [
+      "Você manda um vampiro fazer bleed na sua presa. Se der certo, ela perde 1 de pool.",
+      "A sua presa decide não bloquear. Com um vampiro desvirado, ela joga Deflection e o vampiro dela vira.",
+      "O bleed muda de alvo para outro jogador, menos você. Ela escolhe o cross-table.",
+      "Agora é o cross-table quem pode tentar bloquear ou perder pool. Por isso vale conversar com quem está do outro lado da mesa.",
+    ],
+  },
+  {
+    n: 4,
+    name: "Influência",
+    short: "traga novos vampiros",
+    title: "Preparar os próximos vampiros",
+    text: "Você tem 4 transferências (no primeiro turno de cada um é menos: o primeiro jogador tem 1, o segundo 2 e o terceiro 3). Com 1 transferência você passa 1 de pool para um vampiro da sua região não controlada. Com 4, você traz uma carta nova da cripta para essa região. Quando o vampiro tem sangue igual à capacidade, ele entra em jogo.",
+    exampleTitle: "Exemplo na mesa · trazer um vampiro",
+    example: [
+      "Na sua região não controlada há um vampiro de capacidade 6 que já tem 4 de sangue.",
+      "Você usa 2 transferências e passa 2 de pool para ele. Agora ele tem 6.",
+      "Ele entra em jogo e já pode agir a partir do seu próximo turno. Sobraram 2 transferências para outro vampiro.",
+    ],
+  },
+  {
+    n: 5,
+    name: "Descarte",
+    short: "troque uma carta",
+    title: "Limpar a mão",
+    text: "Você pode descartar 1 carta da mão e comprar outra. Serve para se livrar de uma carta que não vai usar agora, como uma reação de uma disciplina que você não tem em jogo.",
+    exampleTitle: "Exemplo na mesa · trocar uma carta",
+    example: [
+      "Você está com dois combates na mão e nenhum vampiro preparado para lutar.",
+      "Na fase de descarte, você joga um deles fora e compra outra carta.",
+      "Depois disso o turno passa para a sua presa, à sua esquerda.",
+    ],
+  },
+];
+
+export type Lesson = { title: string; text: string };
+export type Track = { key: string; title: string; sub: string; tone: string; lessons: Lesson[] };
+
+export const TRACKS: Track[] = [
+  {
+    key: "primeira",
+    title: "Minha primeira partida",
+    sub: "Objetivo, mesa, turno e como vencer.",
+    tone: "red",
+    lessons: [
+      {
+        title: "O objetivo",
+        text: "Cada jogador é um Matusalém, um vampiro antigo que controla outros vampiros. Você tira jogadores da mesa zerando o pool da sua presa. Cada jogador tirado vale 1 VP para o predador dele, mais 6 de pool. O último a sobrar na mesa ganha mais 1 VP. Vence a mesa (GW) quem tiver mais VP, com pelo menos 2.",
+      },
+      {
+        title: "A mesa",
+        text: "A mesa costuma ter 4 ou 5 jogadores. A sua presa fica à esquerda e o seu predador à direita. Toque nos assentos da mesa lá em cima para ver o papel de cada um.",
+      },
+      {
+        title: "Como começa",
+        text: "Cada jogador começa com 30 de pool, 4 cartas da cripta na região não controlada e 7 cartas na mão. Sempre que joga uma carta da mão, você compra outra para repor.",
+      },
+      {
+        title: "O turno",
+        text: "O turno tem 5 fases: desvirar, master, servos, influência e descarte. Toque em cada fase acima para ver o que acontece e um exemplo na mesa.",
+      },
+      {
+        title: "Pool e sangue",
+        text: "O pool é a sua vida e o seu dinheiro: paga cartas e a influência nos vampiros. O sangue fica nos vampiros: paga cartas com custo em sangue e cura dano. A capacidade é o máximo de sangue que o vampiro pode ter.",
+      },
+    ],
+  },
+  {
+    key: "deck",
+    title: "Montar meu deck",
+    sub: "Cripta, biblioteca, grupos e proporções.",
+    tone: "gold",
+    lessons: [
+      {
+        title: "A cripta",
+        text: "A cripta tem no mínimo 12 vampiros e eles precisam ser de no máximo dois grupos vizinhos, como 4 e 5. Escolha vampiros que compartilham disciplinas para que as suas cartas funcionem com qualquer um.",
+      },
+      {
+        title: "A biblioteca",
+        text: "A biblioteca tem de 60 a 90 cartas, sem limite de cópias, mas cartas banidas não entram. Em Meus decks a lista é conferida sozinha quando você importa.",
+      },
+      {
+        title: "Disciplinas",
+        text: "Na carta do vampiro a disciplina em minúsculas é inferior e em maiúsculas é superior. O nível superior libera o efeito mais forte da carta. Às vezes os dois níveis fazem coisas bem diferentes, como em Govern the Unaligned.",
+      },
+      {
+        title: "Testar antes de jogar",
+        text: "Uma boa lista abre com vampiros que usam as disciplinas das suas cartas e com ações para fazer no começo. Use a aba Testar mão em Meus decks: se muitas mãos vierem sem ação ou cheias de masters, ajuste as proporções.",
+      },
+    ],
+  },
+  {
+    key: "melhor",
+    title: "Jogar melhor",
+    sub: "Arquétipos, política e acordos de mesa.",
+    tone: "blue",
+    lessons: [
+      {
+        title: "Arquétipos",
+        text: "Stealth Bleed: ações com stealth alto para ninguém bloquear. Wall: muitos bloqueios e reações para segurar o predador. Rush: entra em combate para tirar os servos dos outros. Vote: ganha votações com vampiros de título. Toolbox: um pouco de tudo, adaptando à mesa.",
+      },
+      {
+        title: "Política",
+        text: "Numa votação todos podem votar, não só quem está do seu lado. Vampiros com título (como príncipe ou justicar) dão votos. Antes de votar, pense em quem ganha com o resultado.",
+      },
+      {
+        title: "Acordos de mesa",
+        text: "O VTES é um jogo de conversa. O cross-table pode ser o seu melhor aliado contra o predador. Um bleed redirecionado com Deflection muda quem está sob pressão na mesa.",
+      },
+      {
+        title: "Ritmo",
+        text: "Quando a sua presa sai, a presa dela vira a sua, e o seu predador continua o mesmo. Antes de tirar alguém, veja se você aguenta o próximo passo e se o seu predador não está prestes a tirar você.",
+      },
+    ],
+  },
+];
+
+export const GLOSSARY: { term: string; text: string }[] = [
+  { term: "Pool", text: "A sua vida e o seu dinheiro. Começa em 30. Quando chega a zero, você sai da mesa." },
+  { term: "Sangue (blood)", text: "Fica nos vampiros. Paga cartas com custo em sangue e cura dano." },
+  { term: "Capacidade", text: "O máximo de sangue que um vampiro pode ter, e o quanto ele custa para entrar em jogo." },
+  { term: "Cripta", text: "O monte de vampiros do seu deck. Mínimo de 12 cartas." },
+  { term: "Biblioteca", text: "O monte das outras cartas do deck. De 60 a 90 cartas." },
+  { term: "Região não controlada", text: "Onde ficam os vampiros que você ainda está trazendo para o jogo com a influência." },
+  { term: "Transferência", text: "Cada uma passa 1 de pool para um vampiro da região não controlada. Com 4, você traz uma carta da cripta." },
+  { term: "Matusalém", text: "Cada jogador. Um vampiro antigo que controla os vampiros do seu deck." },
+  { term: "Servo (minion)", text: "Vampiros e aliados: as cartas que fazem ações e bloqueiam." },
+  { term: "Presa", text: "O jogador à sua esquerda. É quem você bleeda." },
+  { term: "Predador", text: "O jogador à sua direita. É quem bleeda você." },
+  { term: "Cross-table", text: "Os jogadores que não estão do seu lado na mesa de 5." },
+  { term: "Bleed", text: "Ação dirigida contra a presa. Se não for bloqueada, ela queima pool igual ao bleed." },
+  { term: "Stealth", text: "Dificulta o bloqueio. O intercept de quem bloqueia precisa ser pelo menos igual ao stealth." },
+  { term: "Intercept", text: "Ajuda a bloquear. Precisa ser pelo menos igual ao stealth da ação." },
+  { term: "Ação dirigida (D)", text: "Ação contra um alvo de outro jogador. Só os servos do alvo podem bloquear." },
+  { term: "Virar / desvirar (lock / unlock)", text: "Ao agir o servo vira. Ele desvira na sua fase de desvirar. Para jogar reações e bloquear ele precisa estar desvirado." },
+  { term: "Edge", text: "Você ganha quando faz um bleed com sucesso. Na sua fase de desvirar, pode queimá-la para ganhar 1 de pool." },
+  { term: "Oust", text: "Tirar um jogador da mesa. O predador dele ganha 1 VP e 6 de pool." },
+  { term: "VP", text: "Ponto de vitória. Vale 1 por jogador que você tira, mais 1 para o último que sobrar." },
+  { term: "GW", text: "Vitória na mesa: quem tem mais VP, com pelo menos 2." },
+  { term: "Inferior / superior", text: "Disciplina em minúsculas (inferior) ou maiúsculas (superior). O superior libera o efeito mais forte." },
+  { term: "Master", text: "Carta de estratégia. Você joga uma por turno, na fase de master." },
+  { term: "Fora do turno (out-of-turn)", text: "Master jogado no turno de outro jogador. Ele gasta a ação de master do seu próximo turno." },
+  { term: "Reação", text: "Carta jogada por um vampiro desvirado durante a ação de outro jogador." },
+  { term: "Modificador de ação", text: "Carta jogada pelo servo que está agindo, como +1 stealth ou +1 bleed." },
+  { term: "Torpor", text: "Onde vai o vampiro que fica sem sangue para curar o dano. Ele não age até ser resgatado." },
+  { term: "Título", text: "Cargo do vampiro, como príncipe ou justicar. Dá votos nas votações." },
+];
