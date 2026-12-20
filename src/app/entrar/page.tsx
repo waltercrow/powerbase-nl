@@ -26,8 +26,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="login-pitch">
           <h1>
-            A <em>Jyhad</em>
-            <br />se decide à mesa.
+            O sangue acaba.
+            <br />O ranking <em>permanece</em>.
           </h1>
           <p>Leaderboard de V:TES. VPs, GWs e Decklists no padrão de torneios VEKN.</p>
           <div className="ornament" aria-hidden>
