@@ -87,12 +87,12 @@ export default async function LeaderboardPage({
               <tr>
                 <th>#</th>
                 <th>Jogador</th>
-                <th className="num">Dias</th>
-                <th className="num">Mesas</th>
-                <th className="num">GW</th>
-                <th className="num">VP</th>
-                <th className="num">VP/mesa</th>
-                <th className="num">% GW</th>
+                <th className="num" title="Em quantos dias de jogo a pessoa jogou">Presenças</th>
+                <th className="num" title="Total de mesas jogadas">Mesas</th>
+                <th className="num" title="Game Wins: mesas vencidas">GW</th>
+                <th className="num" title="Victory Points somados em todas as mesas">VP</th>
+                <th className="num" title="VP dividido pelo número de mesas">Média VP</th>
+                <th className="num" title="Mesas vencidas sobre mesas jogadas">% GW</th>
                 <th>Deck mais jogado</th>
               </tr>
             </thead>
