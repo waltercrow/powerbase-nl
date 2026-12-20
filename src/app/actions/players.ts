@@ -113,3 +113,15 @@ export async function removeOwnPhoto(): Promise<ActionState> {
   revalidatePath("/", "layout");
   return { message: "Foto removida." };
 }
+
+/** O próprio jogador gera um código de acesso novo. O anterior deixa de valer; a sessão atual continua. */
+export async function regenerateOwnCode(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const code = generateAccessCode();
+  const db = await getDb();
+  await db
+    .update(schema.players)
+    .set({ accessCodeHash: hashAccessCode(code, sessionSecret()) })
+    .where(eq(schema.players.id, player.id));
+  return { message: "Código novo gerado. O anterior deixou de valer.", code };
+}
