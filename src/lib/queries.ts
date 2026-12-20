@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gte, lte, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -77,4 +77,23 @@ export async function playerDecks(playerId: number) {
     map.set(r.deck.id, entry);
   }
   return [...map.values()];
+}
+
+/** Números da tela de login: dias de jogo e jogadores com resultado no ano, e decklists registradas. */
+export async function loginStats(year: number): Promise<{ days: number; players: number; decks: number }> {
+  const db = await getDb();
+  const from = `${year}-01-01`;
+  const to = `${year}-12-31`;
+  const inYear = and(gte(schema.gameDays.date, from), lte(schema.gameDays.date, to));
+  const [[d], [p], [k]] = await Promise.all([
+    db.select({ n: count() }).from(schema.gameDays).where(inYear),
+    db
+      .select({ n: countDistinct(schema.results.playerId) })
+      .from(schema.results)
+      .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+      .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+      .where(and(inYear, eq(schema.players.active, true))),
+    db.select({ n: count() }).from(schema.decks),
+  ]);
+  return { days: d.n, players: p.n, decks: k.n };
 }
