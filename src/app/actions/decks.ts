@@ -1,5 +1,7 @@
 "use server";
 
+import { notify, notifyOrganizers } from "@/lib/notify";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -22,7 +24,7 @@ export async function importNewDeck(_prev: ActionState, formData: FormData): Pro
   const db = await getDb();
   const [deck] = await db
     .insert(schema.decks)
-    .values({ playerId: player.id, name, source: imported.source, sourceUrl: imported.sourceUrl })
+    .values({ playerId: player.id, name, source: imported.source, sourceUrl: imported.sourceUrl, isPrivate: player.newDecksPrivate })
     .returning();
   await db.insert(schema.deckVersions).values({
     deckId: deck.id,
@@ -150,7 +152,10 @@ export async function requestDeckChange(_prev: ActionState, formData: FormData):
   const pending = and(eq(schema.deckChangeRequests.resultId, resultId), eq(schema.deckChangeRequests.status, "pendente"));
   const [open] = await db.select().from(schema.deckChangeRequests).where(pending);
   if (open) await db.update(schema.deckChangeRequests).set({ toVersionId, reason, createdAt: new Date() }).where(eq(schema.deckChangeRequests.id, open.id));
-  else await db.insert(schema.deckChangeRequests).values({ resultId, playerId: player.id, fromVersionId: result.deckVersionId, toVersionId, reason });
+  else {
+    await db.insert(schema.deckChangeRequests).values({ resultId, playerId: player.id, fromVersionId: result.deckVersionId, toVersionId, reason });
+    await notifyOrganizers(`${player.name} pediu para trocar o deck de um dia de jogo.`, "/organizador/pedidos");
+  }
   revalidatePath("/meus-jogos");
   revalidatePath("/organizador/pedidos");
   return { message: "Pedido enviado ao organizador." };
@@ -184,6 +189,7 @@ export async function decideDeckChange(formData: FormData) {
       .update(schema.deckChangeRequests)
       .set({ status: approve ? "aprovado" : "recusado", decidedAt: new Date() })
       .where(eq(schema.deckChangeRequests.id, id));
+    await notify([req.playerId], approve ? "Sua troca de deck foi aprovada." : "Sua troca de deck foi recusada.", "/meus-jogos");
     revalidatePath("/meus-jogos");
     revalidatePath("/leaderboard");
     revalidatePath(`/jogadores/${req.playerId}`);

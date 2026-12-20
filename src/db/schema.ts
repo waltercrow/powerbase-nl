@@ -24,6 +24,25 @@ export const players = pgTable(
     accessCodeHash: text("access_code_hash"),
     isOrganizer: boolean("is_organizer").notNull().default(false),
     active: boolean("active").notNull().default(true),
+    /** Frase curta que aparece no perfil. */
+    bio: text("bio").notNull().default(""),
+    /** Clã favorito (nome em inglês, como no jogo). */
+    favoriteClan: text("favorite_clan"),
+    /** Conquista escolhida para aparecer ao lado do nome (chave da conquista). */
+    featuredAward: text("featured_award"),
+    /** Carta de capa do perfil. */
+    coverCardName: text("cover_card_name"),
+    coverCardImg: text("cover_card_img"),
+    /** Decks importados já entram como lista privada. */
+    newDecksPrivate: boolean("new_decks_private").notNull().default(false),
+    /** Mostra o histórico de dias no perfil público. */
+    showHistory: boolean("show_history").notNull().default(true),
+    /** Meta pessoal de dias de jogo no ano. */
+    yearGoal: integer("year_goal"),
+    /** Aumenta para desconectar todos os aparelhos. */
+    sessionVersion: integer("session_version").notNull().default(0),
+    /** Quando o jogador pediu para excluir a conta. */
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("players_access_code_idx").on(t.accessCodeHash)],
@@ -163,6 +182,58 @@ export const deckChangeRequests = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
   },
   (t) => [index("deck_change_requests_status_idx").on(t.status)],
+);
+
+/** Avisos do sininho. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    href: text("href").notNull().default(""),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_player_idx").on(t.playerId, t.readAt)],
+);
+
+/** Quem sentou em qual mesa num dia de jogo. O VP da mesa é opcional. */
+export const tableSeats = pgTable(
+  "table_seats",
+  {
+    id: serial("id").primaryKey(),
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull().default(1),
+    tableNumber: integer("table_number").notNull(),
+    seat: integer("seat").notNull(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    vp: doublePrecision("vp"),
+  },
+  (t) => [index("table_seats_day_idx").on(t.gameDayId)],
+);
+
+/** Cartas que o jogador tem para trocar ou procura. */
+export const trades = pgTable(
+  "trades",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** tenho ou procuro */
+    kind: text("kind").notNull(),
+    cardName: text("card_name").notNull(),
+    count: integer("count").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("trades_card_idx").on(t.cardName)],
 );
 
 export type Player = typeof players.$inferSelect;

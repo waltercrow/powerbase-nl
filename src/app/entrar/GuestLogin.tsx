@@ -26,6 +26,9 @@ export function GuestLogin({ title, hint, startOpen }: { title: string; hint: st
             Código de acesso
             <input name="code" autoComplete="one-time-code" placeholder="XXXXX-XXXXX" required autoFocus={!startOpen} />
           </label>
+          <label className="remember">
+            <input type="checkbox" name="remember" defaultChecked /> Lembrar este aparelho
+          </label>
         </ActionForm>
       )}
     </div>

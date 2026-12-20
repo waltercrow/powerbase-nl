@@ -1,5 +1,7 @@
 "use server";
 
+import { notify } from "@/lib/notify";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -36,6 +38,11 @@ export async function grantAward(formData: FormData) {
     if (has) back("repetida");
   }
   await db.insert(schema.playerAwards).values({ playerId, award, gameDayId, date: gameDayId ? null : date, note });
+  await notify(
+    [playerId],
+    def!.kind === "conquista" ? `Você recebeu a conquista ${def!.name}.` : `Você ganhou um destaque do dia: ${def!.name}.`,
+    `/jogadores/${playerId}`,
+  );
   revalidatePath(`/jogadores/${playerId}`);
   back();
 }

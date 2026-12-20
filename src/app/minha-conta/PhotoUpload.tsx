@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { type ReactNode, useRef, useState, useTransition } from "react";
 import { removeOwnPhoto, setOwnPhoto } from "@/app/actions/players";
 
 const SIZE = 320;
@@ -18,7 +18,7 @@ async function toSquareJpeg(file: File): Promise<string> {
   return dataUrl.slice(dataUrl.indexOf(",") + 1);
 }
 
-export function PhotoUpload({ current, initials }: { current: string | null; initials: string }) {
+export function PhotoUpload({ current, initials, badge }: { current: string | null; initials: string ; badge?: ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(current);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -49,12 +49,15 @@ export function PhotoUpload({ current, initials }: { current: string | null; ini
 
   return (
     <div className="photo-upload">
-      {preview ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="photo-big" src={preview} alt="Sua foto" />
-      ) : (
-        <span className="photo-big empty">{initials}</span>
-      )}
+      <span className="photo-wrap">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="photo-big" src={preview} alt="Sua foto" />
+        ) : (
+          <span className="photo-big empty">{initials}</span>
+        )}
+        {badge}
+      </span>
       <div>
         <strong>Foto do perfil</strong>
         <p className="muted">Aparece no leaderboard e no seu perfil. A imagem é cortada em quadrado pelo centro.</p>

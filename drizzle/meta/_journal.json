@@ -57,6 +57,13 @@
       "when": 1797797368561,
       "tag": "0007_deck_arquetipo_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797798569307,
+      "tag": "0008_conta_avisos_mesas_trocas",
+      "breakpoints": true
     }
   ]
 }

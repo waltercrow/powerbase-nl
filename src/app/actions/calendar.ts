@@ -6,6 +6,7 @@ import { and, count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
+import { notifyAllActive } from "@/lib/notify";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const back = (date: string, extra = "") => redirect(`/calendario?mes=${date.slice(0, 7)}&dia=${date}${extra}`);
@@ -21,6 +22,10 @@ export async function toggleAvailability(formData: FormData) {
   if (hit) await db.delete(schema.availability).where(where);
   else await db.insert(schema.availability).values({ playerId: player.id, date });
   revalidatePath("/calendario");
+  if (formData.get("from") === "conta") {
+    revalidatePath("/minha-conta");
+    redirect("/minha-conta#agenda");
+  }
   back(date);
 }
 
@@ -40,7 +45,12 @@ export async function closeDate(formData: FormData) {
   if (!DATE.test(date)) redirect("/calendario");
   const db = await getDb();
   const [existing] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.date, date));
-  if (!existing) await db.insert(schema.gameDays).values({ date, ...readEvent(formData) });
+  if (!existing) {
+    const event = readEvent(formData);
+    await db.insert(schema.gameDays).values({ date, ...event });
+    const when = new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "long" });
+    await notifyAllActive(`Dia de jogo marcado: ${when}${event.location ? ` em ${event.location}` : ""}.`, `/calendario?dia=${date}`);
+  }
   revalidatePath("/", "layout");
   back(date);
 }

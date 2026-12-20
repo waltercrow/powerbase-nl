@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClanMark } from "@/components/ClanMark";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { Avatar } from "@/components/Avatar";
@@ -85,6 +86,12 @@ export default async function PlayerPage({
     played.filter((p) => p.deck.isMain).sort((a, b) => b.version.version - a.version.version)[0] ??
     played[0];
   const viewer = await currentPlayer();
+  const featuredName = player.featuredAward?.startsWith("auto:")
+    ? achievements(allRows, player.id).find((a) => `auto:${a.key}` === player.featuredAward && a.earnedOn)?.name
+    : player.featuredAward
+      ? awardByKey.get(player.featuredAward)?.name
+      : undefined;
+  const historyVisible = player.showHistory || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
   const listVisible = !selected?.deck.isPrivate || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
   const info = selected && listVisible ? await cryptInfo(selected.version.cards.map((c) => c.id)) : new Map();
 
@@ -101,12 +108,20 @@ export default async function PlayerPage({
         <Link href={`/leaderboard?periodo=${period.key}`}>Leaderboard · {period.label}</Link> <span>›</span> {player.name}
       </p>
 
-      <header className="pf-head">
-        <Avatar playerId={player.id} name={player.name} version={photos.get(player.id)} size={88} />
+      <header className={`pf-head ${player.coverCardImg ? "has-cover" : ""}`}>
+        {player.coverCardImg && <div className="pf-cover" style={{ backgroundImage: `url(${player.coverCardImg})` }} aria-hidden />}
+        <span className="photo-wrap">
+          <Avatar playerId={player.id} name={player.name} version={photos.get(player.id)} size={88} />
+          {player.favoriteClan && <ClanMark clan={player.favoriteClan} size={32} />}
+        </span>
         <div className="pf-who">
-          <h1>{player.name}</h1>
+          <h1>
+            {player.name}
+          </h1>
+          {player.bio && <p className="pf-bio">“{player.bio}”</p>}
           <p>
             {player.veknId ? `VEKN ${player.veknId}` : "Convidado"} · no playgroup desde {firstYear}
+            {featuredName && <span className="pf-feat"><i className="seal" />{featuredName}</span>}
           </p>
         </div>
         <dl className="pf-stats">
@@ -269,6 +284,7 @@ export default async function PlayerPage({
               </section>
             )}
 
+            {historyVisible && (
             <section className="panel">
               <h3>Últimos dias de jogo</h3>
               {periodHistory.length === 0 ? (
@@ -298,6 +314,7 @@ export default async function PlayerPage({
                 </table>
               )}
             </section>
+            )}
 
             {played.length > 0 && (
               <section className="panel">
