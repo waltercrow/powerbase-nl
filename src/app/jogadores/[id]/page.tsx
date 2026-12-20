@@ -9,7 +9,8 @@ import { cryptInfo } from "@/lib/cardInfo";
 import { shortDate, todayIso } from "@/lib/dates";
 import { inPeriod, parsePeriod } from "@/lib/period";
 import { achievements, attendance, personalRecords, seasonEvolution } from "@/lib/profile";
-import { datedResultRows, pastGameDayDates, photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
+import { awardByKey } from "@/lib/awards";
+import { datedResultRows, playerAwardRows, pastGameDayDates, photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -40,6 +41,7 @@ export default async function PlayerPage({
     datedResultRows(),
     pastGameDayDates(todayIso()),
   ]);
+  const awardRows = await playerAwardRows(player.id);
   const standing = computeStandings(rows).find((s) => s.playerId === player.id);
   const periodHistory = history.filter((h) => inPeriod(h.date, period));
   const firstYear = history.length ? history[history.length - 1].date.slice(0, 4) : String(player.createdAt.getFullYear());
@@ -52,8 +54,21 @@ export default async function PlayerPage({
   const records = personalRecords(myPeriodRows);
   const evoYear = period.key === "tudo" ? (allRows.at(-1)?.date.slice(0, 4) ?? "") : period.key.slice(0, 4);
   const evolution = seasonEvolution(allRows, player.id, evoYear);
-  const badges = achievements(allRows, allDays, player.id);
-  const earned = badges.filter((b) => b.earnedOn).length;
+  // Só as conquistadas: primeiro as jogadas de V:TES entregues pelo organizador, depois as automáticas.
+  const given = new Map<string, { times: number; date: string; note: string }>();
+  for (const a of awardRows) {
+    const date = a.date ?? a.createdAt.toISOString().slice(0, 10);
+    const prev = given.get(a.award);
+    given.set(a.award, { times: (prev?.times ?? 0) + 1, date: prev && prev.date > date ? prev.date : date, note: a.note || prev?.note || "" });
+  }
+  const badges = [
+    ...[...given.entries()]
+      .filter(([key]) => awardByKey.has(key))
+      .map(([key, g]) => ({ key, name: awardByKey.get(key)!.name, how: awardByKey.get(key)!.how, earnedOn: g.date, times: g.times, note: g.note, vtes: true })),
+    ...achievements(allRows, allDays, player.id)
+      .filter((b) => b.earnedOn)
+      .map((b) => ({ ...b, times: 1, note: "", vtes: false })),
+  ];
 
   // Decks usados no período, do mais jogado para o menos jogado.
   const usage = new Map<number, { tables: number; gw: number; days: number }>();
@@ -201,20 +216,28 @@ export default async function PlayerPage({
           </section>
 
           <aside className="pf-side">
-            <section className="panel">
-              <h3>Conquistas <span className="count">{earned} de {badges.length}</span></h3>
-              <ul className="badges">
-                {badges.map((b) => (
-                  <li key={b.key} className={b.earnedOn ? "on" : ""} title={b.how}>
-                    <i className="seal" />
-                    <div>
-                      <strong>{b.name}</strong>
-                      <small>{b.earnedOn ? `${b.how} · ${shortDate(b.earnedOn)} ${b.earnedOn.slice(0, 4)}` : b.how}</small>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            {badges.length > 0 && (
+              <section className="panel">
+                <h3>Conquistas <span className="count">{badges.length}</span></h3>
+                <ul className="badges">
+                  {badges.map((b) => (
+                    <li key={b.key} className={b.vtes ? "on vtes" : "on"} title={b.how}>
+                      <i className="seal" />
+                      <div>
+                        <strong>
+                          {b.name}
+                          {b.times > 1 && <span className="times">×{b.times}</span>}
+                        </strong>
+                        <small>
+                          {b.how} · {b.times > 1 ? "última em " : ""}{shortDate(b.earnedOn!)} {b.earnedOn!.slice(0, 4)}
+                        </small>
+                        {b.note && <small className="note">“{b.note}”</small>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="panel">
               <h3>Últimos dias de jogo</h3>
               {periodHistory.length === 0 ? (

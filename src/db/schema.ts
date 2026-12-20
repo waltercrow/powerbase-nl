@@ -106,6 +106,22 @@ export const availability = pgTable(
   (t) => [primaryKey({ columns: [t.playerId, t.date] }), index("availability_date_idx").on(t.date)],
 );
 
+/** Conquistas de jogadas de V:TES entregues pelo organizador. Podem se repetir. */
+export const playerAwards = pgTable(
+  "player_awards",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    award: text("award").notNull(),
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("player_awards_player_idx").on(t.playerId)],
+);
+
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;

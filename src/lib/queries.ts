@@ -172,3 +172,14 @@ export async function pastGameDayDates(today: string): Promise<string[]> {
   const rows = await db.select({ date: schema.gameDays.date }).from(schema.gameDays).where(lte(schema.gameDays.date, today)).orderBy(asc(schema.gameDays.date));
   return rows.map((r) => r.date);
 }
+
+/** Conquistas entregues pelo organizador a um jogador, com a data do dia de jogo. */
+export async function playerAwardRows(playerId: number) {
+  const db = await getDb();
+  return db
+    .select({ award: schema.playerAwards.award, note: schema.playerAwards.note, date: schema.gameDays.date, createdAt: schema.playerAwards.createdAt })
+    .from(schema.playerAwards)
+    .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
+    .where(eq(schema.playerAwards.playerId, playerId))
+    .orderBy(asc(schema.playerAwards.createdAt));
+}

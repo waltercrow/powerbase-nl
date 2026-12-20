@@ -62,7 +62,7 @@ export function personalRecords(mine: DatedRow[]): Records {
   };
 }
 
-export type Achievement = { key: string; name: string; how: string; earnedOn: string | null };
+export type Achievement = { key: string; name: string; how: string; earnedOn: string | null; times?: number; note?: string };
 
 /** Conquistas da carreira toda no playgroup. earnedOn é a data em que foi conquistada. */
 export function achievements(all: DatedRow[], days: string[], playerId: number): Achievement[] {
@@ -93,22 +93,10 @@ export function achievements(all: DatedRow[], days: string[], playerId: number):
     }
   }
 
-  // Príncipe: 1º lugar da temporada ao fim de algum mês.
-  let prince: string | null = null;
-  const monthKeys = [...new Set(all.map((r) => r.date.slice(0, 7)))].sort();
-  for (const key of monthKeys) {
-    const upTo = all.filter((r) => r.date.startsWith(key.slice(0, 4)) && r.date.slice(0, 7) <= key);
-    if (computeStandings(upTo).some((s) => s.playerId === playerId && s.position === 1)) {
-      prince = [...upTo].reverse()[0].date;
-      break;
-    }
-  }
-
   return [
     { key: "primeiro", name: "Primeiro sangue", how: "Fazer o primeiro GW", earnedOn: firstGw },
     { key: "banquete", name: "Banquete", how: "3 GW ou mais num mesmo dia de jogo", earnedOn: feast },
     { key: "fiel", name: "Fiel ao domínio", how: "Ir a todos os dias de jogo de um mês", earnedOn: loyal },
-    { key: "principe", name: "Príncipe da cidade", how: "Terminar um mês em 1º na temporada", earnedOn: prince },
     { key: "veterano", name: "Ancião", how: "Jogar 50 mesas", earnedOn: veteran },
     { key: "arsenal", name: "Arsenal", how: "Jogar com 3 decks diferentes", earnedOn: arsenal },
   ];

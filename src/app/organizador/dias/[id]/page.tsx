@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
+import { grantAward, revokeAward } from "@/app/actions/awards";
 import { deleteGameDay, saveResults, updateGameDay } from "@/app/actions/gamedays";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
+import { AWARDS, awardByKey } from "@/lib/awards";
 
 export default async function DiaPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOrganizer();
@@ -13,7 +15,7 @@ export default async function DiaPage({ params }: { params: Promise<{ id: string
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, Number(id)));
   if (!day) notFound();
 
-  const [players, results] = await Promise.all([
+  const [players, results, awards] = await Promise.all([
     db.select().from(schema.players).where(eq(schema.players.active, true)).orderBy(asc(schema.players.name)),
     db
       .select({ result: schema.results, deckName: schema.decks.name })
@@ -21,6 +23,12 @@ export default async function DiaPage({ params }: { params: Promise<{ id: string
       .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
       .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
       .where(eq(schema.results.gameDayId, day.id)),
+    db
+      .select({ award: schema.playerAwards, playerName: schema.players.name })
+      .from(schema.playerAwards)
+      .innerJoin(schema.players, eq(schema.players.id, schema.playerAwards.playerId))
+      .where(eq(schema.playerAwards.gameDayId, day.id))
+      .orderBy(asc(schema.playerAwards.createdAt)),
   ]);
   const byPlayer = new Map(results.map((r) => [r.result.playerId, r]));
 
@@ -52,6 +60,55 @@ export default async function DiaPage({ params }: { params: Promise<{ id: string
           </tbody>
         </table>
       </ActionForm>
+
+      <section className="card awards-admin" id="conquistas">
+        <h2>Conquistas do dia</h2>
+        <p className="muted">Jogadas marcantes da noite. Só aparecem no perfil de quem conquistou.</p>
+        {awards.length > 0 && (
+          <ul className="awards-given">
+            {awards.map(({ award, playerName }) => (
+              <li key={award.id}>
+                <i className="seal" />
+                <span>
+                  <strong>{awardByKey.get(award.award)?.name ?? award.award}</strong> · {playerName}
+                  {award.note && <small> · {award.note}</small>}
+                </span>
+                <form action={revokeAward}>
+                  <input type="hidden" name="id" value={award.id} />
+                  <input type="hidden" name="gameDayId" value={day.id} />
+                  <button className="secondary" type="submit">Desfazer</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={grantAward} className="row">
+          <input type="hidden" name="gameDayId" value={day.id} />
+          <label>
+            Jogador
+            <select name="playerId" required defaultValue="">
+              <option value="" disabled>Escolha</option>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Conquista
+            <select name="award" required defaultValue="">
+              <option value="" disabled>Escolha</option>
+              {AWARDS.map((a) => (
+                <option key={a.key} value={a.key}>{a.name}: {a.how}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Detalhe (opcional)
+            <input name="note" maxLength={200} placeholder="ex.: Withdraw na mesa 2" />
+          </label>
+          <button type="submit">Entregar conquista</button>
+        </form>
+      </section>
 
       <details className="card">
         <summary>Editar data e local</summary>

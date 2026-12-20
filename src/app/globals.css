@@ -419,3 +419,15 @@ button.wide { width: 100%; padding: 11px; font-weight: 600; margin-top: 6px; }
   .pf-strip { grid-template-columns: 1fr 1fr; gap: 10px; }
   .pf-evo { grid-template-columns: 1fr; }
 }
+.badges li.vtes .seal { background: linear-gradient(135deg, #e7c98a, #b4893f); }
+.badges li.vtes strong { color: #f0dfbd; }
+.badges .times { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #b89b6a33; color: #f0dfbd; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.badges small.note { font-style: italic; color: var(--faint); }
+.awards-admin h2 { margin: 0 0 4px; font-size: 18px; }
+.awards-given { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.awards-given li { display: flex; align-items: center; gap: 10px; }
+.awards-given li span { flex: 1; }
+.awards-given small { color: var(--dim); }
+.awards-admin form.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.awards-admin form.row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); }
+.awards-admin select, .awards-admin input { max-width: 340px; }
