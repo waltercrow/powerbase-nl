@@ -88,6 +88,8 @@ export async function setResultDeck(_prev: ActionState, formData: FormData): Pro
 
   const [result] = await db.select().from(schema.results).where(eq(schema.results.id, resultId));
   if (!result || (result.playerId !== player.id && !player.isOrganizer)) return { error: "Resultado não encontrado." };
+  // Depois de escolhido, o deck fica travado: só muda com pedido aprovado pelo organizador.
+  if (result.deckVersionId !== null && !player.isOrganizer) return { error: "O deck deste dia já está travado. Peça a troca ao organizador." };
 
   if (deckVersionId !== null) {
     const [owned] = await db
@@ -122,4 +124,69 @@ export async function fillMissingDecks(formData: FormData) {
     revalidatePath("/leaderboard");
   }
   redirect("/meus-jogos?ok=preenchidos");
+}
+
+async function ownedVersion(versionId: number, playerId: number) {
+  const db = await getDb();
+  const [owned] = await db
+    .select({ id: schema.deckVersions.id })
+    .from(schema.deckVersions)
+    .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(eq(schema.deckVersions.id, versionId), eq(schema.decks.playerId, playerId)));
+  return Boolean(owned);
+}
+
+/** Jogador pede para trocar o deck de um dia já travado. Fica pendente até o organizador decidir. */
+export async function requestDeckChange(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const resultId = Number(formData.get("resultId"));
+  const toVersionId = Number(formData.get("deckVersionId"));
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
+  const db = await getDb();
+  const [result] = await db.select().from(schema.results).where(eq(schema.results.id, resultId));
+  if (!result || result.playerId !== player.id) return { error: "Resultado não encontrado." };
+  if (!toVersionId || !(await ownedVersion(toVersionId, player.id))) return { error: "Escolha um dos seus decks." };
+  if (toVersionId === result.deckVersionId) return { error: "Esse já é o deck do dia." };
+  const pending = and(eq(schema.deckChangeRequests.resultId, resultId), eq(schema.deckChangeRequests.status, "pendente"));
+  const [open] = await db.select().from(schema.deckChangeRequests).where(pending);
+  if (open) await db.update(schema.deckChangeRequests).set({ toVersionId, reason, createdAt: new Date() }).where(eq(schema.deckChangeRequests.id, open.id));
+  else await db.insert(schema.deckChangeRequests).values({ resultId, playerId: player.id, fromVersionId: result.deckVersionId, toVersionId, reason });
+  revalidatePath("/meus-jogos");
+  revalidatePath("/organizador/pedidos");
+  return { message: "Pedido enviado ao organizador." };
+}
+
+/** Jogador desiste de um pedido pendente. */
+export async function cancelDeckChange(formData: FormData) {
+  const player = await requirePlayer();
+  const id = Number(formData.get("id"));
+  const db = await getDb();
+  await db
+    .delete(schema.deckChangeRequests)
+    .where(and(eq(schema.deckChangeRequests.id, id), eq(schema.deckChangeRequests.playerId, player.id), eq(schema.deckChangeRequests.status, "pendente")));
+  revalidatePath("/organizador/pedidos");
+  redirect("/meus-jogos");
+}
+
+/** Organizador aprova (troca o deck do dia) ou recusa o pedido. */
+export async function decideDeckChange(formData: FormData) {
+  const player = await requirePlayer();
+  if (!player.isOrganizer) redirect("/leaderboard");
+  const id = Number(formData.get("id"));
+  const approve = formData.get("decisao") === "aprovar";
+  const db = await getDb();
+  const [req] = await db.select().from(schema.deckChangeRequests).where(eq(schema.deckChangeRequests.id, id));
+  if (req && req.status === "pendente") {
+    if (approve && (await ownedVersion(req.toVersionId, req.playerId))) {
+      await db.update(schema.results).set({ deckVersionId: req.toVersionId }).where(eq(schema.results.id, req.resultId));
+    }
+    await db
+      .update(schema.deckChangeRequests)
+      .set({ status: approve ? "aprovado" : "recusado", decidedAt: new Date() })
+      .where(eq(schema.deckChangeRequests.id, id));
+    revalidatePath("/meus-jogos");
+    revalidatePath("/leaderboard");
+    revalidatePath(`/jogadores/${req.playerId}`);
+  }
+  redirect("/organizador/pedidos");
 }

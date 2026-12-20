@@ -205,3 +205,37 @@ export async function allAwardRows() {
     .where(eq(schema.players.active, true))
     .orderBy(asc(awardDate), asc(schema.playerAwards.createdAt));
 }
+
+/** Pedidos de troca de deck, com jogador, data do dia e nomes dos decks. */
+export async function deckChangeRequestRows(opts: { playerId?: number; status?: string } = {}) {
+  const db = await getDb();
+  const conds: SQL[] = [];
+  if (opts.playerId) conds.push(eq(schema.deckChangeRequests.playerId, opts.playerId));
+  if (opts.status) conds.push(eq(schema.deckChangeRequests.status, opts.status));
+  const rows = await db
+    .select({ req: schema.deckChangeRequests, playerName: schema.players.name, date: schema.gameDays.date })
+    .from(schema.deckChangeRequests)
+    .innerJoin(schema.players, eq(schema.players.id, schema.deckChangeRequests.playerId))
+    .innerJoin(schema.results, eq(schema.results.id, schema.deckChangeRequests.resultId))
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .where(conds.length ? and(...conds) : undefined)
+    .orderBy(desc(schema.deckChangeRequests.createdAt));
+  const ids = [...new Set(rows.flatMap((r) => [r.req.fromVersionId, r.req.toVersionId]).filter((v): v is number => v != null))];
+  const names = new Map<number, string>();
+  if (ids.length) {
+    const vs = await db
+      .select({ id: schema.deckVersions.id, version: schema.deckVersions.version, name: schema.decks.name })
+      .from(schema.deckVersions)
+      .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+      .where(inArray(schema.deckVersions.id, ids));
+    for (const v of vs) names.set(v.id, `${v.name} · v${v.version}`);
+  }
+  return rows.map((r) => ({ ...r, fromName: r.req.fromVersionId ? names.get(r.req.fromVersionId) ?? "—" : "Nenhum", toName: names.get(r.req.toVersionId) ?? "—" }));
+}
+
+/** Quantos pedidos de troca de deck esperam o organizador. */
+export async function pendingDeckChangeCount(): Promise<number> {
+  const db = await getDb();
+  const [{ n }] = await db.select({ n: count() }).from(schema.deckChangeRequests).where(eq(schema.deckChangeRequests.status, "pendente"));
+  return n;
+}

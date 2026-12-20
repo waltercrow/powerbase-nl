@@ -133,6 +133,30 @@ export const achievementDefs = pgTable("achievement_defs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Pedido do jogador para trocar o deck de um dia já travado. O organizador aprova ou recusa. */
+export const deckChangeRequests = pgTable(
+  "deck_change_requests",
+  {
+    id: serial("id").primaryKey(),
+    resultId: integer("result_id")
+      .notNull()
+      .references(() => results.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    fromVersionId: integer("from_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
+    toVersionId: integer("to_version_id")
+      .notNull()
+      .references(() => deckVersions.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull().default(""),
+    /** pendente, aprovado ou recusado */
+    status: text("status").notNull().default("pendente"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("deck_change_requests_status_idx").on(t.status)],
+);
+
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { Dropdown, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
-import { photoVersions } from "@/lib/queries";
+import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
 import { isDecember } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
@@ -28,11 +28,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ];
   if (isDecember()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
+  const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
   const organizer: NavItem[] = player?.isOrganizer
     ? [
         { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
+        { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
         ...(isDecember() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]
     : [];

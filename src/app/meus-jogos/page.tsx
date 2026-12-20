@@ -1,16 +1,21 @@
 import Link from "next/link";
-import { fillMissingDecks } from "@/app/actions/decks";
 import { requirePlayer } from "@/lib/auth";
 import { MONTHS, WEEKDAYS, capitalize, todayIso, weekday } from "@/lib/dates";
-import { playerDecks, playerHistory } from "@/lib/queries";
+import { deckChangeRequestRows, playerDecks, playerHistory } from "@/lib/queries";
 import { DeckPicker, type DeckOption } from "./DeckPicker";
+import { FillAll } from "./FillAll";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const player = await requirePlayer();
   const { ok } = await searchParams;
-  const [history, decks] = await Promise.all([playerHistory(player.id), playerDecks(player.id)]);
+  const [history, decks, requests] = await Promise.all([
+    playerHistory(player.id),
+    playerDecks(player.id),
+    deckChangeRequestRows({ playerId: player.id, status: "pendente" }),
+  ]);
+  const pendingByResult = new Map(requests.map((r) => [r.req.resultId, { id: r.req.id, toName: r.toName }]));
   const year = todayIso().slice(0, 4);
   const season = history.filter((h) => h.date.startsWith(year));
   const missing = history.filter((h) => !h.deckVersionId);
@@ -29,7 +34,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
       <div className="lb-head">
         <div>
           <h1>Meus jogos</h1>
-          <p className="lb-sub">O organizador lança mesas, VP e GW. Aqui você diz com qual deck jogou em cada dia.</p>
+          <p className="lb-sub">O organizador lança mesas, VP e GW. Aqui você diz com qual deck jogou em cada dia. Depois de confirmado, o deck fica travado.</p>
         </div>
       </div>
 
@@ -52,10 +57,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
               Sem o deck, o jogo não conta nas estatísticas de decks.
             </span>
             {suggestion && (
-              <form action={fillMissingDecks}>
-                <input type="hidden" name="deckVersionId" value={suggestion.id} />
-                <button type="submit">Usar {suggestion.label} em {missing.length === 1 ? "ele" : "todos"}</button>
-              </form>
+              <FillAll versionId={suggestion.id} label={suggestion.label} count={missing.length} />
             )}
           </div>
         )
@@ -86,7 +88,13 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
                     </span>
                   </div>
                   {decks.length > 0 ? (
-                    <DeckPicker resultId={h.resultId} value={h.deckVersionId} options={options} />
+                    <DeckPicker
+                      resultId={h.resultId}
+                      dateLabel={`${Number(h.date.slice(8))} de ${MONTHS[Number(h.date.slice(5, 7)) - 1]}`}
+                      value={h.deckVersionId}
+                      options={options}
+                      pending={pendingByResult.get(h.resultId) ?? null}
+                    />
                   ) : (
                     <span className="faint">Sem decks importados</span>
                   )}
