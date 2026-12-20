@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { Avatar } from "@/components/Avatar";
 import { DeckSheet } from "@/components/DeckSheet";
+import { GwChart, PositionChart } from "@/components/Evolution";
 import { getDb, schema } from "@/db";
 import { cryptInfo } from "@/lib/cardInfo";
-import { shortDate } from "@/lib/dates";
+import { shortDate, todayIso } from "@/lib/dates";
 import { inPeriod, parsePeriod } from "@/lib/period";
-import { photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
+import { achievements, attendance, personalRecords, seasonEvolution } from "@/lib/profile";
+import { datedResultRows, pastGameDayDates, photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -30,15 +32,28 @@ export default async function PlayerPage({
   const [player] = await db.select().from(schema.players).where(eq(schema.players.id, Number(id)));
   if (!player || !player.active) notFound();
 
-  const [history, decks, rows, photos] = await Promise.all([
+  const [history, decks, rows, photos, allRows, allDays] = await Promise.all([
     playerHistory(player.id),
     playerDecks(player.id),
     resultRowsForPeriod(period),
     photoVersions([player.id]),
+    datedResultRows(),
+    pastGameDayDates(todayIso()),
   ]);
   const standing = computeStandings(rows).find((s) => s.playerId === player.id);
   const periodHistory = history.filter((h) => inPeriod(h.date, period));
   const firstYear = history.length ? history[history.length - 1].date.slice(0, 4) : String(player.createdAt.getFullYear());
+
+  // Presença, recordes, evolução e conquistas.
+  const periodDays = allDays.filter((d) => inPeriod(d, period));
+  const myRows = allRows.filter((r) => r.playerId === player.id);
+  const myPeriodRows = myRows.filter((r) => inPeriod(r.date, period));
+  const presence = attendance(periodDays, new Set(myPeriodRows.map((r) => r.date)));
+  const records = personalRecords(myPeriodRows);
+  const evoYear = period.key === "tudo" ? (allRows.at(-1)?.date.slice(0, 4) ?? "") : period.key.slice(0, 4);
+  const evolution = seasonEvolution(allRows, player.id, evoYear);
+  const badges = achievements(allRows, allDays, player.id);
+  const earned = badges.filter((b) => b.earnedOn).length;
 
   // Decks usados no período, do mais jogado para o menos jogado.
   const usage = new Map<number, { tables: number; gw: number; days: number }>();
@@ -108,6 +123,54 @@ export default async function PlayerPage({
       {tab === "pontuacao" ? (
         <div className="lb-empty">A explicação de como a pontuação funciona vai ficar aqui.</div>
       ) : (
+        <>
+        <div className="pf-strip">
+          <div className="stat">
+            <span className="label">Presença</span>
+            <strong>{presence.played}<small> de {presence.total} dias</small></strong>
+          </div>
+          <div className="stat">
+            <span className="label">Maior sequência</span>
+            <strong>{presence.longest}<small> {presence.longest === 1 ? "dia" : "dias seguidos"}</small></strong>
+            {presence.current > 0 && presence.current !== presence.longest && <em>atual: {presence.current}</em>}
+          </div>
+          <div className="stat">
+            <span className="label">Melhor dia</span>
+            {records.bestDay ? (
+              <>
+                <strong>{records.bestDay.gw} GW<small> · {vp1(records.bestDay.vp)} VP</small></strong>
+                <em>{shortDate(records.bestDay.date)}{records.bestDay.deckName ? ` · ${records.bestDay.deckName}` : ""}</em>
+              </>
+            ) : (
+              <strong className="none">—</strong>
+            )}
+          </div>
+          <div className="stat">
+            <span className="label">Melhor deck</span>
+            {records.bestDeck ? (
+              <>
+                <strong className="text">{records.bestDeck.name}</strong>
+                <em>{Math.round(records.bestDeck.rate * 100)}% de GW · {records.bestDeck.tables} mesas</em>
+              </>
+            ) : (
+              <strong className="none">—</strong>
+            )}
+          </div>
+        </div>
+
+        {evolution.length > 0 && (
+          <section className="panel pf-evo">
+            <div>
+              <h3>Posição ao fim de cada mês <span>{evoYear}</span></h3>
+              <PositionChart points={evolution} />
+            </div>
+            <div>
+              <h3>GW por mês <span>{evoYear}</span></h3>
+              <GwChart points={evolution} />
+            </div>
+          </section>
+        )}
+
         <div className="pf-grid">
           <section className="panel pf-deck">
             {selected ? (
@@ -138,6 +201,20 @@ export default async function PlayerPage({
           </section>
 
           <aside className="pf-side">
+            <section className="panel">
+              <h3>Conquistas <span className="count">{earned} de {badges.length}</span></h3>
+              <ul className="badges">
+                {badges.map((b) => (
+                  <li key={b.key} className={b.earnedOn ? "on" : ""} title={b.how}>
+                    <i className="seal" />
+                    <div>
+                      <strong>{b.name}</strong>
+                      <small>{b.earnedOn ? `${b.how} · ${shortDate(b.earnedOn)} ${b.earnedOn.slice(0, 4)}` : b.how}</small>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
             <section className="panel">
               <h3>Últimos dias de jogo</h3>
               {periodHistory.length === 0 ? (
@@ -190,6 +267,7 @@ export default async function PlayerPage({
             )}
           </aside>
         </div>
+        </>
       )}
     </div>
   );

@@ -142,3 +142,33 @@ export async function missingDeckCount(playerId: number): Promise<number> {
     .where(and(eq(schema.results.playerId, playerId), isNull(schema.results.deckVersionId)));
   return row.n;
 }
+
+/** Todos os resultados com a data do dia de jogo, para a evolução e as conquistas do perfil. */
+export async function datedResultRows(): Promise<(ResultRow & { date: string })[]> {
+  const db = await getDb();
+  return db
+    .select({
+      date: schema.gameDays.date,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      veknId: schema.players.veknId,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+      deckName: schema.decks.name,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+    .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(eq(schema.players.active, true))
+    .orderBy(asc(schema.gameDays.date));
+}
+
+/** Datas dos dias de jogo que já aconteceram, em ordem. */
+export async function pastGameDayDates(today: string): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.select({ date: schema.gameDays.date }).from(schema.gameDays).where(lte(schema.gameDays.date, today)).orderBy(asc(schema.gameDays.date));
+  return rows.map((r) => r.date);
+}
