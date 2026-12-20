@@ -64,6 +64,13 @@
       "when": 1797798569307,
       "tag": "0008_conta_avisos_mesas_trocas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797800507561,
+      "tag": "0009_mural_de_cartas",
+      "breakpoints": true
     }
   ]
 }

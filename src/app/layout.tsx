@@ -1,3 +1,4 @@
+import { MARKET_NAME } from "@/lib/market";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/aprender", label: "Aprender" },
   ];
   if (isDecember()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
+  if (player) nav.splice(3, 0, { href: "/market-square", label: MARKET_NAME });
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
   const db = await getDb();

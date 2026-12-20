@@ -236,6 +236,46 @@ export const trades = pgTable(
   (t) => [index("trades_card_idx").on(t.cardName)],
 );
 
+/** Mural de cartas do Market Square: o jogador pede uma carta e diz se oferece algo em troca. */
+export const cardRequests = pgTable(
+  "card_requests",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    cardName: text("card_name").notNull(),
+    count: integer("count").notNull().default(1),
+    /** O que oferece em troca. Vazio quando não oferece nada. */
+    offer: text("offer").notNull().default(""),
+    /** aberto ou combinado */
+    status: text("status").notNull().default("aberto"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("card_requests_status_idx").on(t.status)],
+);
+
+/** Resposta a um pedido: quantas cópias a pessoa leva, em que dia de jogo e o que quer em troca. */
+export const cardOffers = pgTable(
+  "card_offers",
+  {
+    id: serial("id").primaryKey(),
+    requestId: integer("request_id")
+      .notNull()
+      .references(() => cardRequests.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    count: integer("count").notNull().default(1),
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+    /** O que quer em troca. Vazio quando não quer nada. */
+    wants: text("wants").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("card_offers_request_player_idx").on(t.requestId, t.playerId)],
+);
+
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;
