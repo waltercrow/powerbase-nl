@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -79,3 +79,22 @@ export async function playerDecks(playerId: number) {
   return [...map.values()];
 }
 
+
+/** Resumo do período para os cartões da leaderboard: dias de jogo, o último e o próximo marcado. */
+export async function periodSummary(period: Period, today: string) {
+  const db = await getDb();
+  const conds: SQL[] = [lte(schema.gameDays.date, today)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  const [[played], [last], [next]] = await Promise.all([
+    db.select({ n: count() }).from(schema.gameDays).where(and(...conds)),
+    db.select({ date: schema.gameDays.date }).from(schema.gameDays).where(and(...conds)).orderBy(desc(schema.gameDays.date)).limit(1),
+    db
+      .select({ date: schema.gameDays.date, location: schema.gameDays.location })
+      .from(schema.gameDays)
+      .where(gte(schema.gameDays.date, today))
+      .orderBy(asc(schema.gameDays.date))
+      .limit(1),
+  ]);
+  return { days: played.n, lastDate: last?.date ?? null, next: next ?? null };
+}

@@ -1,9 +1,20 @@
 import Link from "next/link";
+import { initials } from "@/lib/initials";
 import { parsePeriod } from "@/lib/period";
-import { availablePeriods, resultRowsForPeriod } from "@/lib/queries";
+import { availablePeriods, periodSummary, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
+import { Filters } from "./Filters";
 
 const fmt = (n: number, digits = 1) => n.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const shortDate = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS_SHORT[Number(d.slice(5, 7)) - 1]}`;
+const longDate = (d: string) => `${Number(d.slice(8, 10))} de ${MONTHS[Number(d.slice(5, 7)) - 1]} de ${d.slice(0, 4)}`;
+
+/** Data de hoje no fuso do playgroup, no formato AAAA-MM-DD. */
+function todayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
 
 export default async function LeaderboardPage({
   searchParams,
@@ -13,74 +24,105 @@ export default async function LeaderboardPage({
   const sp = await searchParams;
   const period = parsePeriod(sp.periodo);
   const minTables = Math.max(0, Number(sp.minimo ?? 0) || 0);
-  const [rows, periods] = await Promise.all([resultRowsForPeriod(period), availablePeriods()]);
+  const today = todayIso();
+  const [rows, periods, summary] = await Promise.all([resultRowsForPeriod(period), availablePeriods(), periodSummary(period, today)]);
   const standings = computeStandings(rows, minTables);
   const below = new Set(rows.map((r) => r.playerId)).size - standings.length;
-  const link = (periodo: string) => `/leaderboard?periodo=${periodo}${minTables ? `&minimo=${minTables}` : ""}`;
+  const leader = standings[0];
+
+  const years = periods.years.includes(period.key) || period.key.length !== 4 ? periods.years : [period.key, ...periods.years];
+  const options = [
+    ...years.map((y) => ({ value: y, label: `Temporada ${y}` })),
+    ...periods.months.map((m) => ({ value: m, label: `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}` })),
+    { value: "tudo", label: "Todos os tempos" },
+  ];
 
   return (
-    <>
-      <h1>{period.label}</h1>
-      <p className="muted">Ordem: GW, depois VP. Empate nos dois divide a posição.</p>
+    <div className="lb">
+      <div className="lb-head">
+        <div>
+          <h1>{period.label.charAt(0).toUpperCase() + period.label.slice(1)}</h1>
+          <p className="lb-sub">
+            {summary.lastDate
+              ? `Atualizado após o ${summary.days}º dia de jogo · ${longDate(summary.lastDate)} · `
+              : ""}
+            ordem: GW, depois VP
+          </p>
+        </div>
+        <Filters periods={options} period={period.key} minimum={minTables} />
+      </div>
 
-      <div className="card periods">
-        <strong>Período: </strong>
-        {periods.years.map((y) => (
-          <Link key={y} href={link(y)} className={period.key === y ? "on" : ""}>{y}</Link>
-        ))}
-        <Link href={link("tudo")} className={period.key === "tudo" ? "on" : ""}>Tudo</Link>
-        {periods.months.length > 0 && (
-          <form method="get" style={{ display: "inline-flex", gap: 8, marginLeft: 12 }}>
-            <select name="periodo" defaultValue={period.key.length === 7 ? period.key : ""}>
-              <option value="" disabled>Mês...</option>
-              {periods.months.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-            <input className="small" type="number" name="minimo" min={0} placeholder="mín. mesas" defaultValue={minTables || ""} />
-            <button className="secondary" type="submit">Ver</button>
-          </form>
-        )}
+      <div className="lb-stats">
+        <div className="stat">
+          <span className="label">Dias de jogo</span>
+          <strong>{summary.days}</strong>
+        </div>
+        <div className="stat">
+          <span className="label">Jogadores no ranking</span>
+          <strong>
+            {standings.length}
+            {below > 0 && <small> + {below} abaixo do mínimo</small>}
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="label">Líder</span>
+          <strong className="text">{leader ? leader.playerName : "—"}</strong>
+        </div>
+        <div className="stat">
+          <span className="label">Próximo dia de jogo</span>
+          <strong className="text">
+            {summary.next
+              ? `${summary.next.date === today ? "Hoje" : shortDate(summary.next.date)}${summary.next.location ? ` · ${summary.next.location}` : ""}`
+              : "A definir"}
+          </strong>
+        </div>
       </div>
 
       {standings.length === 0 ? (
-        <p>Nenhum resultado nesse período.</p>
+        <div className="lb-empty">Nenhum resultado nesse período.</div>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Jogador</th>
-              <th className="num">Dias</th>
-              <th className="num">Mesas</th>
-              <th className="num">GW</th>
-              <th className="num">VP</th>
-              <th className="num">VP/mesa</th>
-              <th className="num">% GW</th>
-              <th>Deck mais jogado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {standings.map((s) => (
-              <tr key={s.playerId}>
-                <td>{s.position}</td>
-                <td>
-                  <Link href={`/jogadores/${s.playerId}?periodo=${period.key}`}>{s.playerName}</Link>
-                  {s.veknId && <div className="muted"><small>VEKN {s.veknId}</small></div>}
-                </td>
-                <td className="num">{s.days}</td>
-                <td className="num">{s.tables}</td>
-                <td className="num"><strong>{s.gw}</strong></td>
-                <td className="num">{fmt(s.vp)}</td>
-                <td className="num">{fmt(s.vpPerTable, 2)}</td>
-                <td className="num">{Math.round(s.gwRate * 100)}%</td>
-                <td>{s.topDeck ?? <span className="muted">sem deck</span>}</td>
+        <div className="lb-table-wrap">
+          <table className="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jogador</th>
+                <th className="num">Dias</th>
+                <th className="num">Mesas</th>
+                <th className="num">GW</th>
+                <th className="num">VP</th>
+                <th className="num">VP/mesa</th>
+                <th className="num">% GW</th>
+                <th>Deck mais jogado</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {standings.map((s) => (
+                <tr key={s.playerId} className={s.position === 1 ? "first" : undefined}>
+                  <td className={`pos p${s.position}`}>{s.position}</td>
+                  <td>
+                    <Link className="player" href={`/jogadores/${s.playerId}?periodo=${period.key}`}>
+                      <span className="avatar">{initials(s.playerName)}</span>
+                      <span>
+                        <strong>{s.playerName}</strong>
+                        {s.veknId && <small>VEKN {s.veknId}</small>}
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="num">{s.days}</td>
+                  <td className="num">{s.tables}</td>
+                  <td className="num gw">{s.gw}</td>
+                  <td className="num">{fmt(s.vp)}</td>
+                  <td className="num dim">{fmt(s.vpPerTable, 2)}</td>
+                  <td className="num dim">{Math.round(s.gwRate * 100)}%</td>
+                  <td>{s.topDeck ? <span className="pill">{s.topDeck}</span> : <span className="faint">sem deck</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {below > 0 && <p className="muted">{below} jogador(es) abaixo do mínimo de {minTables} mesas.</p>}
-    </>
+      <p className="lb-foot">Clique em um jogador para ver o histórico e a decklist.</p>
+    </div>
   );
 }
