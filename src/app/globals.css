@@ -550,3 +550,34 @@ p.error { color: #ff8a98; }
 .oa-edit form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .oa-builtin { margin-top: 18px; }
 p.ok { color: #9fd8a8; }
+
+/* Meus jogos */
+.mj .notice { margin-bottom: 20px; }
+.mj-missing { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.mj-missing form { margin: 0; }
+.mj-month { margin-bottom: 26px; }
+.mj-month h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.mj-month h2 span { color: var(--faint); }
+.mj-month ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.mj-month li { display: flex; align-items: center; gap: 18px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.mj-month li:first-child { border-top: 0; }
+.mj-month li.pending { background: #b89b6a0f; box-shadow: inset 3px 0 0 var(--gold); }
+.mj-date { width: 46px; flex: none; text-align: center; line-height: 1.1; }
+.mj-date strong { display: block; font-size: 22px; font-weight: 700; }
+.mj-date small { white-space: nowrap; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.mj-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mj-place { font-weight: 600; font-size: 15px; }
+.mj-nums { font-size: 13px; color: var(--dim); }
+.mj-nums b { color: var(--text); font-weight: 600; }
+.mj-nums b.gw { color: #e7c98a; }
+.mj-pick { display: flex; align-items: center; gap: 10px; margin: 0; }
+.mj-pick select { appearance: none; min-width: 240px; background: var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a1979a' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center; border: 1px solid #ffffff26; border-radius: 8px; padding: 9px 34px 9px 12px; font-size: 14px; color: var(--text); cursor: pointer; }
+.mj-pick select.missing { border-color: #b89b6a88; color: #f0dfbd; }
+.mj-status { width: 74px; font-size: 12px; color: #9fd8a8; }
+.mj-status.err { color: #ff8a98; width: auto; }
+@media (max-width: 700px) {
+  .mj-month li { flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; }
+  .mj-pick { flex-basis: 100%; }
+  .mj-pick select { flex: 1; min-width: 0; }
+  .mj .lb-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+}

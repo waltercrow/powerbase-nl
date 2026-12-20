@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { deckCounts, deckHash, DeckImportError, deckWarnings, importDeck } from "@/lib/krcg";
@@ -100,4 +101,25 @@ export async function setResultDeck(_prev: ActionState, formData: FormData): Pro
   revalidatePath("/meus-jogos");
   revalidatePath("/leaderboard");
   return { message: "Deck registrado." };
+}
+
+/** Preenche de uma vez todos os dias do próprio jogador que estão sem deck. */
+export async function fillMissingDecks(formData: FormData) {
+  const player = await requirePlayer();
+  const deckVersionId = Number(formData.get("deckVersionId"));
+  const db = await getDb();
+  const [owned] = await db
+    .select({ id: schema.deckVersions.id })
+    .from(schema.deckVersions)
+    .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(eq(schema.deckVersions.id, deckVersionId), eq(schema.decks.playerId, player.id)));
+  if (owned) {
+    await db
+      .update(schema.results)
+      .set({ deckVersionId })
+      .where(and(eq(schema.results.playerId, player.id), isNull(schema.results.deckVersionId)));
+    revalidatePath("/meus-jogos");
+    revalidatePath("/leaderboard");
+  }
+  redirect("/meus-jogos?ok=preenchidos");
 }
