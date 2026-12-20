@@ -43,7 +43,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
             <textarea name="input" required rows={2} placeholder="https://vdb.im/decks/..." />
           </label>
           <label>
-            Nome (opcional)
+            Nome do deck (opcional)
             <input name="name" placeholder="usa o nome da origem" />
           </label>
         </ActionForm>
