@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { type NavItem, TopNav } from "@/components/TopNav";
-import { initials } from "@/lib/initials";
+import { Avatar } from "@/components/Avatar";
+import { photoVersions } from "@/lib/queries";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const player = await currentPlayer();
+  const photoVersion = player ? (await photoVersions([player.id])).get(player.id) : undefined;
   const nav: NavItem[] = [{ href: "/leaderboard", label: "Leaderboard" }];
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
   if (player?.isOrganizer) nav.push({ href: "/organizador/dias", label: "Dias de jogo" }, { href: "/organizador/jogadores", label: "Jogadores" });
@@ -35,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <>
                 <Link href="/minha-conta" className="me" title="Minha conta">
                   <span>{player.veknId ? `VEKN ${player.veknId}` : player.name}</span>
-                  <span className="avatar">{initials(player.name)}</span>
+                  <Avatar playerId={player.id} name={player.name} version={photoVersion} />
                 </Link>
                 <form action={logout}>
                   <button type="submit">Sair</button>

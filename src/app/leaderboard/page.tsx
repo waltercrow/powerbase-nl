@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { initials } from "@/lib/initials";
+import { Avatar } from "@/components/Avatar";
 import { parsePeriod } from "@/lib/period";
-import { availablePeriods, periodSummary, resultRowsForPeriod } from "@/lib/queries";
+import { availablePeriods, periodSummary, photoVersions, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
 import { Filters } from "./Filters";
 
@@ -29,19 +29,18 @@ export default async function LeaderboardPage({
   const standings = computeStandings(rows, minTables);
   const below = new Set(rows.map((r) => r.playerId)).size - standings.length;
   const leader = standings[0];
+  const photos = await photoVersions(standings.map((s) => s.playerId));
 
-  const years = periods.years.includes(period.key) || period.key.length !== 4 ? periods.years : [period.key, ...periods.years];
-  const options = [
-    ...years.map((y) => ({ value: y, label: `Temporada ${y}` })),
-    ...periods.months.map((m) => ({ value: m, label: `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}` })),
-    { value: "tudo", label: "Todos os tempos" },
-  ];
+  const thisYear = Number(today.slice(0, 4));
+  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1)])].sort().reverse();
+  const season = period.key === "tudo" ? "tudo" : period.key.slice(0, 4);
+  const month = period.key.length === 7 ? period.key.slice(5, 7) : "";
 
   return (
     <div className="lb">
       <div className="lb-head">
         <div>
-          <h1>{period.label.charAt(0).toUpperCase() + period.label.slice(1)}</h1>
+          <h1>{month ? `${MONTHS[Number(month) - 1].replace(/^./, (c) => c.toUpperCase())} · Temporada ${season}` : period.label}</h1>
           <p className="lb-sub">
             {summary.lastDate
               ? `Atualizado após o ${summary.days}º dia de jogo · ${longDate(summary.lastDate)} · `
@@ -49,7 +48,7 @@ export default async function LeaderboardPage({
             ordem: GW, depois VP
           </p>
         </div>
-        <Filters periods={options} period={period.key} minimum={minTables} />
+        <Filters seasons={seasons} season={season} month={month} minimum={minTables} />
       </div>
 
       <div className="lb-stats">
@@ -102,7 +101,7 @@ export default async function LeaderboardPage({
                   <td className={`pos p${s.position}`}>{s.position}</td>
                   <td>
                     <Link className="player" href={`/jogadores/${s.playerId}?periodo=${period.key}`}>
-                      <span className="avatar">{initials(s.playerName)}</span>
+                      <Avatar playerId={s.playerId} name={s.playerName} version={photos.get(s.playerId)} />
                       <span>
                         <strong>{s.playerName}</strong>
                         {s.veknId && <small>VEKN {s.veknId}</small>}

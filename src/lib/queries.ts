@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -97,4 +97,14 @@ export async function periodSummary(period: Period, today: string) {
       .limit(1),
   ]);
   return { days: played.n, lastDate: last?.date ?? null, next: next ?? null };
+}
+
+/** Versão da foto de cada jogador que tem foto (para montar a URL com cache). */
+export async function photoVersions(playerIds?: number[]): Promise<Map<number, number>> {
+  const db = await getDb();
+  const rows = await db
+    .select({ playerId: schema.playerPhotos.playerId, updatedAt: schema.playerPhotos.updatedAt })
+    .from(schema.playerPhotos)
+    .where(playerIds ? inArray(schema.playerPhotos.playerId, playerIds.length ? playerIds : [-1]) : undefined);
+  return new Map(rows.map((r) => [r.playerId, r.updatedAt.getTime()]));
 }

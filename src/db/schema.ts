@@ -81,6 +81,15 @@ export const results = pgTable(
   (t) => [uniqueIndex("results_day_player_idx").on(t.gameDayId, t.playerId)],
 );
 
+/** Foto do jogador (JPEG quadrado, já reduzido no navegador), guardada em base64. */
+export const playerPhotos = pgTable("player_photos", {
+  playerId: integer("player_id")
+    .primaryKey()
+    .references(() => players.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;

@@ -2,28 +2,52 @@
 
 import { useRouter } from "next/navigation";
 
-type Option = { value: string; label: string };
+const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
-/** Seletores de período e de mínimo de mesas; trocam a página ao escolher. */
-export function Filters({ periods, period, minimum }: { periods: Option[]; period: string; minimum: number }) {
+/** Filtros da leaderboard: temporada, mês (ou a temporada inteira) e mínimo de mesas. */
+export function Filters({ seasons, season, month, minimum }: { seasons: string[]; season: string; month: string; minimum: number }) {
   const router = useRouter();
-  const go = (p: string, m: number) => router.push(`/leaderboard?periodo=${p}${m ? `&minimo=${m}` : ""}`);
+  const go = (s: string, m: string, min: number) => {
+    const periodo = s === "tudo" ? "tudo" : m ? `${s}-${m}` : s;
+    router.push(`/leaderboard?periodo=${periodo}${min ? `&minimo=${min}` : ""}`);
+  };
   return (
     <div className="lb-filters">
-      <select aria-label="Período" value={period} onChange={(e) => go(e.target.value, minimum)}>
-        {periods.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <select aria-label="Mínimo de mesas" value={minimum} onChange={(e) => go(period, Number(e.target.value))}>
-        {[0, 5, 10, 15, 20].map((m) => (
-          <option key={m} value={m}>
-            {m ? `Mínimo ${m} mesas` : "Sem mínimo"}
-          </option>
-        ))}
-      </select>
+      <label className="lb-filter">
+        <span>Temporada</span>
+        <select value={season} onChange={(e) => go(e.target.value, "", minimum)}>
+          {seasons.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+          <option value="tudo">Todos os tempos</option>
+        </select>
+      </label>
+      <label className="lb-filter">
+        <span>Mês</span>
+        <select value={month} disabled={season === "tudo"} onChange={(e) => go(season, e.target.value, minimum)}>
+          <option value="">Temporada inteira</option>
+          {MONTHS.map((name, i) => {
+            const mm = String(i + 1).padStart(2, "0");
+            return (
+              <option key={mm} value={mm}>
+                {name}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      <label className="lb-filter">
+        <span>Mínimo de mesas</span>
+        <select value={minimum} onChange={(e) => go(season, month, Number(e.target.value))}>
+          {[0, 5, 10, 15, 20].map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m} mesas` : "Sem mínimo"}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

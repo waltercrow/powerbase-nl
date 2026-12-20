@@ -87,3 +87,29 @@ export async function setOwnVeknId(_prev: ActionState, formData: FormData): Prom
   revalidatePath("/minha-conta");
   return { message: "VEKN ID salvo." };
 }
+
+const MAX_PHOTO_BYTES = 300_000;
+
+/** Salva a foto do próprio jogador. Chega como JPEG em base64, já recortado e reduzido no navegador. */
+export async function setOwnPhoto(base64: string): Promise<ActionState> {
+  const player = await requirePlayer();
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.length < 100 || bytes.length > MAX_PHOTO_BYTES) return { error: "Foto inválida ou grande demais." };
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return { error: "Formato de imagem não reconhecido." };
+  const db = await getDb();
+  const data = bytes.toString("base64");
+  await db
+    .insert(schema.playerPhotos)
+    .values({ playerId: player.id, data, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: schema.playerPhotos.playerId, set: { data, updatedAt: new Date() } });
+  revalidatePath("/", "layout");
+  return { message: "Foto atualizada." };
+}
+
+export async function removeOwnPhoto(): Promise<ActionState> {
+  const player = await requirePlayer();
+  const db = await getDb();
+  await db.delete(schema.playerPhotos).where(eq(schema.playerPhotos.playerId, player.id));
+  revalidatePath("/", "layout");
+  return { message: "Foto removida." };
+}
