@@ -12,6 +12,7 @@ import { achievements, attendance, personalRecords, seasonEvolution } from "@/li
 import { awardCatalog } from "@/lib/awardCatalog";
 import { datedResultRows, playerAwardRows, pastGameDayDates, photoVersions, playerDecks, playerHistory, resultRowsForPeriod } from "@/lib/queries";
 import { computeStandings } from "@/lib/ranking";
+import { currentPlayer } from "@/lib/session";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const vp2 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -80,7 +81,9 @@ export default async function PlayerPage({
     .flatMap(({ deck, versions }) => versions.filter((v) => usage.has(v.id)).map((v) => ({ deck, version: v, ...usage.get(v.id)! })))
     .sort((a, b) => b.tables - a.tables || b.gw - a.gw);
   const selected = played.find((p) => String(p.version.id) === sp.deck) ?? played[0];
-  const info = selected ? await cryptInfo(selected.version.cards.filter((c) => c.kind === "Crypt").map((c) => c.id)) : new Map();
+  const viewer = await currentPlayer();
+  const listVisible = !selected?.deck.isPrivate || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
+  const info = selected && listVisible ? await cryptInfo(selected.version.cards.filter((c) => c.kind === "Crypt").map((c) => c.id)) : new Map();
 
   const link = (extra: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
@@ -200,14 +203,23 @@ export default async function PlayerPage({
                   <div className="pf-deck-tools">
                     <span className="chip">Cripta {selected.version.cryptCount}</span>
                     <span className="chip">Biblioteca {selected.version.libraryCount}</span>
-                    {selected.deck.sourceUrl && (
+                    {selected.deck.sourceUrl && listVisible && (
                       <a className="btn-ghost" href={selected.deck.sourceUrl} target="_blank" rel="noreferrer">
                         Abrir {SOURCE[selected.deck.source] ? `no ${SOURCE[selected.deck.source]}` : "na origem"} ↗
                       </a>
                     )}
                   </div>
                 </div>
-                <DeckSheet cards={selected.version.cards} info={info} />
+                {listVisible ? (
+                  <>
+                    {selected.deck.isPrivate && <p className="md-privacy priv">Lista privada: só você e o organizador veem as cartas.</p>}
+                    <DeckSheet cards={selected.version.cards} info={info} />
+                  </>
+                ) : (
+                  <p className="md-privacy priv">
+                    <i className="lock" /> {player.name.split(" ")[0]} deixou esta lista privada.
+                  </p>
+                )}
               </>
             ) : (
               <p className="pf-none">Nenhum deck registrado {period.key === "tudo" ? "até agora" : `em ${period.label.toLowerCase()}`}.</p>

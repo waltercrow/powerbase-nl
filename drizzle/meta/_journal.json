@@ -43,6 +43,13 @@
       "when": 1797796105718,
       "tag": "0005_pedidos_troca_deck",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797796719869,
+      "tag": "0006_deck_privado",
+      "breakpoints": true
     }
   ]
 }

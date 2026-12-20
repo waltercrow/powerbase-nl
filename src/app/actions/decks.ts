@@ -190,3 +190,53 @@ export async function decideDeckChange(formData: FormData) {
   }
   redirect("/organizador/pedidos");
 }
+
+async function ownDeck(deckId: number) {
+  const player = await requirePlayer();
+  const db = await getDb();
+  const [deck] = await db.select().from(schema.decks).where(and(eq(schema.decks.id, deckId), eq(schema.decks.playerId, player.id)));
+  return deck;
+}
+
+/** Renomeia um deck do próprio jogador. */
+export async function renameDeck(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const name = String(formData.get("name") ?? "").trim().slice(0, 80);
+  const deck = await ownDeck(deckId);
+  if (deck && name) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ name }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/", "layout");
+  }
+  redirect(`/meus-decks?deck=${deckId}`);
+}
+
+/** Deixa a lista do deck privada ou pública. */
+export async function toggleDeckPrivacy(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const deck = await ownDeck(deckId);
+  if (deck) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ isPrivate: !deck.isPrivate }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/", "layout");
+  }
+  redirect(`/meus-decks?deck=${deckId}`);
+}
+
+/** Apaga um deck que nunca foi usado num dia de jogo. Deck já usado não pode ser apagado. */
+export async function deleteDeck(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const deck = await ownDeck(deckId);
+  if (!deck) redirect("/meus-decks");
+  const db = await getDb();
+  const [used] = await db
+    .select({ id: schema.results.id })
+    .from(schema.results)
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .where(eq(schema.deckVersions.deckId, deckId))
+    .limit(1);
+  if (used) redirect(`/meus-decks?deck=${deckId}&erro=usado`);
+  await db.delete(schema.decks).where(eq(schema.decks.id, deckId));
+  revalidatePath("/meus-decks");
+  redirect("/meus-decks?ok=apagado");
+}

@@ -47,6 +47,8 @@ export const decks = pgTable("decks", {
   name: text("name").notNull(),
   source: text("source").notNull(),
   sourceUrl: text("source_url"),
+  /** Lista privada: o nome do deck continua aparecendo, mas as cartas só o dono e o organizador veem. */
+  isPrivate: boolean("is_private").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
