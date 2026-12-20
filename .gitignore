@@ -1,0 +1,18 @@
+# dependências e build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# credenciais: nunca versionar
+.env
+.env.*
+!.env.example
+
+# banco local de desenvolvimento (PGlite)
+.data/
+
+# sistema
+.DS_Store
+.vercel
