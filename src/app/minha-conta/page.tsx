@@ -8,7 +8,6 @@ import { requirePlayer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { initials } from "@/lib/initials";
 import { missingDeckCount, photoVersions, playerDecks, playerHistory } from "@/lib/queries";
-import { OwnCode } from "./OwnCode";
 import { PhotoUpload } from "./PhotoUpload";
 
 const longDate = (iso: string) =>
@@ -32,7 +31,7 @@ export default async function MinhaContaPage() {
       <div className="lb-head">
         <div>
           <h1>Minha conta</h1>
-          <p className="lb-sub">Sua foto, seu VEKN ID e o código que você usa para entrar.</p>
+          <p className="lb-sub">Sua foto, seu VEKN ID e atalhos para o que você mais usa.</p>
         </div>
         <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver meu perfil público →</Link>
       </div>
@@ -54,9 +53,6 @@ export default async function MinhaContaPage() {
           {player.veknId ? (
             <>
               <p className="mc-big">{player.veknId}</p>
-              <p className="faint">
-                {player.archonUid ? "Vinculado ao Archon. " : ""}Para corrigir o número, fale com o organizador.
-              </p>
             </>
           ) : (
             <>
@@ -69,14 +65,6 @@ export default async function MinhaContaPage() {
               </ActionForm>
             </>
           )}
-        </section>
-
-        <section className="panel">
-          <h3>Código de acesso</h3>
-          <p className="faint">
-            Você entra no site com o código que recebeu do organizador. Se outra pessoa souber dele, ou se você quiser trocar, gere um novo.
-          </p>
-          <OwnCode />
         </section>
 
         <section className="panel mc-links">

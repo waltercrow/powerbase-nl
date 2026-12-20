@@ -77,7 +77,7 @@ export async function regenerateCode(_prev: ActionState, formData: FormData): Pr
 /** O próprio jogador informa o VEKN ID, se ainda não tiver um cadastrado. */
 export async function setOwnVeknId(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const player = await requirePlayer();
-  if (player.veknId) return { error: "Seu VEKN ID já está cadastrado. Para trocar, fale com o organizador." };
+  if (player.veknId) return { error: "Seu VEKN ID já está cadastrado." };
   const veknId = readVeknId(formData);
   if (!veknId) return { error: "Informe o VEKN ID." };
   if (veknId === "invalid") return { error: "VEKN ID deve ter só números (5 a 8 dígitos)." };
@@ -114,14 +114,3 @@ export async function removeOwnPhoto(): Promise<ActionState> {
   return { message: "Foto removida." };
 }
 
-/** O próprio jogador gera um código de acesso novo. O anterior deixa de valer; a sessão atual continua. */
-export async function regenerateOwnCode(_prev: ActionState, _formData: FormData): Promise<ActionState> {
-  const player = await requirePlayer();
-  const code = generateAccessCode();
-  const db = await getDb();
-  await db
-    .update(schema.players)
-    .set({ accessCodeHash: hashAccessCode(code, sessionSecret()) })
-    .where(eq(schema.players.id, player.id));
-  return { message: "Código novo gerado. O anterior deixou de valer.", code };
-}
