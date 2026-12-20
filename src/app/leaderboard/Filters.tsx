@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 /** Filtros da leaderboard: temporada, mês (ou a temporada inteira) e mínimo de mesas. */
-export function Filters({ seasons, season, month, minimum }: { seasons: string[]; season: string; month: string; minimum: number }) {
+export function Filters({ seasons, season, month, minimum, tab }: { seasons: string[]; season: string; month: string; minimum: number; tab: string }) {
   const router = useRouter();
   const go = (s: string, m: string, min: number) => {
     const periodo = s === "tudo" ? "tudo" : m ? `${s}-${m}` : s;
-    router.push(`/leaderboard?periodo=${periodo}${min ? `&minimo=${min}` : ""}`);
+    router.push(`/leaderboard?periodo=${periodo}${min ? `&minimo=${min}` : ""}${tab === "decks" ? "&aba=decks" : ""}`);
   };
   return (
     <div className="lb-filters">

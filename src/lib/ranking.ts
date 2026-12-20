@@ -90,3 +90,31 @@ export function parseDecimal(raw: FormDataEntryValue | null): number {
   const s = String(raw).trim().replace(",", ".");
   return s === "" ? NaN : Number(s);
 }
+
+export type DeckRow = { deckId: number; deckName: string; playerId: number; playerName: string; tables: number; vp: number; gw: number };
+export type DeckStanding = { position: number; deckId: number; deckName: string; playerId: number; playerName: string; days: number; tables: number; vp: number; gw: number; gwRate: number };
+
+/** Ranking de decks: cada deck cadastrado (com seu piloto), na mesma ordem da leaderboard. */
+export function computeDeckStandings(rows: DeckRow[]): DeckStanding[] {
+  const byDeck = new Map<number, Omit<DeckStanding, "position" | "gwRate">>();
+  for (const r of rows) {
+    let acc = byDeck.get(r.deckId);
+    if (!acc) {
+      acc = { deckId: r.deckId, deckName: r.deckName, playerId: r.playerId, playerName: r.playerName, days: 0, tables: 0, vp: 0, gw: 0 };
+      byDeck.set(r.deckId, acc);
+    }
+    acc.days += 1;
+    acc.tables += r.tables;
+    acc.vp += r.vp;
+    acc.gw += r.gw;
+  }
+  const list = [...byDeck.values()]
+    .map((d) => ({ ...d, gwRate: d.tables ? d.gw / d.tables : 0 }))
+    .sort((a, b) => b.gw - a.gw || b.vp - a.vp || b.tables - a.tables || a.deckName.localeCompare(b.deckName, "pt-BR"));
+  let position = 0;
+  return list.map((d, i) => {
+    const prev = list[i - 1];
+    if (!prev || prev.gw !== d.gw || prev.vp !== d.vp) position = i + 1;
+    return { position, ...d };
+  });
+}

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -107,4 +107,38 @@ export async function photoVersions(playerIds?: number[]): Promise<Map<number, n
     .from(schema.playerPhotos)
     .where(playerIds ? inArray(schema.playerPhotos.playerId, playerIds.length ? playerIds : [-1]) : undefined);
   return new Map(rows.map((r) => [r.playerId, r.updatedAt.getTime()]));
+}
+
+/** Resultados com o deck usado, para o ranking de decks do período. */
+export async function deckRowsForPeriod(period: Period) {
+  const db = await getDb();
+  const conds: SQL[] = [eq(schema.players.active, true)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  return db
+    .select({
+      deckId: schema.decks.id,
+      deckName: schema.decks.name,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(...conds));
+}
+
+/** Dias em que o jogador tem resultado lançado mas ainda não informou o deck. */
+export async function missingDeckCount(playerId: number): Promise<number> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.results)
+    .where(and(eq(schema.results.playerId, playerId), isNull(schema.results.deckVersionId)));
+  return row.n;
 }

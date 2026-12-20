@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
-import { type NavItem, TopNav } from "@/components/TopNav";
+import { Dropdown, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
 import { photoVersions } from "@/lib/queries";
 import { currentPlayer } from "@/lib/session";
@@ -20,9 +20,18 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const player = await currentPlayer();
   const photoVersion = player ? (await photoVersions([player.id])).get(player.id) : undefined;
-  const nav: NavItem[] = [{ href: "/leaderboard", label: "Leaderboard" }];
+  const nav: NavItem[] = [
+    { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/calendario", label: "Calendário" },
+    { href: "/jogadores", label: "Jogadores" },
+  ];
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
-  if (player?.isOrganizer) nav.push({ href: "/organizador/dias", label: "Dias de jogo" }, { href: "/organizador/jogadores", label: "Jogadores" });
+  const organizer: NavItem[] = player?.isOrganizer
+    ? [
+        { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
+        { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
+      ]
+    : [];
   return (
     <html lang="pt-BR" className={`${sans.variable} ${gothic.variable} ${book.variable}`}>
       <body>
@@ -31,18 +40,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span className="pb-mark" aria-hidden />
             <span className="name">POWERBASE NL</span>
           </Link>
-          <TopNav items={nav} />
+          <TopNav items={nav} organizer={organizer} />
           <div className="top-user">
             {player ? (
-              <>
-                <Link href="/minha-conta" className="me" title="Minha conta">
-                  <span>{player.veknId ? `VEKN ${player.veknId}` : player.name}</span>
-                  <Avatar playerId={player.id} name={player.name} version={photoVersion} />
-                </Link>
+              <Dropdown
+                align="right"
+                className="me"
+                summary={
+                  <>
+                    <span>{player.veknId ? `VEKN ${player.veknId}` : player.name}</span>
+                    <Avatar playerId={player.id} name={player.name} version={photoVersion} />
+                  </>
+                }
+              >
+                <Link href="/minha-conta">Minha conta</Link>
+                <Link href={`/jogadores/${player.id}`}>Meu perfil</Link>
                 <form action={logout}>
                   <button type="submit">Sair</button>
                 </form>
-              </>
+              </Dropdown>
             ) : (
               <Link href="/entrar" className="enter">Entrar</Link>
             )}

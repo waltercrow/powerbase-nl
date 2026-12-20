@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -32,6 +33,8 @@ export const gameDays = pgTable("game_days", {
   id: serial("id").primaryKey(),
   date: date("date", { mode: "string" }).notNull(),
   location: text("location").notNull().default(""),
+  /** Horário de início (HH:MM), usado na agenda. Vazio quando não definido. */
+  startTime: text("start_time").notNull().default(""),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -89,6 +92,19 @@ export const playerPhotos = pgTable("player_photos", {
   data: text("data").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Dias em que o jogador marcou que pode jogar (o "voto" no calendário). */
+export const availability = pgTable(
+  "availability",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.date] }), index("availability_date_idx").on(t.date)],
+);
 
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
