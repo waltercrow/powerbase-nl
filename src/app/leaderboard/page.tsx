@@ -41,12 +41,11 @@ export default async function LeaderboardPage({
       <div className="lb-head">
         <div>
           <h1>{month ? `${MONTHS[Number(month) - 1].replace(/^./, (c) => c.toUpperCase())} · Temporada ${season}` : period.label}</h1>
-          <p className="lb-sub">
-            {summary.lastDate
-              ? `Atualizado após o ${summary.days}º dia de jogo · ${longDate(summary.lastDate)} · `
-              : ""}
-            ordem: GW, depois VP
-          </p>
+          {summary.lastDate && (
+            <p className="lb-sub">
+              Atualizado após o {summary.days}º dia de jogo · {longDate(summary.lastDate)}
+            </p>
+          )}
         </div>
         <Filters seasons={seasons} season={season} month={month} minimum={minTables} />
       </div>
