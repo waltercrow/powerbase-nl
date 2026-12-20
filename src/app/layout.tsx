@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { currentPlayer } from "@/lib/session";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
 const sans = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
 const serif = Source_Serif_4({ subsets: ["latin"], display: "swap", variable: "--font-serif" });
+const gothic = Cinzel({ subsets: ["latin"], display: "swap", variable: "--font-gothic" });
+const book = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], display: "swap", variable: "--font-book" });
 
 export const metadata: Metadata = {
   title: "Powerbase NL",
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const player = await currentPlayer();
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${gothic.variable} ${book.variable}`}>
       <body>
         <header className="top">
           <span className="brand">POWERBASE NL</span>
