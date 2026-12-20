@@ -65,7 +65,7 @@ export function personalRecords(mine: DatedRow[]): Records {
 export type Achievement = { key: string; name: string; how: string; earnedOn: string | null; times?: number; note?: string };
 
 /** Conquistas da carreira toda no playgroup. earnedOn é a data em que foi conquistada. */
-export function achievements(all: DatedRow[], days: string[], playerId: number): Achievement[] {
+export function achievements(all: DatedRow[], playerId: number): Achievement[] {
   const mine = all.filter((r) => r.playerId === playerId);
   const firstGw = mine.find((r) => r.gw > 0)?.date ?? null;
   const feast = mine.find((r) => r.gw >= 3)?.date ?? null;
@@ -81,23 +81,10 @@ export function achievements(all: DatedRow[], days: string[], playerId: number):
     if (!arsenal && deckSeen.size >= 3) arsenal = r.date;
   }
 
-  // Fiel: esteve em todos os dias de jogo de um mês que teve pelo menos 2.
-  const attended = new Set(mine.map((r) => r.date));
-  const months = new Map<string, string[]>();
-  for (const d of days) months.set(d.slice(0, 7), [...(months.get(d.slice(0, 7)) ?? []), d]);
-  let loyal: string | null = null;
-  for (const list of months.values()) {
-    if (list.length >= 2 && list.every((d) => attended.has(d))) {
-      loyal = list[list.length - 1];
-      break;
-    }
-  }
-
   return [
-    { key: "primeiro", name: "Primeiro sangue", how: "Fazer o primeiro GW", earnedOn: firstGw },
-    { key: "banquete", name: "Banquete", how: "3 GW ou mais num mesmo dia de jogo", earnedOn: feast },
-    { key: "fiel", name: "Fiel ao domínio", how: "Ir a todos os dias de jogo de um mês", earnedOn: loyal },
-    { key: "veterano", name: "Ancião", how: "Jogar 50 mesas", earnedOn: veteran },
-    { key: "arsenal", name: "Arsenal", how: "Jogar com 3 decks diferentes", earnedOn: arsenal },
+    { key: "primeiro", name: "Primeiro sangue", how: "Fez o primeiro GW", earnedOn: firstGw },
+    { key: "banquete", name: "Banquete", how: "Fez 3 GW ou mais num mesmo dia de jogo", earnedOn: feast },
+    { key: "veterano", name: "Ancião", how: "Jogou 50 mesas", earnedOn: veteran },
+    { key: "arsenal", name: "Arsenal", how: "Jogou com 3 decks diferentes", earnedOn: arsenal },
   ];
 }

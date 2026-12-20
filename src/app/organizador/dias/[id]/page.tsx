@@ -6,9 +6,10 @@ import { deleteGameDay, saveResults, updateGameDay } from "@/app/actions/gameday
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
-import { AWARDS, awardByKey } from "@/lib/awards";
+import { CONQUISTAS, DESTAQUES, awardByKey, type AwardDef } from "@/lib/awards";
 
-export default async function DiaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
+  const { erro } = await searchParams;
   await requireOrganizer();
   const { id } = await params;
   const db = await getDb();
@@ -61,54 +62,66 @@ export default async function DiaPage({ params }: { params: Promise<{ id: string
         </table>
       </ActionForm>
 
-      <section className="card awards-admin" id="conquistas">
-        <h2>Conquistas do dia</h2>
-        <p className="muted">Jogadas marcantes da noite. Só aparecem no perfil de quem conquistou.</p>
-        {awards.length > 0 && (
-          <ul className="awards-given">
-            {awards.map(({ award, playerName }) => (
-              <li key={award.id}>
-                <i className="seal" />
-                <span>
-                  <strong>{awardByKey.get(award.award)?.name ?? award.award}</strong> · {playerName}
-                  {award.note && <small> · {award.note}</small>}
-                </span>
-                <form action={revokeAward}>
-                  <input type="hidden" name="id" value={award.id} />
-                  <input type="hidden" name="gameDayId" value={day.id} />
-                  <button className="secondary" type="submit">Desfazer</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form action={grantAward} className="row">
-          <input type="hidden" name="gameDayId" value={day.id} />
-          <label>
-            Jogador
-            <select name="playerId" required defaultValue="">
-              <option value="" disabled>Escolha</option>
-              {players.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Conquista
-            <select name="award" required defaultValue="">
-              <option value="" disabled>Escolha</option>
-              {AWARDS.map((a) => (
-                <option key={a.key} value={a.key}>{a.name}: {a.how}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Detalhe (opcional)
-            <input name="note" maxLength={200} placeholder="ex.: Withdraw na mesa 2" />
-          </label>
-          <button type="submit">Entregar conquista</button>
-        </form>
-      </section>
+      {(["conquista", "destaque"] as const).map((kind) => {
+        const list = awards.filter((a) => awardByKey.get(a.award.award)?.kind === kind);
+        const options: AwardDef[] = kind === "conquista" ? CONQUISTAS : DESTAQUES;
+        return (
+          <section key={kind} className="card awards-admin" id={kind === "conquista" ? "conquistas" : "destaques"}>
+            <h2>{kind === "conquista" ? "Conquistas" : "Destaques do dia"}</h2>
+            <p className="muted">
+              {kind === "conquista"
+                ? "Marcos raros ou primeiras vezes. Cada jogador ganha cada conquista uma vez só."
+                : "Jogadas marcantes da noite, para relembrar na retrospectiva do fim do ano."}
+            </p>
+            {kind === "conquista" && erro === "repetida" && <p className="error">Esse jogador já tem essa conquista.</p>}
+            {kind === "destaque" && erro === "detalhe" && <p className="error">Descreva o lance no detalhe.</p>}
+            {list.length > 0 && (
+              <ul className="awards-given">
+                {list.map(({ award, playerName }) => (
+                  <li key={award.id}>
+                    <i className={kind === "conquista" ? "seal" : "spark"} />
+                    <span>
+                      <strong>{awardByKey.get(award.award)?.name ?? award.award}</strong> · {playerName}
+                      {award.note && <small> · {award.note}</small>}
+                    </span>
+                    <form action={revokeAward}>
+                      <input type="hidden" name="id" value={award.id} />
+                      <input type="hidden" name="gameDayId" value={day.id} />
+                      <button className="secondary" type="submit">Desfazer</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={grantAward} className="row">
+              <input type="hidden" name="gameDayId" value={day.id} />
+              <label>
+                Jogador
+                <select name="playerId" required defaultValue="">
+                  <option value="" disabled>Escolha</option>
+                  {players.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {kind === "conquista" ? "Conquista" : "Jogada"}
+                <select name="award" required defaultValue="">
+                  <option value="" disabled>Escolha</option>
+                  {options.map((a) => (
+                    <option key={a.key} value={a.key}>{a.name}: {a.how}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Detalhe {kind === "conquista" ? "(opcional)" : ""}
+                <input name="note" maxLength={200} placeholder={kind === "conquista" ? "ex.: mesa 2, com Tremere" : "ex.: Govern em cadeia e duas eliminações"} />
+              </label>
+              <button type="submit">{kind === "conquista" ? "Dar conquista" : "Registrar destaque"}</button>
+            </form>
+          </section>
+        );
+      })}
 
       <details className="card">
         <summary>Editar data e local</summary>

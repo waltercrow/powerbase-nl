@@ -54,21 +54,19 @@ export default async function PlayerPage({
   const records = personalRecords(myPeriodRows);
   const evoYear = period.key === "tudo" ? (allRows.at(-1)?.date.slice(0, 4) ?? "") : period.key.slice(0, 4);
   const evolution = seasonEvolution(allRows, player.id, evoYear);
-  // Só as conquistadas: primeiro as jogadas de V:TES entregues pelo organizador, depois as automáticas.
-  const given = new Map<string, { times: number; date: string; note: string }>();
-  for (const a of awardRows) {
-    const date = a.date ?? a.createdAt.toISOString().slice(0, 10);
-    const prev = given.get(a.award);
-    given.set(a.award, { times: (prev?.times ?? 0) + 1, date: prev && prev.date > date ? prev.date : date, note: a.note || prev?.note || "" });
-  }
+  // Só as conquistadas: primeiro as entregues pelo organizador, depois as automáticas.
   const badges = [
-    ...[...given.entries()]
-      .filter(([key]) => awardByKey.has(key))
-      .map(([key, g]) => ({ key, name: awardByKey.get(key)!.name, how: awardByKey.get(key)!.how, earnedOn: g.date, times: g.times, note: g.note, vtes: true })),
-    ...achievements(allRows, allDays, player.id)
+    ...awardRows
+      .filter((a) => awardByKey.get(a.award)?.kind === "conquista")
+      .map((a) => ({ key: a.award, name: awardByKey.get(a.award)!.name, how: awardByKey.get(a.award)!.how, earnedOn: a.date ?? a.createdAt.toISOString().slice(0, 10), note: a.note, vtes: true })),
+    ...achievements(allRows, player.id)
       .filter((b) => b.earnedOn)
-      .map((b) => ({ ...b, times: 1, note: "", vtes: false })),
+      .map((b) => ({ ...b, note: "", vtes: false })),
   ];
+  const highlights = awardRows
+    .filter((a) => awardByKey.get(a.award)?.kind === "destaque")
+    .map((a) => ({ ...a, date: a.date ?? a.createdAt.toISOString().slice(0, 10), def: awardByKey.get(a.award)! }))
+    .sort((x, y) => y.date.localeCompare(x.date));
 
   // Decks usados no período, do mais jogado para o menos jogado.
   const usage = new Map<number, { tables: number; gw: number; days: number }>();
@@ -224,12 +222,9 @@ export default async function PlayerPage({
                     <li key={b.key} className={b.vtes ? "on vtes" : "on"} title={b.how}>
                       <i className="seal" />
                       <div>
-                        <strong>
-                          {b.name}
-                          {b.times > 1 && <span className="times">×{b.times}</span>}
-                        </strong>
+                        <strong>{b.name}</strong>
                         <small>
-                          {b.how} · {b.times > 1 ? "última em " : ""}{shortDate(b.earnedOn!)} {b.earnedOn!.slice(0, 4)}
+                          {b.how} · {shortDate(b.earnedOn!)} {b.earnedOn!.slice(0, 4)}
                         </small>
                         {b.note && <small className="note">“{b.note}”</small>}
                       </div>
@@ -238,6 +233,22 @@ export default async function PlayerPage({
                 </ul>
               </section>
             )}
+
+            {highlights.length > 0 && (
+              <section className="panel">
+                <h3>Destaques <span className="count">{highlights.length}</span></h3>
+                <ul className="highlights">
+                  {highlights.slice(0, 6).map((h, i) => (
+                    <li key={i}>
+                      <span className="when">{shortDate(h.date)} {h.date.slice(0, 4)}</span>
+                      <strong>{h.def.key === "outro" ? h.note : h.def.name}</strong>
+                      {h.def.key !== "outro" && <small>{h.note || h.def.how}</small>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             <section className="panel">
               <h3>Últimos dias de jogo</h3>
               {periodHistory.length === 0 ? (
