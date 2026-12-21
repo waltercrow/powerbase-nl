@@ -11,7 +11,7 @@ import { todayIso } from "@/lib/dates";
 import { MARKET_NAME } from "@/lib/market";
 import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
 import { ensureGameDayReminders } from "@/lib/reminders";
-import { isDecember } from "@/lib/retro";
+import { isRetroSeason } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/jogadores", label: "Jogadores" },
     { href: "/aprender", label: "Aprender" },
   ];
-  if (isDecember()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
+  if (isRetroSeason()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
   if (player) nav.splice(3, 0, { href: "/market-square", label: MARKET_NAME });
   // Telas pessoais ficam no menu da foto (e na gaveta do celular), para o cabeçalho caber inteiro.
   const mine: NavItem[] = player
@@ -67,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
         { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
-        ...(isDecember() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
+        ...(isRetroSeason() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]
     : [];
   return (

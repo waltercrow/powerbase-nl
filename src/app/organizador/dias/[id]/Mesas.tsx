@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { deleteRound, publishRound, saveTableVp } from "@/app/actions/seating";
 import { ActionForm } from "@/components/ActionForm";
 import { orderByRolls, rollD30, settleTies, shuffle, tableSizes, tableWinner, ties, type Roll } from "@/lib/seating";
 
 export type SeatRow = { playerId: number; name: string; seat: number; roll: number | null; vp: number | null };
-export type RoundRow = { round: number; tables: { tableNumber: number; seats: SeatRow[] }[] };
+export type RoundRow = { round: number; tables: { tableNumber: number; championId: number | null; ended: boolean; seats: SeatRow[] }[] };
 
 type DraftTable = { chooser: number | null; rolls: Roll[]; slot: number | null };
 
@@ -32,6 +32,8 @@ export function Mesas({
   const [selected, setSelected] = useState<Set<number>>(new Set(preselect));
   const [single, setSingle] = useState(false);
   const [draft, setDraft] = useState<DraftTable[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [autoDraw, setAutoDraw] = useState(false);
 
   const n = selected.size;
   const sizes = single ? (n >= 3 && n <= 6 ? [n] : null) : tableSizes(n);
@@ -60,6 +62,22 @@ export function Mesas({
         return { chooser, rolls: ids.filter((id) => id !== chooser).map((playerId) => ({ playerId, rolls: [] })), slot: null };
       }),
     );
+  };
+
+  // "Mesmos jogadores": já sorteia as mesas assim que o sorteio abre.
+  useEffect(() => {
+    if (!autoDraw || !building) return;
+    setAutoDraw(false);
+    draw();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoDraw, building]);
+  const lastPlayers = rounds.at(-1)?.tables.flatMap((t) => t.seats.map((s) => s.name.split(" ")[0])) ?? [];
+  const startBuild = (same: boolean) => {
+    setAsking(false);
+    setSelected(new Set(preselect));
+    setDraft(null);
+    setBuilding(true);
+    if (same) setAutoDraw(true);
   };
 
   const setTable = (i: number, t: DraftTable) => setDraft(draft!.map((x, k) => (k === i ? t : x)));
@@ -101,6 +119,9 @@ export function Mesas({
         <section key={r.round} className="ms-round">
           <header>
             <h3>{r.round}ª partida</h3>
+            {r.tables.length > 1 && (
+              <Link href={`/mesa/${dayId}/${r.round}`} className="btn-ghost">Ver as {r.tables.length} mesas juntas</Link>
+            )}
             <form action={deleteRound}>
               <input type="hidden" name="gameDayId" value={dayId} />
               <input type="hidden" name="round" value={r.round} />
@@ -110,7 +131,7 @@ export function Mesas({
           <div className="ms-tables">
             {r.tables.map((t) => {
               const scored = t.seats.every((s) => s.vp != null);
-              const w = scored ? tableWinner(t.seats) : null;
+              const w = scored ? (t.championId != null && t.seats.some((s) => s.playerId === t.championId) ? t.championId : tableWinner(t.seats)) : null;
               return (
                 <div key={t.tableNumber} className="ms-table">
                   <div className="ms-table-head">
@@ -136,6 +157,15 @@ export function Mesas({
                         </li>
                       ))}
                     </ol>
+                    <label className="ms-champ">
+                      Campeão da mesa
+                      <select name="champion" defaultValue={t.championId ?? ""}>
+                        <option value="">Pela conta de VP (2 ou mais e sozinho no topo)</option>
+                        {t.seats.map((s) => (
+                          <option key={s.playerId} value={s.playerId}>{s.name}</option>
+                        ))}
+                      </select>
+                    </label>
                   </ActionForm>
                 </div>
               );
@@ -145,7 +175,7 @@ export function Mesas({
       ))}
 
       {!building ? (
-        <button type="button" onClick={() => { setBuilding(true); setSelected(new Set(preselect)); setDraft(null); }}>
+        <button type="button" onClick={() => setAsking(true)}>
           + Sortear a {nextRound}ª partida
         </button>
       ) : (
@@ -265,6 +295,21 @@ export function Mesas({
             </>
           )}
         </section>
+      )}
+      {asking && (
+        <div className="mz-modal" role="dialog" aria-modal="true" aria-labelledby="ms-ask" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
+          <div className="mz-sheet">
+            <h3 id="ms-ask">Começar a {nextRound}ª partida da noite?</h3>
+            <p>
+              Na {nextRound - 1}ª jogaram {lastPlayers.join(", ")}. Quem venceu a mesa escolhe o lugar e os outros rolam o d30 de novo.
+            </p>
+            <div className="mz-sheet-actions">
+              <button type="button" onClick={() => startBuild(true)}>Sim, com os mesmos jogadores</button>
+              <button type="button" className="secondary" onClick={() => startBuild(false)}>Mudar quem joga</button>
+              <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

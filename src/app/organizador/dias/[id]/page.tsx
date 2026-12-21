@@ -10,7 +10,7 @@ import { requireOrganizer } from "@/lib/auth";
 import { awardCatalog } from "@/lib/awardCatalog";
 import type { AwardDef } from "@/lib/awards";
 import { WEEKDAYS, capitalize, longDate, weekday } from "@/lib/dates";
-import { tableWinner } from "@/lib/seating";
+import { winnerOf } from "@/lib/results";
 import { Mesas, type RoundRow } from "./Mesas";
 
 export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
@@ -36,7 +36,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       .where(eq(schema.playerAwards.gameDayId, day.id))
       .orderBy(asc(schema.playerAwards.createdAt)),
   ]);
-  const [seats, marked, pendingChanges] = await Promise.all([
+  const [seats, marked, pendingChanges, clocks] = await Promise.all([
     db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, day.id)),
     db.select({ playerId: schema.availability.playerId }).from(schema.availability).where(eq(schema.availability.date, day.date)),
     db
@@ -44,6 +44,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       .from(schema.deckChangeRequests)
       .innerJoin(schema.results, eq(schema.results.id, schema.deckChangeRequests.resultId))
       .where(and(eq(schema.results.gameDayId, day.id), eq(schema.deckChangeRequests.status, "pendente"))),
+    db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, day.id)),
   ]);
   const awardByKey = await awardCatalog();
   const byPlayer = new Map(results.map((r) => [r.result.playerId, r]));
@@ -58,6 +59,8 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         .sort((a, b) => a - b)
         .map((tableNumber) => ({
           tableNumber,
+          championId: clocks.find((c) => c.round === round && c.tableNumber === tableNumber)?.championId ?? null,
+          ended: clocks.some((c) => c.round === round && c.tableNumber === tableNumber && c.endedAt != null),
           seats: seats
             .filter((x) => x.round === round && x.tableNumber === tableNumber)
             .sort((a, b) => a.seat - b.seat)
@@ -65,7 +68,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         })),
     }));
   const last = rounds.at(-1);
-  const winners = last ? last.tables.map((t) => (t.seats.every((x) => x.vp != null) ? tableWinner(t.seats) : null)).filter((x): x is number => x != null) : [];
+  const winners = last ? last.tables.map((t) => (t.seats.every((x) => x.vp != null) ? winnerOf(t.seats, t.championId) : null)).filter((x): x is number => x != null) : [];
   const preselect = last
     ? last.tables.flatMap((t) => t.seats.map((x) => x.playerId))
     : [...new Set([...marked.map((m) => m.playerId), ...results.map((r) => r.result.playerId)])].filter((id) => nameOf.has(id));

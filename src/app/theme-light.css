@@ -150,6 +150,8 @@
 .theme-light .mz-table.warn .mz-time { color: #ca830c; }
 .theme-light .mz-table.over .mz-time { color: #be0017; }
 .theme-light .mz-order li.me b { color: #292929; }
+.theme-light .mz-seat.out .mz-num { background: #dedcdd; color: #3e3235; }
+.theme-light .mz-sheet { border: 1px solid #0000001f; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

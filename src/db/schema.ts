@@ -217,6 +217,10 @@ export const tableSeats = pgTable(
     vp: doublePrecision("vp"),
     /** Resultado do d30 no sorteio dos lugares. Sem valor: quem venceu a mesa anterior e escolheu o lugar, ou sorteio antigo. */
     roll: integer("roll"),
+    /** Hora em que o jogador foi eliminado da mesa (vazio: ainda na mesa). */
+    outAt: timestamp("out_at", { withTimezone: true }),
+    /** Quem ganhou o VP pela eliminação: o predador no momento em que o jogador saiu. */
+    oustedBy: integer("ousted_by"),
   },
   (t) => [index("table_seats_day_idx").on(t.gameDayId)],
 );
@@ -235,6 +239,10 @@ export const tableClocks = pgTable(
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     /** Milissegundos já passados em pausa. */
     pausedMs: integer("paused_ms").notNull().default(0),
+    /** Campeão declarado na tela da mesa (vale no lugar da conta por VP). */
+    championId: integer("champion_id"),
+    /** Quando a mesa foi encerrada. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
 );

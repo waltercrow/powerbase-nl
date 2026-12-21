@@ -103,3 +103,47 @@ export function clockElapsed(c: ClockState, now: number): number {
 export function clockRemaining(c: ClockState, now: number): number {
   return c.durationMin * 60_000 - clockElapsed(c, now);
 }
+
+/** Lugar na mesa durante a partida: quem já saiu e quem levou o VP. */
+export type LiveSeat = { seat: number; playerId: number; outAt: number | null; oustedBy: number | null };
+
+/** O predador atual de um jogador: o primeiro antes dele, na ordem da mesa, que ainda está jogando. */
+export function currentPredator(seats: LiveSeat[], playerId: number): number | null {
+  const s = [...seats].sort((a, b) => a.seat - b.seat);
+  const i = s.findIndex((x) => x.playerId === playerId);
+  for (let k = 1; k < s.length; k++) {
+    const p = s[(i - k + s.length) % s.length];
+    if (p.outAt == null) return p.playerId;
+  }
+  return null;
+}
+
+/** A presa atual: o primeiro depois dele que ainda está jogando. */
+export function currentPrey(seats: LiveSeat[], playerId: number): number | null {
+  const s = [...seats].sort((a, b) => a.seat - b.seat);
+  const i = s.findIndex((x) => x.playerId === playerId);
+  for (let k = 1; k < s.length; k++) {
+    const p = s[(i + k) % s.length];
+    if (p.outAt == null) return p.playerId;
+  }
+  return null;
+}
+
+/** VP de cada jogador até agora: 1 por eliminação que fez. */
+export function oustVps(seats: LiveSeat[]): Map<number, number> {
+  const vp = new Map(seats.map((s) => [s.playerId, 0]));
+  for (const s of seats) if (s.oustedBy != null && vp.has(s.oustedBy)) vp.set(s.oustedBy, (vp.get(s.oustedBy) ?? 0) + 1);
+  return vp;
+}
+
+/**
+ * VP final da mesa. Sobrou um só: ele ganha +1. Acabou com mais de um na mesa
+ * (tempo esgotado ou encerrada antes): cada um que ainda está jogando ganha ½.
+ */
+export function finalVps(seats: LiveSeat[]): Map<number, number> {
+  const vp = oustVps(seats);
+  const alive = seats.filter((s) => s.outAt == null);
+  const bonus = alive.length === 1 ? 1 : 0.5;
+  for (const s of alive) vp.set(s.playerId, (vp.get(s.playerId) ?? 0) + bonus);
+  return vp;
+}

@@ -21,7 +21,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
   if (!day) notFound();
   const roundSeats = await db
-    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, name: schema.players.name })
+    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, name: schema.players.name })
     .from(schema.tableSeats)
     .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
     .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
@@ -48,6 +48,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         </div>
         {tableNumbers.length > 1 && (
           <nav className="mz-tabs" aria-label="Mesas desta partida">
+            <Link href={`/mesa/${gameDayId}/${round}`}>Todas juntas</Link>
             {tableNumbers.map((n) => (
               <Link key={n} href={`/mesa/${gameDayId}/${round}/${n}`} className={n === tableNumber ? "on" : undefined}>
                 Mesa {n}
@@ -67,7 +68,10 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
           pausedAt: clock?.pausedAt?.getTime() ?? null,
           pausedMs: clock?.pausedMs ?? 0,
         }}
-        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, photo: photos.get(s.playerId) }))}
+        championId={clock?.championId ?? null}
+        endedAt={clock?.endedAt?.getTime() ?? null}
+        isOrganizer={player.isOrganizer}
+        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, photo: photos.get(s.playerId) }))}
       />
     </div>
   );

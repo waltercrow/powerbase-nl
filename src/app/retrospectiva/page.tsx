@@ -63,7 +63,7 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
 
   return (
     <div className="retro">
-      {!open && <p className="notice">Prévia do organizador. A retrospectiva abre para todos em 1º de dezembro.</p>}
+      {!open && <p className="notice">Prévia do organizador. A retrospectiva abre para todos em 16 de dezembro.</p>}
       <header className="rt-hero">
         <p className="rt-kicker">Retrospectiva</p>
         <h1>Temporada {year}</h1>

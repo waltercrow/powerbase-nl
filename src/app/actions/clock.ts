@@ -4,48 +4,126 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
+import { recomputeDay } from "@/lib/results";
+import { currentPredator, finalVps, type LiveSeat } from "@/lib/seating";
 
 const DURATIONS = [60, 90, 105, 120, 150];
 
-/**
- * Comanda o relógio de uma mesa. Quem pode: o organizador e quem está sentado nela.
- * op: start | pause | resume | reset | duration
- */
-export async function tableClock(formData: FormData) {
+/** Lê a mesa e confere se quem pediu pode mexer nela: o organizador ou quem está sentado nela. */
+async function loadTable(formData: FormData) {
   const player = await requirePlayer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   const tableNumber = Number(formData.get("tableNumber"));
-  const op = String(formData.get("op") ?? "");
   const db = await getDb();
-  const key = and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber));
-  const seats = await db.select({ playerId: schema.tableSeats.playerId }).from(schema.tableSeats).where(key);
-  if (!seats.length) return;
-  if (!player.isOrganizer && !seats.some((s) => s.playerId === player.id)) return;
+  const seatsWhere = and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber));
+  const clockWhere = and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber));
+  const [seats, [clock]] = await Promise.all([
+    db.select().from(schema.tableSeats).where(seatsWhere),
+    db.select().from(schema.tableClocks).where(clockWhere),
+  ]);
+  if (!seats.length) return null;
+  if (!player.isOrganizer && !seats.some((s) => s.playerId === player.id)) return null;
+  const done = () => {
+    revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
+    revalidatePath(`/mesa/${gameDayId}/${round}`);
+    revalidatePath(`/organizador/dias/${gameDayId}`);
+  };
+  return { db, player, gameDayId, round, tableNumber, seats, clock, clockWhere, done };
+}
 
-  const where = and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber));
-  const [clock] = await db.select().from(schema.tableClocks).where(where);
+type Table = NonNullable<Awaited<ReturnType<typeof loadTable>>>;
+
+const live = (seats: Table["seats"]): LiveSeat[] =>
+  seats.map((s) => ({ seat: s.seat, playerId: s.playerId, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy }));
+
+/** Fecha a mesa: grava o VP final de cada lugar, o campeão e para o relógio. */
+async function closeTable(t: Table, seats: LiveSeat[], championId: number | null, now: Date) {
+  const vps = finalVps(seats);
+  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: vps.get(s.playerId) ?? 0 }).where(eq(schema.tableSeats.id, s.id));
+  const key = { gameDayId: t.gameDayId, round: t.round, tableNumber: t.tableNumber };
+  const pausedAt = t.clock?.startedAt && !t.clock.pausedAt ? now : (t.clock?.pausedAt ?? null);
+  await t.db
+    .insert(schema.tableClocks)
+    .values({ ...key, championId, endedAt: now, pausedAt })
+    .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { championId, endedAt: now, pausedAt } });
+  await recomputeDay(t.gameDayId);
+  revalidatePath("/leaderboard");
+}
+
+/**
+ * Comanda o relógio de uma mesa.
+ * op: start | pause | resume | reset | duration
+ */
+export async function tableClock(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t) return;
+  const { db, clock, clockWhere } = t;
+  const op = String(formData.get("op") ?? "");
   const now = new Date();
-  const base = { gameDayId, round, tableNumber };
+  const base = { gameDayId: t.gameDayId, round: t.round, tableNumber: t.tableNumber };
+  const target = [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber];
+  if (clock?.endedAt) return t.done();
 
   if (op === "start" && !clock?.startedAt) {
-    await db
-      .insert(schema.tableClocks)
-      .values({ ...base, startedAt: now, pausedAt: null, pausedMs: 0 })
-      .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { startedAt: now, pausedAt: null, pausedMs: 0 } });
+    await db.insert(schema.tableClocks).values({ ...base, startedAt: now, pausedAt: null, pausedMs: 0 }).onConflictDoUpdate({ target, set: { startedAt: now, pausedAt: null, pausedMs: 0 } });
   } else if (op === "pause" && clock?.startedAt && !clock.pausedAt) {
-    await db.update(schema.tableClocks).set({ pausedAt: now }).where(where);
+    await db.update(schema.tableClocks).set({ pausedAt: now }).where(clockWhere);
   } else if (op === "resume" && clock?.pausedAt) {
-    await db.update(schema.tableClocks).set({ pausedAt: null, pausedMs: clock.pausedMs + (now.getTime() - clock.pausedAt.getTime()) }).where(where);
+    await db.update(schema.tableClocks).set({ pausedAt: null, pausedMs: clock.pausedMs + (now.getTime() - clock.pausedAt.getTime()) }).where(clockWhere);
   } else if (op === "reset" && clock) {
-    await db.update(schema.tableClocks).set({ startedAt: null, pausedAt: null, pausedMs: 0 }).where(where);
+    await db.update(schema.tableClocks).set({ startedAt: null, pausedAt: null, pausedMs: 0 }).where(clockWhere);
   } else if (op === "duration") {
     const min = Number(formData.get("minutes"));
     if (!DURATIONS.includes(min)) return;
-    await db
-      .insert(schema.tableClocks)
-      .values({ ...base, durationMin: min })
-      .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { durationMin: min } });
+    await db.insert(schema.tableClocks).values({ ...base, durationMin: min }).onConflictDoUpdate({ target, set: { durationMin: min } });
   }
-  revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
+  t.done();
+}
+
+/** Elimina um jogador: guarda a hora e dá 1 VP ao predador dele. Se sobrar um só, ele ganha +1 VP e é o campeão. */
+export async function eliminatePlayer(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.clock?.endedAt) return;
+  const playerId = Number(formData.get("playerId"));
+  const seat = t.seats.find((s) => s.playerId === playerId);
+  if (!seat || seat.outAt) return t.done();
+  const seats = live(t.seats);
+  const predator = currentPredator(seats, playerId);
+  const now = new Date();
+  await t.db.update(schema.tableSeats).set({ outAt: now, oustedBy: predator }).where(eq(schema.tableSeats.id, seat.id));
+  const after = seats.map((s) => (s.playerId === playerId ? { ...s, outAt: now.getTime(), oustedBy: predator } : s));
+  const alive = after.filter((s) => s.outAt == null);
+  if (alive.length === 1) await closeTable(t, after, alive[0].playerId, now);
+  t.done();
+}
+
+/** Desfaz uma eliminação feita por engano. */
+export async function undoElimination(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.clock?.endedAt) return;
+  const seat = t.seats.find((s) => s.playerId === Number(formData.get("playerId")));
+  if (!seat) return;
+  await t.db.update(schema.tableSeats).set({ outAt: null, oustedBy: null }).where(eq(schema.tableSeats.id, seat.id));
+  t.done();
+}
+
+/** Encerra a mesa e declara o campeão (tempo esgotado ou decisão de parar antes). Quem ainda está jogando ganha ½ VP. */
+export async function declareChampion(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.clock?.endedAt) return;
+  const raw = String(formData.get("championId") ?? "");
+  const championId = raw && t.seats.some((s) => s.playerId === Number(raw)) ? Number(raw) : null;
+  await closeTable(t, live(t.seats), championId, new Date());
+  t.done();
+}
+
+/** Reabre uma mesa encerrada (só o organizador): tira o VP e o campeão, mantém as eliminações. */
+export async function reopenTable(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || !t.player.isOrganizer || !t.clock?.endedAt) return;
+  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: null }).where(eq(schema.tableSeats.id, s.id));
+  await t.db.update(schema.tableClocks).set({ endedAt: null, championId: null }).where(t.clockWhere);
+  await recomputeDay(t.gameDayId);
+  t.done();
 }

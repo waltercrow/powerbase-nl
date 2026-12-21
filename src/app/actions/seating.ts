@@ -7,7 +7,8 @@ import { requireOrganizer } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 import { parseDecimal } from "@/lib/ranking";
-import { tableVpError, tableWinner } from "@/lib/seating";
+import { recomputeDay, winnerOf } from "@/lib/results";
+import { tableVpError } from "@/lib/seating";
 import type { ActionState } from "./state";
 
 type TablePayload = { seats: { playerId: number; roll: number | null }[] };
@@ -18,32 +19,6 @@ const paths = (dayId: number) => {
   revalidatePath("/market-square");
   revalidatePath("/leaderboard");
 };
-
-/** Refaz os totais do dia (mesas, VP e GW) a partir das mesas com VP lançado. O deck informado fica como está. */
-async function recompute(gameDayId: number) {
-  const db = await getDb();
-  const seats = await db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, gameDayId));
-  const byTable = new Map<string, typeof seats>();
-  for (const s of seats) byTable.set(`${s.round}-${s.tableNumber}`, [...(byTable.get(`${s.round}-${s.tableNumber}`) ?? []), s]);
-  const tot = new Map<number, { tables: number; vp: number; gw: number }>();
-  for (const table of byTable.values()) {
-    if (table.some((s) => s.vp == null)) continue; // mesa ainda sem resultado
-    const winner = tableWinner(table);
-    for (const s of table) {
-      const t = tot.get(s.playerId) ?? { tables: 0, vp: 0, gw: 0 };
-      t.tables += 1;
-      t.vp += s.vp ?? 0;
-      if (winner === s.playerId) t.gw += 1;
-      tot.set(s.playerId, t);
-    }
-  }
-  for (const [playerId, t] of tot) {
-    await db
-      .insert(schema.results)
-      .values({ gameDayId, playerId, ...t })
-      .onConflictDoUpdate({ target: [schema.results.gameDayId, schema.results.playerId], set: { ...t, updatedAt: new Date() } });
-  }
-}
 
 /** Publica os lugares de uma partida da noite e avisa cada jogador da mesa e do lugar. */
 export async function publishRound(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -66,6 +41,7 @@ export async function publishRound(_prev: ActionState, formData: FormData): Prom
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
   if (!day) return { error: "Dia de jogo não encontrado." };
   await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
+  await db.delete(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round)));
   await db.insert(schema.tableSeats).values(
     tables.flatMap((t, ti) =>
       t.seats.map((s, si) => ({ gameDayId, round, tableNumber: ti + 1, seat: si + 1, playerId: Number(s.playerId), roll: s.roll == null ? null : Math.round(s.roll) })),
@@ -98,13 +74,26 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   });
   const err = tableVpError(vps, seats.length);
   if (err) return { error: err };
+  // Campeão: "" segue a conta por VP; um id declara o campeão da mesa.
+  const champRaw = String(formData.get("champion") ?? "");
+  const championId = champRaw && seats.some((s) => s.playerId === Number(champRaw)) ? Number(champRaw) : null;
   for (const [i, s] of seats.entries()) await db.update(schema.tableSeats).set({ vp: vps[i] }).where(eq(schema.tableSeats.id, s.id));
-  await recompute(gameDayId);
+  if (formData.has("champion")) {
+    await db
+      .insert(schema.tableClocks)
+      .values({ gameDayId, round, tableNumber, championId })
+      .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { championId } });
+  }
+  await recomputeDay(gameDayId);
   paths(gameDayId);
-  const winner = tableWinner(seats.map((s, i) => ({ playerId: s.playerId, vp: vps[i] })));
+  const [clock] = await db
+    .select({ championId: schema.tableClocks.championId })
+    .from(schema.tableClocks)
+    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
+  const winner = winnerOf(seats.map((s, i) => ({ playerId: s.playerId, vp: vps[i] })), clock?.championId);
   const players = await db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(inArray(schema.players.id, seats.map((s) => s.playerId)));
   const name = players.find((p) => p.id === winner)?.name;
-  return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo)." };
+  return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo, ou ser declarado campeão)." };
 }
 
 /** Apaga uma partida da noite (lugares e VP) e refaz os totais. */
@@ -115,12 +104,13 @@ export async function deleteRound(formData: FormData) {
   const db = await getDb();
   const seats = await db.select().from(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
   await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
+  await db.delete(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round)));
   // Quem só tinha resultado por esta partida perde a linha do dia; os outros têm os totais refeitos.
   const rest = await db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, gameDayId));
   const still = new Set(rest.filter((s) => s.vp != null).map((s) => s.playerId));
   const gone = [...new Set(seats.filter((s) => s.vp != null).map((s) => s.playerId))].filter((id) => !still.has(id));
   if (gone.length) await db.delete(schema.results).where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, gone)));
-  await recompute(gameDayId);
+  await recomputeDay(gameDayId);
   paths(gameDayId);
 }
 
