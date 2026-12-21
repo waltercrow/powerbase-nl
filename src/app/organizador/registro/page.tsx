@@ -14,6 +14,7 @@ const KINDS = [
   { key: "jogador", label: "Jogadores" },
   { key: "conquista", label: "Conquistas" },
   { key: "conta", label: "Contas" },
+  { key: "bug", label: "Problemas reportados" },
 ];
 
 export default async function RegistroPage({ searchParams }: { searchParams: Promise<{ tipo?: string; quem?: string; dia?: string }> }) {

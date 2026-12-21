@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -86,6 +87,19 @@ export async function messageOrganizer(_prev: ActionState, formData: FormData): 
   if (text.length < 3) return { error: "Escreva a mensagem." };
   await notifyOrganizers(`Mensagem de ${player.name}: “${text}”`, `/jogadores/${player.id}`);
   return { message: "Mensagem enviada ao organizador." };
+}
+
+/** Report de bug para o organizador: vira aviso para ele e fica no registro de ações. */
+export async function reportBug(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const text = String(formData.get("text") ?? "").trim().slice(0, 1000);
+  const where = String(formData.get("where") ?? "").trim().slice(0, 120);
+  if (text.length < 5) return { error: "Conte o que aconteceu." };
+  const device = (await headers()).get("user-agent")?.slice(0, 160) ?? "";
+  const summary = `reportou um problema${where ? ` em "${where}"` : ""}: ${text}${device ? ` [aparelho: ${device}]` : ""}`;
+  await logAction(player.id, "bug.reportar", summary);
+  await notifyOrganizers(`Problema reportado por ${player.name}${where ? ` (${where})` : ""}: “${text.slice(0, 200)}”`, "/organizador/registro?tipo=bug");
+  return { message: "Obrigado! O organizador recebeu o report." };
 }
 
 /** Desconecta todos os aparelhos, inclusive este. */
