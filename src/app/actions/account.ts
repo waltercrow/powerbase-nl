@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { cardByName, cryptInfo } from "@/lib/cardInfo";
@@ -11,6 +11,8 @@ import { CLANS } from "@/lib/clans";
 import { logAction } from "@/lib/audit";
 import { notifyOrganizers } from "@/lib/notify";
 import { endSession } from "@/lib/session";
+import { hashAccessCode, normalizeAccessCode } from "@/lib/codes";
+import { sessionSecret } from "@/lib/env";
 import type { ActionState } from "./state";
 
 /** Nome, frase, clã favorito, conquista em destaque e carta de capa. */
@@ -100,6 +102,31 @@ export async function reportBug(_prev: ActionState, formData: FormData): Promise
   await logAction(player.id, "bug.reportar", summary);
   await notifyOrganizers(`Problema reportado por ${player.name}${where ? ` (${where})` : ""}: “${text.slice(0, 200)}”`, "/organizador/registro?tipo=bug");
   return { message: "Obrigado! O organizador recebeu o report." };
+}
+
+/**
+ * O próprio jogador troca o código de acesso (a "senha" de entrar) por um que ele escolhe.
+ * O login é só pelo código, então ele precisa ser único e difícil de adivinhar.
+ */
+export async function changeOwnCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const raw = String(formData.get("code") ?? "");
+  const again = String(formData.get("again") ?? "");
+  const code = normalizeAccessCode(raw);
+  if (code !== normalizeAccessCode(again)) return { error: "Os dois campos não estão iguais." };
+  if (code.length < 10) return { error: "Use pelo menos 10 letras e números." };
+  if (!/[A-Z]/.test(code) || !/[0-9]/.test(code)) return { error: "Misture letras e números." };
+  if (/^(.)\1+$/.test(code) || /^(0123|1234|ABCD|QWER|SENHA|POWERBASE)/.test(code)) return { error: "Esse código é fácil de adivinhar. Escolha outro." };
+  const hash = hashAccessCode(code, sessionSecret());
+  const db = await getDb();
+  const [taken] = await db
+    .select({ id: schema.players.id })
+    .from(schema.players)
+    .where(and(eq(schema.players.accessCodeHash, hash), ne(schema.players.id, player.id)));
+  if (taken) return { error: "Esse código não pode ser usado. Escolha outro." };
+  await db.update(schema.players).set({ accessCodeHash: hash }).where(eq(schema.players.id, player.id));
+  await logAction(player.id, "conta.codigo", "trocou o próprio código de acesso");
+  return { message: "Código trocado. Da próxima vez, entre com ele." };
 }
 
 /** Desconecta todos os aparelhos, inclusive este. */

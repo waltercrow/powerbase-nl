@@ -1789,3 +1789,4 @@ li.open .cj-chev { transform: rotate(225deg); }
 .mc-msg input { margin-bottom: 8px; width: 100%; }
 .mc-day-n { display: block; margin-top: 2px; font-size: 11px; color: #e8c77a; }
 .pf-priv { color: var(--faint); }
+.mc-code { margin-bottom: 12px; } .mc-code summary { list-style: none; cursor: pointer; } .mc-code summary::-webkit-details-marker { display: none; } .mc-code[open] summary { margin-bottom: 8px; }

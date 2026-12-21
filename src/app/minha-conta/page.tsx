@@ -3,7 +3,7 @@ import { ORGANIZER_CONTACT } from "@/lib/contact";
 import { archonConfig } from "@/lib/env";
 import { ClanMark } from "@/components/ClanMark";
 import { and, asc, desc, eq, gte } from "drizzle-orm";
-import { logoutEverywhere, markNotificationsRead, messageOrganizer, reportBug, requestDeletion, updatePreferences } from "@/app/actions/account";
+import { logoutEverywhere, markNotificationsRead, messageOrganizer, reportBug, changeOwnCode, requestDeletion, updatePreferences } from "@/app/actions/account";
 import { setDisplay } from "@/app/actions/display";
 import { toggleAvailability } from "@/app/actions/calendar";
 import { ActionForm } from "@/components/ActionForm";
@@ -405,6 +405,14 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
 
             <section className="panel" id="dados">
               <h3>Seus dados e acesso</h3>
+              <details className="mc-code">
+                <summary className="btn-ghost">Trocar meu código de acesso</summary>
+                <p className="faint">Escolha um código seu para entrar no site, no lugar do que o organizador passou. Pelo menos 10 caracteres, misturando letras e números. Não use a mesma senha de outros sites. Maiúsculas e minúsculas contam igual.</p>
+                <ActionForm action={changeOwnCode} submitLabel="Salvar código" className="mc-msg">
+                  <input name="code" type="password" autoComplete="new-password" minLength={10} maxLength={40} placeholder="Novo código" required />
+                  <input name="again" type="password" autoComplete="new-password" minLength={10} maxLength={40} placeholder="Repita o novo código" required />
+                </ActionForm>
+              </details>
               <div className="mc-data">
                 <a className="btn-ghost" href="/minha-conta/dados.csv" download>Baixar meus dados (planilha)</a>
                 <form action={logoutEverywhere}>
