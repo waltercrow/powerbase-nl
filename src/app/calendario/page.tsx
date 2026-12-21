@@ -23,7 +23,8 @@ export default async function CalendarioPage({ searchParams }: { searchParams: P
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(sp.dia ?? "") ? sp.dia! : null;
   const weeks = monthGrid(year, month);
   const from = `${monthKey}-01`;
-  const to = `${monthKey}-31`;
+  // Último dia do mês de verdade (fevereiro não tem dia 31, e o banco recusa a data).
+  const to = `${monthKey}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, "0")}`;
 
   const me = await currentPlayer();
   const db = await getDb();
