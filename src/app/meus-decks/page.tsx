@@ -198,7 +198,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                   deckId={selected.deck.id}
                   crypt={latest.cards.filter((c) => c.kind === "Crypt").map((c) => {
                     const i = info.get(c.id);
-                    return { id: c.id, name: c.name, count: c.count, capacity: i?.capacity ?? null, disciplines: i?.disciplines ?? [], img: i?.img ?? "", clan: i?.clan ?? "", text: i?.text ?? "" };
+                    return { id: c.id, name: c.name, count: c.count, capacity: i?.capacity ?? null, disciplines: i?.disciplines ?? [], img: i?.img ?? "", clan: i?.clan ?? "", text: i?.text ?? "", adv: i?.advanced ?? false, group: i?.group ?? "" };
                   })}
                   library={latest.cards.filter((c) => c.kind === "Library").map((c) => {
                     const i = info.get(c.id);

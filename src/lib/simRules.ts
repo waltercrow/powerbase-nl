@@ -18,8 +18,13 @@ export const baseName = (name: string) =>
     .trim();
 export const isAdvanced = (name: string) => /\([^)]*\bADV\b[^)]*\)\s*$/i.test(name);
 
-/** Pode mesclar: mesmo vampiro, um avançado e o outro base. */
-export const canMerge = (a: string, b: string) => baseName(a).toLowerCase() === baseName(b).toLowerCase() && isAdvanced(a) !== isAdvanced(b);
+export type MergeCard = { name: string; adv?: boolean; group?: string };
+const advOf = (c: MergeCard) => Boolean(c.adv) || isAdvanced(c.name);
+
+/** Pode mesclar: mesmo vampiro (mesmo nome e grupo), um avançado e o outro base. */
+export const canMerge = (a: MergeCard, b: MergeCard) =>
+  baseName(a.name).toLowerCase() === baseName(b.name).toLowerCase() && advOf(a) !== advOf(b) && (!a.group || !b.group || a.group === b.group);
+export const isAdvancedCard = advOf;
 
 const SECT = /^(?:Advanced,\s*)?(Camarilla|Sabbat|Anarch|Independent|Laibon)\b/i;
 const TITLE = /\b(Prince|Baron|Justicar|Primogen|Inner Circle|Cardinal|Archbishop|Bishop|Priscus|Regent|Magaji|Kholo|Imperator)\b/i;
