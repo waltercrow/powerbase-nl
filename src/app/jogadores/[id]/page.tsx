@@ -20,6 +20,8 @@ const vp2 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2,
 const SOURCE: Record<string, string> = { vdb: "VDB", amaranth: "Amaranth", vtesdecks: "VTES Decks" };
 const dateBr = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
+const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
+
 export default async function PlayerPage({
   params,
   searchParams,
@@ -136,6 +138,10 @@ export default async function PlayerPage({
           <div>
             <dt>VP</dt>
             <dd>{vp1(standing?.vp ?? 0)}</dd>
+          </div>
+          <div>
+            <dt title="Tournament Points">TP</dt>
+            <dd>{tpFmt(standing?.tp ?? 0)}</dd>
           </div>
           <div>
             <dt>Média VP</dt>
@@ -298,6 +304,7 @@ export default async function PlayerPage({
                       <th className="num">Mesas</th>
                       <th className="num">VP</th>
                       <th className="num">GW</th>
+                      <th className="num" title="Tournament Points">TP</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -308,6 +315,7 @@ export default async function PlayerPage({
                         <td className="num">{h.tables}</td>
                         <td className="num">{vp1(h.vp)}</td>
                         <td className="num gw">{h.gw || <span className="faint">—</span>}</td>
+                        <td className="num dim">{h.tp ? tpFmt(h.tp) : <span className="faint">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>

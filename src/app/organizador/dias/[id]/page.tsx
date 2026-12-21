@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { grantAward, revokeAward } from "@/app/actions/awards";
-import { deleteGameDay, saveResults, updateGameDay } from "@/app/actions/gamedays";
+import { deleteGameDay, saveResults, updateGameDay, updateTournament } from "@/app/actions/gamedays";
 import { announceResults, remindDecks } from "@/app/actions/seating";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
@@ -11,6 +11,10 @@ import { awardCatalog } from "@/lib/awardCatalog";
 import type { AwardDef } from "@/lib/awards";
 import { WEEKDAYS, capitalize, longDate, weekday } from "@/lib/dates";
 import { winnerOf } from "@/lib/results";
+import { AuditList } from "@/components/AuditList";
+import { auditRows } from "@/lib/auditQueries";
+import { topSeeds } from "@/lib/tournament";
+import { loadTournament } from "@/lib/tournamentData";
 import { Mesas, type RoundRow } from "./Mesas";
 
 export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
@@ -47,6 +51,10 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
     db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, day.id)),
   ]);
   const awardByKey = await awardCatalog();
+  const log = await auditRows({ gameDayId: day.id, limit: 100 });
+  const isTournament = day.kind === "torneio";
+  const tour = isTournament ? await loadTournament(day.id) : null;
+  const finalists = tour ? topSeeds(tour.standings.filter((s) => s.rounds > 0), 5) : [];
   const byPlayer = new Map(results.map((r) => [r.result.playerId, r]));
   const nameOf = new Map(players.map((p) => [p.id, p.name]));
 
@@ -84,7 +92,9 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
   return (
     <>
       <p className="muted"><Link href="/organizador/dias">Dias de jogo</Link> › {day.date.split("-").reverse().join("/")}</p>
-      <h1>{capitalize(WEEKDAYS[weekday(day.date)])}, {longDate(day.date)}</h1>
+      {isTournament && <span className="tn-badge">Torneio</span>}
+      <h1>{isTournament ? day.tournamentName : `${capitalize(WEEKDAYS[weekday(day.date)])}, ${longDate(day.date)}`}</h1>
+      {isTournament && <p className="dy-sub">{capitalize(WEEKDAYS[weekday(day.date)])}, {longDate(day.date)}</p>}
       <p className="dy-sub">{day.location || "Local a definir"}{day.notes ? ` · ${day.notes}` : ""}</p>
       <nav className="dy-steps" aria-label="Etapas do dia">
         <a href="#mesas"><b>1</b> Mesas</a>
@@ -92,10 +102,72 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         <a href="#conquistas"><b>3</b> Conquistas e destaques</a>
       </nav>
 
+      {isTournament && tour && (
+        <section className="card dy-sec tn-admin" id="torneio">
+          <h2>Torneio</h2>
+          <p className="muted">
+            {rounds.filter((r) => r.round !== day.finalRound).length} de {day.plannedRounds} rodadas preliminares
+            {day.finalRound != null ? ` · final na rodada ${day.finalRound}` : " · final ainda não montada"}
+            {tour.standings[0] && !day.finalRound ? ` · lidera ${nameOf.get(tour.standings[0].playerId) ?? "?"}` : ""}
+          </p>
+          <div className="dy-buttons">
+            <Link className="btn-ghost" href={`/torneios/${day.id}`}>Ver classificação do torneio</Link>
+            <a className="btn-ghost" href={`/torneios/${day.id}/relatorio.csv`}>Baixar relatório para a VEKN (CSV)</a>
+          </div>
+          <p className="faint">O relatório traz o evento, cada jogador com VEKN ID, GW, VP, TP, a mesa, o lugar e o VP de cada rodada, e a final. Confira os dados antes de mandar para a VEKN pelo Archon ou para o seu Prince.</p>
+          {(() => {
+            const noVekn = tour.standings.filter((s) => !tour.people.get(s.playerId)?.veknId);
+            return noVekn.length > 0 ? (
+              <p className="error">Sem VEKN ID: {noVekn.map((s) => tour.people.get(s.playerId)?.name ?? "?").join(", ")}. A VEKN pede o ID de todos os jogadores.</p>
+            ) : null;
+          })()}
+          <details>
+            <summary>Ajustes do torneio</summary>
+            <ActionForm action={updateTournament} submitLabel="Salvar torneio">
+              <input type="hidden" name="id" value={day.id} />
+              <input type="hidden" name="kind" value="torneio" />
+              <div className="row">
+                <label>Nome do torneio <input name="tournamentName" defaultValue={day.tournamentName} required maxLength={120} /></label>
+                <label>ID do evento na VEKN <input name="veknEventId" defaultValue={day.veknEventId} inputMode="numeric" placeholder="ex.: 12345" /></label>
+                <label>Rodadas preliminares <input name="plannedRounds" type="number" min={1} max={10} defaultValue={day.plannedRounds} /></label>
+                <label>
+                  Rodada final
+                  <select name="finalRound" defaultValue={day.finalRound ?? ""}>
+                    <option value="">Ainda não</option>
+                    {rounds.map((r) => <option key={r.round} value={r.round}>{r.round}ª partida</option>)}
+                  </select>
+                </label>
+              </div>
+              <label><input type="checkbox" name="seatingDraw" defaultChecked={day.seatingDraw} /> Sortear os lugares ao montar as mesas</label>
+              <p className="faint">Desligado, você monta as mesas na ordem que quiser (hoje só temos um lugar para jogar). Ligado, o site embaralha os lugares a cada rodada.</p>
+            </ActionForm>
+            <ActionForm action={updateTournament} submitLabel="Voltar para dia de jogo comum">
+              <input type="hidden" name="id" value={day.id} />
+              <input type="hidden" name="kind" value="jogo" />
+              <input type="hidden" name="tournamentName" value={day.tournamentName} />
+              <input type="hidden" name="veknEventId" value={day.veknEventId} />
+              <input type="hidden" name="plannedRounds" value={day.plannedRounds} />
+            </ActionForm>
+          </details>
+        </section>
+      )}
+
       <section className="card dy-sec" id="mesas">
         <h2>Mesas</h2>
-        <p className="muted">Sorteie os lugares de cada partida e lance o VP de cada mesa. O site calcula quem venceu a mesa e soma os resultados do dia.</p>
-        <Mesas key={rounds.length} dayId={day.id} players={players.map((p) => ({ id: p.id, name: p.name }))} preselect={preselect} rounds={rounds} winners={winners} />
+        <p className="muted">
+          {isTournament
+            ? "Monte as mesas de cada rodada e lance o VP. A classificação do torneio sai das mesas."
+            : "Sorteie os lugares de cada partida e lance o VP de cada mesa. O site calcula quem venceu a mesa e soma os resultados do dia."}
+        </p>
+        <Mesas
+          key={rounds.length}
+          dayId={day.id}
+          players={players.map((p) => ({ id: p.id, name: p.name }))}
+          preselect={preselect}
+          rounds={rounds}
+          winners={winners}
+          tournament={isTournament ? { draw: day.seatingDraw, finalists, finalRound: day.finalRound } : undefined}
+        />
       </section>
 
       {played.length > 0 && (
@@ -224,6 +296,28 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             <label>Observações <input name="notes" defaultValue={day.notes} /></label>
           </div>
         </ActionForm>
+      </details>
+
+      {!isTournament && (
+        <details className="card">
+          <summary>Transformar em torneio</summary>
+          <ActionForm action={updateTournament} submitLabel="Transformar em torneio">
+            <input type="hidden" name="id" value={day.id} />
+            <input type="hidden" name="kind" value="torneio" />
+            <div className="row">
+              <label>Nome do torneio <input name="tournamentName" required maxLength={120} defaultValue={day.tournamentName} /></label>
+              <label>ID do evento na VEKN (opcional) <input name="veknEventId" inputMode="numeric" defaultValue={day.veknEventId} /></label>
+              <label>Rodadas preliminares <input name="plannedRounds" type="number" min={1} max={10} defaultValue={day.plannedRounds} /></label>
+            </div>
+            <p className="faint">O sorteio de lugares começa desligado. Dá para ligar depois nos ajustes do torneio.</p>
+          </ActionForm>
+        </details>
+      )}
+
+      <details className="card">
+        <summary>Registro desta noite ({log.length})</summary>
+        <AuditList rows={log} showDay={false} />
+        <a href={`/organizador/registro?dia=${day.id}`} className="faint">Ver no registro de ações</a>
       </details>
 
       <details className="card dy-danger">

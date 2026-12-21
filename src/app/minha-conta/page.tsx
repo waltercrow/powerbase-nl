@@ -51,7 +51,7 @@ const VEKN_MSG: Record<string, string> = {
   falhou: `Não deu para vincular agora. Tente de novo; se continuar dando erro, procure ${ORGANIZER_CONTACT}.`,
 };
 
-export default async function MinhaContaPage({ searchParams }: { searchParams: Promise<{ ok?: string; vekn?: string }> }) {
+export default async function MinhaContaPage({ searchParams }: { searchParams: Promise<{ ok?: string; vekn?: string; exclusao?: string }> }) {
   const player = await requirePlayer();
   const sp = await searchParams;
   const archon = archonConfig() != null;
@@ -400,9 +400,24 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
                     <button type="submit" className="linklike">Cancelar pedido</button>
                   </form>
                 ) : (
-                  <form action={requestDeletion} className="mc-del">
-                    <button type="submit" className="linklike danger">Pedir exclusão da conta</button>
-                  </form>
+                  <details className="mc-del-box" open={sp.exclusao === "confirmar"}>
+                    <summary className="linklike danger">Excluir minha conta</summary>
+                    <div>
+                      <p>
+                        Ao pedir a exclusão, você sai de todos os aparelhos. Fique <b>30 dias sem entrar no site</b> e a conta é excluída:
+                        saem seu nome, VEKN ID, foto, decks, conquistas e avisos. Os resultados das mesas ficam, sem o seu nome, para o histórico dos outros não mudar.
+                      </p>
+                      <p>Se entrar de novo antes disso, o pedido é cancelado. Baixe seus dados antes, se quiser guardar.</p>
+                      <form action={requestDeletion} className="mc-del">
+                        <label>
+                          Para confirmar, escreva EXCLUIR
+                          <input name="confirm" autoComplete="off" required />
+                        </label>
+                        <button type="submit" className="danger-btn">Pedir exclusão</button>
+                      </form>
+                      {sp.exclusao === "confirmar" && <p className="msg error">Escreva EXCLUIR para confirmar.</p>}
+                    </div>
+                  </details>
                 )}
               </div>
             </section>

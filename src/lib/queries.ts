@@ -50,6 +50,7 @@ export async function playerHistory(playerId: number) {
       tables: schema.results.tables,
       vp: schema.results.vp,
       gw: schema.results.gw,
+      tp: schema.results.tp,
       deckVersionId: schema.results.deckVersionId,
       deckId: schema.decks.id,
       deckName: schema.decks.name,

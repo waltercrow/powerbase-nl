@@ -99,6 +99,27 @@
       "when": 1797825940299,
       "tag": "0013_tournament_points",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797826858712,
+      "tag": "0014_exclusao_de_conta",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797826916805,
+      "tag": "0015_registro_de_acoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797827097132,
+      "tag": "0016_torneio",
+      "breakpoints": true
     }
   ]
 }

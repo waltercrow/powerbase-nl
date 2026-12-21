@@ -43,6 +43,8 @@ export const players = pgTable(
     sessionVersion: integer("session_version").notNull().default(0),
     /** Quando o jogador pediu para excluir a conta. */
     deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
+    /** Quando a conta foi excluída: os dados pessoais saem e os resultados ficam anônimos. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("players_access_code_idx").on(t.accessCodeHash)],
@@ -55,6 +57,15 @@ export const gameDays = pgTable("game_days", {
   /** Horário de início (HH:MM), usado na agenda. Vazio quando não definido. */
   startTime: text("start_time").notNull().default(""),
   notes: text("notes").notNull().default(""),
+  /** "jogo" (dia de jogo do grupo) ou "torneio". */
+  kind: text("kind").notNull().default("jogo"),
+  /** Torneio: nome, número do evento na VEKN, rodadas previstas e qual partida é a final. */
+  tournamentName: text("tournament_name").notNull().default(""),
+  veknEventId: text("vekn_event_id").notNull().default(""),
+  plannedRounds: integer("planned_rounds").notNull().default(3),
+  finalRound: integer("final_round"),
+  /** Torneio: o site sorteia os lugares. Desligado, o organizador monta as mesas à mão. */
+  seatingDraw: boolean("seating_draw").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -324,3 +335,20 @@ export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;
 export type Deck = typeof decks.$inferSelect;
 export type DeckVersion = typeof deckVersions.$inferSelect;
+
+/** Registro de quem fez o quê: ações do organizador e dos jogadores nas mesas. */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    /** Quem fez (vazio: o próprio site, como a exclusão automática de conta). */
+    actorId: integer("actor_id").references(() => players.id, { onDelete: "set null" }),
+    /** Tipo curto da ação, ex.: mesa.eliminar, jogador.editar. */
+    action: text("action").notNull(),
+    /** Frase pronta para ler. */
+    summary: text("summary").notNull(),
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+  },
+  (t) => [index("audit_log_at_idx").on(t.at), index("audit_log_day_idx").on(t.gameDayId)],
+);

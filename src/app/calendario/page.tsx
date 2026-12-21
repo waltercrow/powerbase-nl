@@ -117,7 +117,7 @@ export default async function CalendarioPage({ searchParams }: { searchParams: P
 
               {selDay ? (
                 <div className="cal-game">
-                  <strong>Jogo marcado</strong>
+                  <strong>{selDay.kind === "torneio" ? `Torneio: ${selDay.tournamentName}` : "Jogo marcado"}</strong>
                   <span>
                     {selDay.startTime || "Horário a definir"}
                     {selDay.location && ` · ${selDay.location}`}
@@ -126,6 +126,9 @@ export default async function CalendarioPage({ searchParams }: { searchParams: P
                     <a className="btn-ghost" href={googleEventUrl(selDay)} target="_blank" rel="noreferrer">
                       Adicionar ao Google Agenda
                     </a>
+                    {selDay.kind === "torneio" && me && (
+                      <Link className="btn-ghost" href={`/torneios/${selDay.id}`}>Classificação do torneio</Link>
+                    )}
                   </div>
                 </div>
               ) : (

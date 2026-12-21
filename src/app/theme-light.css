@@ -158,6 +158,12 @@
 .theme-light .tour-card { background: #f4f2f3; }
 .theme-light .tour-bar span { background: #0000001a; }
 .theme-light .tour-hl { color: #292929 !important; }
+.theme-light .tn-badge { color: #9e7618; }
+.theme-light .tn-winner b { color: #9e7618; }
+.theme-light .tn-final li { border: 1px solid #0000001a; }
+.theme-light .tn-table th, .theme-light .tn-table td { border-bottom: 1px solid #00000014; }
+.theme-light .tn-table tr.me td { background: #0000000a; }
+.theme-light .tn-crown { color: #9e7618; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

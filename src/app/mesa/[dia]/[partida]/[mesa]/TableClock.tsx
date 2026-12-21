@@ -40,12 +40,46 @@ function played(ms: number) {
 }
 
 /** Tela da mesa: os jogadores em volta, na ordem de jogo, e o relógio da partida no meio. */
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock, championId, endedAt, seats, compact }: Props) {
+type QueuedOp = { op: "start" | "pause" | "resume" | "reset"; at: number };
+
+/** Aplica no aparelho um comando do relógio, para ele seguir certo mesmo sem internet. */
+function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
+  if (op === "start") return c.startedAt == null ? { ...c, startedAt: at, pausedAt: null, pausedMs: 0 } : c;
+  if (op === "pause") return c.startedAt != null && c.pausedAt == null ? { ...c, pausedAt: at } : c;
+  if (op === "resume") return c.pausedAt != null ? { ...c, pausedAt: null, pausedMs: c.pausedMs + Math.max(0, at - c.pausedAt) } : c;
+  return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
+}
+
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, compact }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
   const [ending, setEnding] = useState(false);
   const [champ, setChamp] = useState<string>("");
+  // Sem internet: os comandos do relógio ficam guardados neste aparelho e vão para o site quando a conexão voltar.
+  const key = `pb_clock_${ids.gameDayId}_${ids.round}_${ids.tableNumber}`;
+  const [queue, setQueue] = useState<QueuedOp[]>([]);
+  const [base, setBase] = useState<ClockState | null>(null);
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as { base: ClockState; queue: QueuedOp[] } | null;
+      if (saved?.queue?.length) {
+        setBase(saved.base);
+        setQueue(saved.queue);
+      }
+    } catch {}
+    setOnline(navigator.onLine);
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, [key]);
+  const clock = queue.length && base ? queue.reduce(applyOp, base) : serverClock;
   // Diferença entre o relógio do servidor e o deste aparelho, para todos verem o mesmo tempo.
   const skew = useRef(serverNow - Date.now());
   useEffect(() => {
@@ -59,9 +93,60 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
   // Os outros aparelhos da mesa acompanham as mudanças em poucos segundos (a tela de várias mesas atualiza uma vez só).
   useEffect(() => {
     if (compact) return;
-    const t = setInterval(() => router.refresh(), 8000);
+    const t = setInterval(() => navigator.onLine && router.refresh(), 8000);
     return () => clearInterval(t);
   }, [router, compact]);
+
+  // Manda os comandos guardados, na ordem, assim que der.
+  const flushing = useRef(false);
+  const flush = async (items: QueuedOp[]) => {
+    if (flushing.current || !items.length) return;
+    flushing.current = true;
+    let left = items;
+    try {
+      while (left.length) {
+        const fd = new FormData();
+        fd.set("gameDayId", String(ids.gameDayId));
+        fd.set("round", String(ids.round));
+        fd.set("tableNumber", String(ids.tableNumber));
+        fd.set("op", left[0].op);
+        fd.set("at", String(Math.round(left[0].at)));
+        await tableClock(fd);
+        left = left.slice(1);
+      }
+      localStorage.removeItem(key);
+      setQueue([]);
+      setBase(null);
+      setOnline(true);
+      router.refresh();
+    } catch {
+      // O que já foi enviado entra na base; o resto continua guardado.
+      const sent = items.slice(0, items.length - left.length);
+      const b = sent.reduce(applyOp, base ?? serverClock);
+      setOnline(false);
+      setBase(b);
+      setQueue(left);
+      localStorage.setItem(key, JSON.stringify({ base: b, queue: left }));
+    } finally {
+      flushing.current = false;
+    }
+  };
+  useEffect(() => {
+    if (!queue.length) return;
+    if (online) void flush(queue);
+    const t = setInterval(() => void flush(queue), 10_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queue, online]);
+
+  const clockOp = (op: QueuedOp["op"]) => {
+    const item = { op, at: Date.now() + skew.current };
+    const b = queue.length && base ? base : serverClock;
+    const next = [...queue, item];
+    setBase(b);
+    setQueue(next);
+    localStorage.setItem(key, JSON.stringify({ base: b, queue: next }));
+  };
 
   const ended = endedAt != null;
   const running = !ended && clock.startedAt != null && clock.pausedAt == null;
@@ -162,6 +247,13 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
         </div>
       </div>
 
+      {(!online || queue.length > 0) && (
+        <p className="mz-offline" role="status">
+          {online
+            ? "Enviando os comandos do relógio..."
+            : "Sem internet: o relógio continua pelo horário deste aparelho. Pausar e continuar ficam guardados e vão para o site quando a conexão voltar. Eliminar e encerrar a mesa precisam de internet."}
+        </p>
+      )}
       {over && (
         <div className="mz-alert" role="alert">
           <p>O tempo acabou: a partida termina agora. Cada jogador que ainda está na mesa ganha ½ VP.</p>
@@ -190,7 +282,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
         <div className="mz-controls">
           {clock.startedAt == null ? (
             <>
-              <button type="button" disabled={pending} onClick={() => send(tableClock, { op: "start" })}>
+              <button type="button" disabled={pending} onClick={() => clockOp("start")}>
                 Começar a partida
               </button>
               {!compact && (
@@ -210,11 +302,11 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
             <>
               {!over &&
                 (running ? (
-                  <button type="button" disabled={pending} onClick={() => send(tableClock, { op: "pause" })}>
+                  <button type="button" disabled={pending} onClick={() => clockOp("pause")}>
                     Pausar
                   </button>
                 ) : (
-                  <button type="button" disabled={pending} onClick={() => send(tableClock, { op: "resume" })}>
+                  <button type="button" disabled={pending} onClick={() => clockOp("resume")}>
                     Continuar
                   </button>
                 ))}
@@ -224,7 +316,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
                 </button>
               )}
               {!compact && (
-                <button type="button" className="secondary" disabled={pending} onClick={() => window.confirm("Zerar o relógio desta mesa?") && send(tableClock, { op: "reset" })}>
+                <button type="button" className="secondary" disabled={pending} onClick={() => window.confirm("Zerar o relógio desta mesa?") && clockOp("reset")}>
                   Zerar relógio
                 </button>
               )}

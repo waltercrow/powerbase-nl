@@ -13,6 +13,7 @@ import { MARKET_NAME } from "@/lib/market";
 import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
 import { ensureGameDayReminders } from "@/lib/reminders";
 import { isRetroSeason } from "@/lib/retro";
+import { purgeExpiredDeletions } from "@/lib/deletion";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ]
     : [];
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
+  await purgeExpiredDeletions().catch(() => {});
   if (player) await ensureGameDayReminders(player.id, todayIso()).catch(() => {});
   const db = await getDb();
   const notes = player
@@ -68,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
+        { href: "/organizador/registro", label: "Registro de ações" },
         { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
         ...(isRetroSeason() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]

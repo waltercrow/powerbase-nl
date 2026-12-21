@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { logAction } from "@/lib/audit";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { generateAccessCode, hashAccessCode } from "@/lib/codes";
 import { sessionSecret } from "@/lib/env";
@@ -26,7 +27,7 @@ async function veknIdTaken(veknId: string, exceptPlayerId?: number) {
 }
 
 export async function createPlayer(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const name = String(formData.get("name") ?? "").trim();
   const veknId = readVeknId(formData);
   if (!name) return { error: "Informe o nome do jogador." };
@@ -43,6 +44,7 @@ export async function createPlayer(_prev: ActionState, formData: FormData): Prom
   });
   revalidatePath("/organizador/jogadores");
   revalidatePath("/jogadores");
+  await logAction(me.id, "jogador.criar", `cadastrou ${name}${veknId ? ` (VEKN ${veknId})` : ""}`);
   return { message: `${name} cadastrado.`, code };
 }
 
@@ -60,13 +62,23 @@ export async function updatePlayer(_prev: ActionState, formData: FormData): Prom
     return { error: "Você não pode tirar seu próprio acesso de organizador." };
   }
   const db = await getDb();
+  const [before] = await db.select().from(schema.players).where(eq(schema.players.id, id));
   await db.update(schema.players).set({ name, veknId, isOrganizer, active }).where(eq(schema.players.id, id));
+  if (before) {
+    const changes = [
+      before.name !== name && `nome para ${name}`,
+      (before.veknId ?? "") !== (veknId ?? "") && `VEKN ID para ${veknId ?? "vazio"}`,
+      before.isOrganizer !== isOrganizer && (isOrganizer ? "deu acesso de organizador" : "tirou o acesso de organizador"),
+      before.active !== active && (active ? "reativou" : "desativou"),
+    ].filter(Boolean);
+    if (changes.length) await logAction(organizer.id, "jogador.editar", `${before.name}: ${changes.join(", ")}`);
+  }
   revalidatePath("/organizador/jogadores");
   return { message: "Salvo." };
 }
 
 export async function regenerateCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const id = Number(formData.get("id"));
   const code = generateAccessCode();
   const db = await getDb();
@@ -74,6 +86,8 @@ export async function regenerateCode(_prev: ActionState, formData: FormData): Pr
     .update(schema.players)
     .set({ accessCodeHash: hashAccessCode(code, sessionSecret()) })
     .where(eq(schema.players.id, id));
+  const [p] = await db.select({ name: schema.players.name }).from(schema.players).where(eq(schema.players.id, id));
+  await logAction(me.id, "jogador.codigo", `gerou um novo código de acesso para ${p?.name ?? id}`);
   return { message: "Novo código gerado. O anterior deixou de valer.", code };
 }
 
@@ -106,11 +120,12 @@ export async function removeOwnPhoto(): Promise<ActionState> {
 
 /** Organizador gera um link de acesso de uso fácil (vale 7 dias). Não muda o código do jogador. */
 export async function makeLoginLink(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const id = Number(formData.get("id"));
   const db = await getDb();
   const [p] = await db.select().from(schema.players).where(eq(schema.players.id, id));
   if (!p || !p.active) return { error: "Jogador não encontrado ou inativo." };
+  await logAction(me.id, "jogador.link", `gerou um link de acesso para ${p.name}`);
   const token = await signToken({ login: p.id, sv: p.sessionVersion }, 60 * 60 * 24 * 7);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
@@ -120,11 +135,12 @@ export async function makeLoginLink(_prev: ActionState, formData: FormData): Pro
 
 /** Desconecta o jogador de todos os aparelhos (ex.: celular perdido). O código continua o mesmo. */
 export async function logoutEverywhere(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const id = Number(formData.get("id"));
   const db = await getDb();
   const [p] = await db.select().from(schema.players).where(eq(schema.players.id, id));
   if (!p) return { error: "Jogador não encontrado." };
   await db.update(schema.players).set({ sessionVersion: p.sessionVersion + 1 }).where(eq(schema.players.id, id));
+  await logAction(me.id, "jogador.desconectar", `desconectou ${p.name} de todos os aparelhos`);
   return { message: `${p.name} foi desconectado de todos os aparelhos. Para entrar de novo, usa o código ou um link novo.` };
 }

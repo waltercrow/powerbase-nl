@@ -19,12 +19,15 @@ export function Mesas({
   preselect,
   rounds,
   winners,
+  tournament,
 }: {
   dayId: number;
   players: { id: number; name: string }[];
   preselect: number[];
   rounds: RoundRow[];
   winners: number[];
+  /** Torneio: lugares à mão (ou sorteio simples, se ligado) e os 5 primeiros para a final. */
+  tournament?: { draw: boolean; finalists: number[]; finalRound: number | null };
 }) {
   const nameOf = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const nextRound = (rounds.at(-1)?.round ?? 0) + 1;
@@ -33,6 +36,8 @@ export function Mesas({
   const [single, setSingle] = useState(false);
   const [draft, setDraft] = useState<DraftTable[] | null>(null);
   const [asking, setAsking] = useState(false);
+  const [manual, setManual] = useState<number[][] | null>(null);
+  const [isFinal, setIsFinal] = useState(false);
   const [autoDraw, setAutoDraw] = useState(false);
 
   const n = selected.size;
@@ -43,6 +48,7 @@ export function Mesas({
     else s.add(id);
     setSelected(s);
     setDraft(null);
+    setManual(null);
   };
 
   const draw = () => {
@@ -79,6 +85,31 @@ export function Mesas({
     setBuilding(true);
     if (same) setAutoDraw(true);
   };
+
+  /** Torneio: monta as mesas na ordem marcada (ou sorteada) para o organizador ajustar. */
+  const buildManual = () => {
+    if (!sizes) return;
+    const order = tournament?.draw ? shuffle([...selected]) : [...selected];
+    const out: number[][] = [];
+    let k = 0;
+    for (const size of sizes) {
+      out.push(order.slice(k, k + size));
+      k += size;
+    }
+    setManual(out);
+  };
+  const moveSeat = (ti: number, i: number, dir: -1 | 1) => {
+    const t = [...manual![ti]];
+    const j = i + dir;
+    if (j < 0 || j >= t.length) return;
+    [t[i], t[j]] = [t[j], t[i]];
+    setManual(manual!.map((x, k) => (k === ti ? t : x)));
+  };
+  const moveTable = (ti: number, id: number, to: number) => {
+    setManual(manual!.map((x, k) => (k === ti ? x.filter((y) => y !== id) : k === to ? [...x, id] : x)));
+  };
+  const manualOk = manual != null && manual.every((t) => t.length >= 3 && t.length <= 6);
+  const manualPayload = manual ? JSON.stringify(manual.map((t) => ({ seats: t.map((id) => ({ playerId: id, roll: null })) }))) : "[]";
 
   const setTable = (i: number, t: DraftTable) => setDraft(draft!.map((x, k) => (k === i ? t : x)));
   const setRoll = (ti: number, playerId: number, idx: number, v: string) => {
@@ -118,7 +149,7 @@ export function Mesas({
       {rounds.map((r) => (
         <section key={r.round} className="ms-round">
           <header>
-            <h3>{r.round}ª partida</h3>
+            <h3>{tournament ? (tournament.finalRound === r.round ? "Final" : `${r.round}ª rodada`) : `${r.round}ª partida`}</h3>
             {r.tables.length > 1 && (
               <Link href={`/mesa/${dayId}/${r.round}`} className="btn-ghost">Ver as {r.tables.length} mesas juntas</Link>
             )}
@@ -148,7 +179,7 @@ export function Mesas({
                           <span className="ms-pos">{s.seat}º</span>
                           <span className="ms-name">
                             {s.name}
-                            <small>{s.roll != null ? `d30: ${s.roll}` : "escolheu o lugar"}{w === s.playerId ? " · venceu a mesa" : ""}</small>
+                            <small>{s.roll != null ? `d30: ${s.roll}` : tournament ? "" : "escolheu o lugar"}{w === s.playerId ? " · venceu a mesa" : ""}</small>
                           </span>
                           <label className="ms-vp">
                             VP
@@ -176,17 +207,35 @@ export function Mesas({
 
       {!building ? (
         <button type="button" onClick={() => setAsking(true)}>
-          + Sortear a {nextRound}ª partida
+          {tournament ? `+ Montar a ${nextRound}ª rodada` : `+ Sortear a ${nextRound}ª partida`}
         </button>
       ) : (
         <section className="ms-new">
-          <h3>Sortear a {nextRound}ª partida</h3>
+          <h3>{tournament ? `Montar a ${nextRound}ª rodada` : `Sortear a ${nextRound}ª partida`}</h3>
           <p className="muted">
-            {nextRound === 1
+            {tournament
+              ? tournament.draw
+                ? "Torneio: o site sorteia os lugares; depois dá para ajustar à mão."
+                : "Torneio: você monta as mesas e a ordem dos lugares à mão. O sorteio pelo site está desligado nas configurações do torneio."
+              : nextRound === 1
               ? "Todos rolam o d30: o menor número senta em 1º e o maior em último. Empate: os empatados rolam de novo."
               : "Quem venceu a mesa na partida anterior escolhe o lugar. Os outros rolam o d30 e ficam em ordem; por último o vencedor escolhe entre quem senta."}
           </p>
 
+          {tournament && tournament.finalists.length >= 3 && (
+            <button
+              type="button"
+              className="secondary ms-final-btn"
+              onClick={() => {
+                setSelected(new Set(tournament.finalists));
+                setSingle(true);
+                setIsFinal(true);
+                setManual(null);
+              }}
+            >
+              Montar a final com os {tournament.finalists.length} primeiros
+            </button>
+          )}
           <p className="ms-label">Quem joga ({n})</p>
           <div className="ms-pick">
             {players.map((p) => (
@@ -211,12 +260,60 @@ export function Mesas({
           ) : (
             <div className="ms-actions">
               <span className="muted">{sizes.length === 1 ? `1 mesa de ${sizes[0]}` : `${sizes.length} mesas: ${sizes.join(" e ")}`}</span>
-              <button type="button" onClick={draw}>{draft ? "Sortear as mesas de novo" : "Sortear as mesas"}</button>
+              {tournament ? (
+                <button type="button" onClick={buildManual}>
+                  {tournament.draw ? (manual ? "Sortear os lugares de novo" : "Sortear os lugares") : manual ? "Recomeçar as mesas" : "Montar as mesas"}
+                </button>
+              ) : (
+                <button type="button" onClick={draw}>{draft ? "Sortear as mesas de novo" : "Sortear as mesas"}</button>
+              )}
               {rounds.length > 0 && <button type="button" className="secondary" onClick={() => { setBuilding(false); setDraft(null); }}>Cancelar</button>}
             </div>
           )}
 
-          {draft && (
+          {tournament && manual && (
+            <>
+              <div className="ms-tables">
+                {manual.map((t, ti) => (
+                  <div key={ti} className="ms-table">
+                    <b>Mesa {ti + 1}</b>
+                    <ol className="ms-seats preview ms-manual">
+                      {t.map((id, i) => (
+                        <li key={id}>
+                          <span className="ms-pos">{i + 1}º</span>
+                          <span className="ms-name">{nameOf.get(id)}</span>
+                          <span className="ms-move">
+                            <button type="button" className="secondary" aria-label={`Subir ${nameOf.get(id)}`} disabled={i === 0} onClick={() => moveSeat(ti, i, -1)}>↑</button>
+                            <button type="button" className="secondary" aria-label={`Descer ${nameOf.get(id)}`} disabled={i === t.length - 1} onClick={() => moveSeat(ti, i, 1)}>↓</button>
+                            {manual.length > 1 && (
+                              <select aria-label={`Mesa de ${nameOf.get(id)}`} value={ti} onChange={(e) => moveTable(ti, id, Number(e.target.value))}>
+                                {manual.map((_, k) => (
+                                  <option key={k} value={k}>Mesa {k + 1}</option>
+                                ))}
+                              </select>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    {(t.length < 3 || t.length > 6) && <p className="msg error">A mesa precisa ter de 3 a 6 jogadores.</p>}
+                  </div>
+                ))}
+              </div>
+              {manualOk && (
+                <ActionForm action={publishRound} submitLabel={`Publicar a ${isFinal ? "final" : `${nextRound}ª rodada`} e avisar os jogadores`}>
+                  <input type="hidden" name="gameDayId" value={dayId} />
+                  <input type="hidden" name="round" value={nextRound} />
+                  <input type="hidden" name="payload" value={manualPayload} />
+                  <label className="ms-single">
+                    <input type="checkbox" name="final" checked={isFinal} onChange={(e) => setIsFinal(e.target.checked)} /> Esta é a mesa final do torneio
+                  </label>
+                </ActionForm>
+              )}
+            </>
+          )}
+
+          {!tournament && draft && (
             <>
               <div className="ms-tables">
                 {draft.map((t, ti) => {
@@ -304,7 +401,7 @@ export function Mesas({
               Na {nextRound - 1}ª jogaram {lastPlayers.join(", ")}. Quem venceu a mesa escolhe o lugar e os outros rolam o d30 de novo.
             </p>
             <div className="mz-sheet-actions">
-              <button type="button" onClick={() => startBuild(true)}>Sim, com os mesmos jogadores</button>
+              <button type="button" onClick={() => startBuild(!tournament)}>Sim, com os mesmos jogadores</button>
               <button type="button" className="secondary" onClick={() => startBuild(false)}>Mudar quem joga</button>
               <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancelar</button>
             </div>
