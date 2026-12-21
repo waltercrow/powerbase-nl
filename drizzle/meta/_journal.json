@@ -120,6 +120,13 @@
       "when": 1797827097132,
       "tag": "0016_torneio",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797864354789,
+      "tag": "0017_sincronizar_decks",
+      "breakpoints": true
     }
   ]
 }

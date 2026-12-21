@@ -85,6 +85,8 @@ export const decks = pgTable("decks", {
   notes: text("notes").notNull().default(""),
   /** Deck que aparece em destaque no perfil. No máximo um por jogador. */
   isMain: boolean("is_main").notNull().default(false),
+  /** Última vez que o site conferiu a lista na origem (VDB, Amaranth...). */
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

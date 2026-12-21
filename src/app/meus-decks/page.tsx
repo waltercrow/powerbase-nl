@@ -72,7 +72,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
       <div className="lb-head">
         <div>
           <h1>Meus decks</h1>
-          <p className="lb-sub">Importe pelo link do VDB, Amaranth ou VTES Decks. Quando o deck mudar na origem, atualize e uma versão nova é guardada.</p>
+          <p className="lb-sub">Importe pelo link do VDB, Amaranth ou VTES Decks. O site confere sozinho a cada 6 horas: quando o deck muda na origem, uma versão nova é guardada e você recebe um aviso. O botão "Atualizar da origem" confere na hora.</p>
         </div>
       </div>
 
