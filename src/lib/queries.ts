@@ -1,12 +1,15 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
 
+/** Só os dias validados pelo organizador entram no placar oficial. Antes disso o dia é parcial. */
+export const official = () => isNotNull(schema.gameDays.validatedAt);
+
 export async function resultRowsForPeriod(period: Period): Promise<ResultRow[]> {
   const db = await getDb();
-  const conds: SQL[] = [eq(schema.players.active, true)];
+  const conds: SQL[] = [eq(schema.players.active, true), official()];
   if (period.from) conds.push(gte(schema.gameDays.date, period.from));
   if (period.to) conds.push(lte(schema.gameDays.date, period.to));
   return db
@@ -52,6 +55,7 @@ export async function playerHistory(playerId: number) {
       gw: schema.results.gw,
       tp: schema.results.tp,
       deckVersionId: schema.results.deckVersionId,
+      validatedAt: schema.gameDays.validatedAt,
       deckId: schema.decks.id,
       deckName: schema.decks.name,
       deckVersion: schema.deckVersions.version,
@@ -114,7 +118,7 @@ export async function photoVersions(playerIds?: number[]): Promise<Map<number, n
 /** Resultados com o deck usado, para o ranking de decks do período. */
 export async function deckRowsForPeriod(period: Period) {
   const db = await getDb();
-  const conds: SQL[] = [eq(schema.players.active, true)];
+  const conds: SQL[] = [eq(schema.players.active, true), official()];
   if (period.from) conds.push(gte(schema.gameDays.date, period.from));
   if (period.to) conds.push(lte(schema.gameDays.date, period.to));
   return db
@@ -166,7 +170,7 @@ export async function datedResultRows(): Promise<(ResultRow & { date: string })[
     .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
     .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
     .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
-    .where(eq(schema.players.active, true))
+    .where(and(eq(schema.players.active, true), official()))
     .orderBy(asc(schema.gameDays.date));
 }
 

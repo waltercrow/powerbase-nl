@@ -43,7 +43,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         <div>
           <h1>Mesa {tableNumber}</h1>
           <p className="muted">
-            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida · {seats.length} jogadores
+            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida · {seats.length} jogadores · <Link href={`/mesa/${gameDayId}`}>{day.validatedAt ? "Resultado do dia" : "Parcial do dia"}</Link>
           </p>
         </div>
         {tableNumbers.length > 1 && (

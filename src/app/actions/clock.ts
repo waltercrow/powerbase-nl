@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
+import { notifyOrganizers } from "@/lib/notify";
 import { recomputeDay } from "@/lib/results";
 import { currentPredator, finalVps, type LiveSeat } from "@/lib/seating";
 
@@ -19,11 +20,14 @@ async function loadTable(formData: FormData) {
   const db = await getDb();
   const seatsWhere = and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber));
   const clockWhere = and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber));
-  const [seats, [clock]] = await Promise.all([
+  const [seats, [clock], [day]] = await Promise.all([
     db.select().from(schema.tableSeats).where(seatsWhere),
     db.select().from(schema.tableClocks).where(clockWhere),
+    db.select({ validatedAt: schema.gameDays.validatedAt }).from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId)),
   ]);
   if (!seats.length) return null;
+  // Dia já validado: a mesa fica congelada até o organizador reabrir o dia.
+  if (day?.validatedAt) return null;
   if (!player.isOrganizer && !seats.some((s) => s.playerId === player.id)) return null;
   const names = new Map(
     (await db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players)).map((p) => [p.id, p.name]),
@@ -55,7 +59,10 @@ async function closeTable(t: Table, seats: LiveSeat[], championId: number | null
     .values({ ...key, championId, endedAt: now, pausedAt })
     .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { championId, endedAt: now, pausedAt } });
   await recomputeDay(t.gameDayId);
-  revalidatePath("/leaderboard");
+  const all = await t.db.select({ vp: schema.tableSeats.vp }).from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, t.gameDayId));
+  if (all.length && all.every((s) => s.vp != null))
+    await notifyOrganizers("Todas as mesas do dia foram encerradas. Confira a parcial e valide para publicar no placar oficial.", `/organizador/dias/${t.gameDayId}#validar`);
+  revalidatePath(`/mesa/${t.gameDayId}`);
 }
 
 /**

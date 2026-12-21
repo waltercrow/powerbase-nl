@@ -10,6 +10,15 @@ export function winnerOf(seats: { playerId: number; vp: number | null }[], champ
 }
 
 /** Refaz os totais do dia (mesas, VP e GW) a partir das mesas com VP lançado. O deck informado fica como está. */
+/** Dia validado: os resultados estão no placar oficial e as mesas ficam congeladas até o organizador reabrir. */
+export async function isDayValidated(gameDayId: number): Promise<boolean> {
+  const db = await getDb();
+  const [day] = await db.select({ v: schema.gameDays.validatedAt }).from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
+  return Boolean(day?.v);
+}
+
+export const LOCKED = "Este dia já foi validado e está no placar oficial. Para corrigir, use \"Reabrir para correção\" na seção Validar.";
+
 export async function recomputeDay(gameDayId: number) {
   const db = await getDb();
   const [seats, clocks] = await Promise.all([

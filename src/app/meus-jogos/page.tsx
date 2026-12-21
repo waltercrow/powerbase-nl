@@ -85,7 +85,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
                     <small>{MONTHS[Number(h.date.slice(5, 7)) - 1].slice(0, 3)} {h.date.slice(2, 4)}</small>
                   </div>
                   <div className="mj-info">
-                    <span className="mj-place">{capitalize(WEEKDAYS[weekday(h.date)])}{h.location ? ` · ${h.location}` : ""}</span>
+                    <span className="mj-place">{capitalize(WEEKDAYS[weekday(h.date)])}{h.location ? ` · ${h.location}` : ""}{!h.validatedAt && <em className="pd-tag">parcial · aguardando validação</em>}</span>
                     <span className="mj-nums">
                       <b>{h.tables}</b> {h.tables === 1 ? "mesa" : "mesas"} · <b>{vp1(h.vp)}</b> VP · <b className={h.gw ? "gw" : ""}>{h.gw}</b> GW{h.tp ? <> · <b>{tpFmt(h.tp)}</b> TP</> : null}
                     </span>

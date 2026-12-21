@@ -7,6 +7,7 @@ import { getDb, schema } from "@/db";
 import { logAction } from "@/lib/audit";
 import { requireOrganizer } from "@/lib/auth";
 import { parseDecimal, validateResult } from "@/lib/ranking";
+import { LOCKED, isDayValidated } from "@/lib/results";
 import type { ActionState } from "./state";
 
 export async function createGameDay(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -92,6 +93,7 @@ export async function deleteGameDay(formData: FormData) {
 export async function saveResults(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
+  if (await isDayValidated(gameDayId)) return { error: LOCKED };
   const db = await getDb();
   const players = await db.select().from(schema.players);
   const nameOf = new Map(players.map((p) => [p.id, p.name]));

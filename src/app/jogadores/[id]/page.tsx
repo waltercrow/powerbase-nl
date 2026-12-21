@@ -37,7 +37,7 @@ export default async function PlayerPage({
   const [player] = await db.select().from(schema.players).where(eq(schema.players.id, Number(id)));
   if (!player || !player.active) notFound();
 
-  const [history, decks, rows, photos, allRows, allDays] = await Promise.all([
+  const [allHistory, decks, rows, photos, allRows, allDays] = await Promise.all([
     playerHistory(player.id),
     playerDecks(player.id),
     resultRowsForPeriod(period),
@@ -48,6 +48,8 @@ export default async function PlayerPage({
   const awardRows = await playerAwardRows(player.id);
   const awardByKey = await awardCatalog();
   const standing = computeStandings(rows).find((s) => s.playerId === player.id);
+  // O perfil público mostra só dias validados; o parcial fica na tela do dia.
+  const history = allHistory.filter((h) => h.validatedAt != null);
   const periodHistory = history.filter((h) => inPeriod(h.date, period));
   const firstYear = history.length ? history[history.length - 1].date.slice(0, 4) : String(player.createdAt.getFullYear());
 

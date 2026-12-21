@@ -127,6 +127,13 @@
       "when": 1797864354789,
       "tag": "0017_sincronizar_decks",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797868947341,
+      "tag": "0018_validar_dia",
+      "breakpoints": true
     }
   ]
 }

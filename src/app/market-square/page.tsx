@@ -11,7 +11,7 @@ import { cryptInfo } from "@/lib/cardInfo";
 import { cardArtUrl, cardOfDay } from "@/lib/cardOfDay";
 import { WEEKDAYS, shortDate, todayIso, weekday } from "@/lib/dates";
 import { MARKET_NAME, playgroupMeta, timeAgo } from "@/lib/market";
-import { datedResultRows, photoVersions } from "@/lib/queries";
+import { datedResultRows, official, photoVersions } from "@/lib/queries";
 
 export const metadata = { title: `${MARKET_NAME} · Powerbase NL` };
 
@@ -48,7 +48,8 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
       .from(schema.results)
       .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
       .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
-      .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId)),
+      .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+      .where(official()),
     datedResultRows(),
     db.select().from(schema.tableSeats),
     db.select().from(schema.trades).where(eq(schema.trades.kind, "tenho")).orderBy(asc(schema.trades.cardName)),
@@ -363,6 +364,7 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
           ) : tables.length === 0 ? (
             <p className="faint">As mesas aparecem aqui quando o organizador fizer o sorteio.</p>
           ) : (
+            <>
             <div className="mk-seats">
               {tables.map((t) => (
                 <Link key={t.n} href={`/mesa/${next.id}/${nextRound}/${t.n}`}>
@@ -375,6 +377,8 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
                 </Link>
               ))}
             </div>
+            <p className="faint mk-foot"><Link href={`/mesa/${next.id}`}>Acompanhar a parcial do dia →</Link></p>
+            </>
           )}
         </section>
 
