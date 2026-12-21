@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ORGANIZER_CONTACT } from "@/lib/contact";
+import { archonConfig } from "@/lib/env";
 import { ClanMark } from "@/components/ClanMark";
 import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { logoutEverywhere, markNotificationsRead, messageOrganizer, requestDeletion, updatePreferences } from "@/app/actions/account";
@@ -40,9 +42,19 @@ function Delta({ now, before }: { now: number; before: number }) {
   return <em className={d > 0 ? "up" : "down"}>{d > 0 ? "▲" : "▼"} {num(Math.abs(d))}</em>;
 }
 
-export default async function MinhaContaPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+const VEKN_MSG: Record<string, string> = {
+  ok: "Conta VEKN vinculada. Da próxima vez, você pode entrar direto com o VEKN ID.",
+  cancelado: "Você cancelou no Archon. Pode tentar de novo quando quiser.",
+  "sem-id": `Sua conta do Archon ainda não tem VEKN ID. Se precisar de ajuda, procure ${ORGANIZER_CONTACT}.`,
+  diferente: `O VEKN ID da sua conta do Archon é diferente do que está no seu cadastro. Procure ${ORGANIZER_CONTACT} para corrigir.`,
+  "em-uso": `Esse VEKN ID já está em outro cadastro do playgroup. Procure ${ORGANIZER_CONTACT} para resolver.`,
+  falhou: `Não deu para vincular agora. Tente de novo; se continuar dando erro, procure ${ORGANIZER_CONTACT}.`,
+};
+
+export default async function MinhaContaPage({ searchParams }: { searchParams: Promise<{ ok?: string; vekn?: string }> }) {
   const player = await requirePlayer();
   const sp = await searchParams;
+  const archon = archonConfig() != null;
   const today = todayIso();
   const year = today.slice(0, 4);
   const db = await getDb();
@@ -139,7 +151,18 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
             <div id="vekn">
               <dt>VEKN ID</dt>
               <dd>
-                {player.veknId ?? <span className="faint">Ainda não cadastrado. Quando você tirar o seu, o organizador coloca aqui.</span>}
+                {player.veknId ?? (archon ? null : <span className="faint">Ainda não cadastrado.</span>)}
+                {archon && !player.archonUid && (
+                  <a className="btn-ghost mc-link-vekn" href="/api/auth/archon/start?vincular=1">
+                    Vincular minha conta VEKN
+                  </a>
+                )}
+                {player.archonUid && <small className="faint"> · conta VEKN vinculada</small>}
+                {sp.vekn && VEKN_MSG[sp.vekn] && (
+                  <p className={`msg ${sp.vekn === "ok" ? "ok" : "error"}`} role={sp.vekn === "ok" ? undefined : "alert"}>
+                    {VEKN_MSG[sp.vekn]}
+                  </p>
+                )}
               </dd>
             </div>
             <div>

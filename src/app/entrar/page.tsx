@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
+import { ORGANIZER_CONTACT } from "@/lib/contact";
 import { archonConfig } from "@/lib/env";
 import { randomQuote } from "@/lib/quotes";
 import { currentPlayer } from "@/lib/session";
 import { GuestLogin } from "./GuestLogin";
 
 const ERRORS: Record<string, string> = {
-  "nao-cadastrado": "Seu VEKN ID ainda não está cadastrado no playgroup. Peça ao organizador para cadastrar você.",
+  "nao-cadastrado": `Seu VEKN ID ainda não está ligado a um cadastro do playgroup. Entre com o código que você recebeu e vincule em Minha conta, ou procure ${ORGANIZER_CONTACT}.`,
   "falha-archon": "Não deu para concluir o login com o Archon. Tente de novo.",
   "estado-invalido": "O login expirou ou foi interrompido. Tente de novo.",
   link: "Esse link de acesso expirou ou não vale mais. Peça um novo.",
