@@ -188,7 +188,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
 
               <nav className="md-tabs">
                 <Link href={q({ deck: String(selected.deck.id) })} className={tab === "testar" ? undefined : "on"}>Deck</Link>
-                <Link href={q({ deck: String(selected.deck.id), aba: "testar" })} className={tab === "testar" ? "on" : undefined}>Testar mão</Link>
+                <Link href={q({ deck: String(selected.deck.id), aba: "testar" })} className={tab === "testar" ? "on" : undefined}>Simular partida</Link>
               </nav>
 
               {tab === "testar" ? (
@@ -198,7 +198,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                     const i = info.get(c.id);
                     return { id: c.id, name: c.name, count: c.count, capacity: i?.capacity ?? null, disciplines: i?.disciplines ?? [], img: i?.img ?? "" };
                   })}
-                  library={latest.cards.filter((c) => c.kind === "Library").map((c) => ({ id: c.id, name: c.name, count: c.count, types: c.types, img: info.get(c.id)?.img ?? "" }))}
+                  library={latest.cards.filter((c) => c.kind === "Library").map((c) => ({ id: c.id, name: c.name, count: c.count, types: c.types, img: info.get(c.id)?.img ?? "", poolCost: Number(info.get(c.id)?.poolCost) || 0 }))}
                 />
               ) : (
               <>

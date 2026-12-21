@@ -1241,3 +1241,27 @@ button.ht-card:hover { transform: translateY(-4px); }
   .ap-mod.open ol { display: grid !important; }
   .ap-unit .ap-hero { grid-template-columns: 1fr; }
 }
+
+/* Meus decks: simulador */
+.ht-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ht-turn { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ht-turn > b { font-family: var(--font-gothic), serif; color: #eadcc2; font-size: 16px; }
+.ht-phases { display: flex; gap: 4px; flex-wrap: wrap; }
+.ht-phases span { padding: 3px 9px; border-radius: 999px; font-size: 11px; color: #a9c9b0; border: 1px solid #a9c9b033; }
+.ht-phases span.past { opacity: .5; }
+.ht-phases span.on { background: #c4182f; border-color: #c4182f; color: #fff; font-weight: 600; }
+.ht-counters { display: flex; gap: 6px; }
+.ht-counters span { display: grid; text-align: center; padding: 4px 10px; border-radius: 10px; background: #0d0a0c99; min-width: 54px; }
+.ht-counters small { font-size: 10px; color: #a9c9b0; }
+.ht-counters b { font-size: 16px; color: #fff; }
+.ht-tip-line { margin: 0 0 14px; font-size: 13px; color: #d8e6dc; }
+.ht-empty { margin: 0; font-size: 12px; color: #a9c9b099; min-height: 40px; }
+.ht-card.locked .card-art { transform: rotate(90deg) scale(.8); transition: transform .3s; }
+.ht-card em { font-style: normal; font-size: 10px; color: #a9c9b0; }
+.ht-vbtns { display: flex; gap: 3px; flex-wrap: wrap; }
+.ht-vbtns button, .ht-mini { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+.ht-vbtns button.go { background: linear-gradient(180deg, #2e8a4e, #1f6a3a); }
+.ht-mini { margin-left: 10px; text-transform: none; letter-spacing: 0; }
+.ht-log { list-style: none; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #0d0a0c80; font-size: 12px; color: #d8e6dc; display: grid; gap: 3px; }
+.ht-log li:first-child { color: #fff; font-weight: 600; }
+.ht-log li:not(:first-child) { opacity: .7; }
