@@ -108,8 +108,9 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
   const closed = new Map(upcoming.map((d) => [d.date, d]));
   const markedSet = new Set(marked.map((m) => m.date));
   const dates = new Set(upcoming.map((d) => d.date));
-  for (let i = 0, d = today; dates.size < 8 && i < 60; i++, d = addDays(d, 1)) if (new Date(`${d}T12:00:00Z`).getUTCDay() === 6) dates.add(d);
-  const agenda = [...dates].sort().slice(0, 4);
+  // Próximos fins de semana (sábado e domingo), mais os dias de jogo já marcados.
+  for (let i = 0, d = today; dates.size < 12 && i < 60; i++, d = addDays(d, 1)) if ([0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) dates.add(d);
+  const agenda = [...dates].sort().slice(0, 8);
 
   return (
     <div className="mc">
@@ -184,7 +185,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               awards={earned}
               cards={cardNames}
             />
-            <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver como os outros me veem →</Link>
+            <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver perfil público →</Link>
           </div>
         </aside>
 
