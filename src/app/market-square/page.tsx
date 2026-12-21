@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, desc, eq, gte, inArray } from "drizzle-orm";
-import { answerCardRequest, createCardRequest, deleteCardRequest, setRequestStatus, withdrawOffer } from "@/app/actions/market";
+import { addSpareCard, answerCardRequest, createCardRequest, removeSpareCard, deleteCardRequest, setRequestStatus, withdrawOffer } from "@/app/actions/market";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { CardArt } from "@/components/CardArt";
@@ -34,7 +34,7 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
   const year = today.slice(0, 4);
   const db = await getDb();
 
-  const [requests, offers, players, upcoming, versions, metaRows, allRows, seats] = await Promise.all([
+  const [requests, offers, players, upcoming, versions, metaRows, allRows, seats, spare] = await Promise.all([
     db.select().from(schema.cardRequests).orderBy(desc(schema.cardRequests.createdAt)),
     db.select().from(schema.cardOffers).orderBy(asc(schema.cardOffers.createdAt)),
     db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players),
@@ -51,6 +51,7 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
       .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId)),
     datedResultRows(),
     db.select().from(schema.tableSeats),
+    db.select().from(schema.trades).where(eq(schema.trades.kind, "tenho")).orderBy(asc(schema.trades.cardName)),
   ]);
 
   const nameOf = new Map(players.map((p) => [p.id, p.name]));
@@ -75,6 +76,15 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
     }
   }
 
+  for (const t of spare) if (t.playerId === player.id) myCards.add(t.cardName.toLowerCase());
+  const spareOwners = (name: string) => spare.filter((t) => t.cardName.toLowerCase() === name.toLowerCase() && t.playerId !== player.id);
+  const mySpare = spare.filter((t) => t.playerId === player.id);
+  const othersSpare = new Map<string, typeof spare>();
+  for (const t of spare) {
+    if (t.playerId === player.id) continue;
+    const key = t.cardName.toLowerCase();
+    othersSpare.set(key, [...(othersSpare.get(key) ?? []), t]);
+  }
   const offersOf = (id: number) => offers.filter((o) => o.requestId === id);
   const open = requests.filter((r) => r.status === "aberto");
   const monthAgo = Date.now() - 30 * 86_400_000;
@@ -188,6 +198,9 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
                     <span>{got} de {r.count}{got >= r.count ? " ✓" : ""}</span>
                     <div className="bar gold"><i style={{ width: pct(got / r.count) }} /></div>
                   </div>
+                  {!mine && !done && spareOwners(r.cardName).length > 0 && (
+                    <p className="mk-spare-hint">Na vitrine de {spareOwners(r.cardName).map((t) => firstName(t.playerId)).join(", ")}</p>
+                  )}
                   <ul className="mk-resp">
                     {os.length === 0 && <li className="faint">Ninguém respondeu ainda</li>}
                     {os.map((o) => {
@@ -266,6 +279,56 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
             })}
           </div>
         )}
+      </section>
+
+
+      <section className="panel mk-vitrine">
+        <div className="mk-vit-head">
+          <div>
+            <p className="mk-kicker">Vitrine</p>
+            <h2>Tenho para trocar</h2>
+            <p className="dim">Liste as cartas que você tem sobrando. Quando alguém pedir uma delas no mural, você recebe um aviso na hora.</p>
+          </div>
+        </div>
+        <div className="mk-vit-grid">
+          <div>
+            <h3>Minha vitrine</h3>
+            <ActionForm action={addSpareCard} submitLabel="Colocar na vitrine" className="mk-vit-form">
+              <input name="cardName" list="group-cards" required maxLength={80} placeholder="Nome da carta" autoComplete="off" aria-label="Carta" />
+              <input name="count" type="number" min={1} max={24} defaultValue={1} aria-label="Quantidade" />
+            </ActionForm>
+            {mySpare.length === 0 ? (
+              <p className="faint">Sua vitrine está vazia.</p>
+            ) : (
+              <ul className="mk-vit-list">
+                {mySpare.map((t) => (
+                  <li key={t.id}>
+                    <span><b>×{t.count}</b> {t.cardName}</span>
+                    <form action={removeSpareCard}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <button type="submit" className="mk-x" aria-label={`Tirar ${t.cardName}`}>✕</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h3>Vitrine do grupo <small>{othersSpare.size} {othersSpare.size === 1 ? "carta" : "cartas"}</small></h3>
+            {othersSpare.size === 0 ? (
+              <p className="faint">Ninguém colocou cartas na vitrine ainda.</p>
+            ) : (
+              <ul className="mk-vit-list all">
+                {[...othersSpare.values()].map((ts) => (
+                  <li key={ts[0].cardName}>
+                    <span>{ts[0].cardName}</span>
+                    <small>{ts.map((t) => `${firstName(t.playerId)} ×${t.count}`).join(" · ")}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </section>
 
       <div className="mk-g3">

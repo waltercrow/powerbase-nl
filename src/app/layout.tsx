@@ -1,4 +1,3 @@
-import { MARKET_NAME } from "@/lib/market";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -8,7 +7,10 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Dropdown, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
+import { todayIso } from "@/lib/dates";
+import { MARKET_NAME } from "@/lib/market";
 import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
+import { ensureGameDayReminders } from "@/lib/reminders";
 import { isDecember } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
@@ -43,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (player) nav.splice(3, 0, { href: "/market-square", label: MARKET_NAME });
   if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
+  if (player) await ensureGameDayReminders(player.id, todayIso()).catch(() => {});
   const db = await getDb();
   const notes = player
     ? await db.select().from(schema.notifications).where(eq(schema.notifications.playerId, player.id)).orderBy(desc(schema.notifications.createdAt)).limit(6)

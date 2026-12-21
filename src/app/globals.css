@@ -1080,3 +1080,24 @@ button.ht-card:hover { transform: translateY(-4px); }
   .ap-seat b { font-size: 11px; }
   .ap-table { margin-top: 8px; }
 }
+
+/* Market Square: vitrine */
+.mk-spare-hint { margin: 0; font-size: 12px; color: var(--gold); }
+.mk-vitrine { margin-bottom: 22px; }
+.mk-vitrine h2 { font-family: var(--font-gothic), serif; font-weight: 500; font-size: 22px; margin: 2px 0 4px; }
+.mk-vitrine .dim { margin: 0 0 16px; font-size: 14px; }
+.mk-vit-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; }
+.mk-vit-grid h3 { margin: 0 0 10px; font-size: 15px; }
+.mk-vit-grid h3 small { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.mk-vit-form { display: grid; grid-template-columns: 1fr 64px auto; gap: 8px; align-items: start; margin-bottom: 10px; }
+.mk-vit-form .form-actions { margin: 0; }
+.mk-vit-form .msg { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.mk-vit-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; }
+.mk-vit-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.mk-vit-list.all li { display: grid; grid-template-columns: 1fr auto; }
+.mk-vit-list small { color: var(--dim); font-size: 12px; text-align: right; }
+.mk-vit-list b { color: var(--gold); margin-right: 4px; }
+.mk-x { background: none; color: var(--faint); padding: 2px 8px; }
+.mk-x:hover { color: var(--accent-hi); }
+@media (max-width: 760px) { .mk-vit-grid { grid-template-columns: 1fr; } }
+.mk-vit-form .form-actions button { white-space: nowrap; padding: 8px 12px; }
