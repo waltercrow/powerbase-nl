@@ -110,6 +110,12 @@ export default async function PlayerPage({
         <Link href={`/leaderboard?periodo=${period.key}`}>Leaderboard · {period.label}</Link> <span>›</span> {player.name}
       </p>
 
+      {viewer?.id === player.id && (
+        <p className="notice pf-self">
+          Este é o seu perfil como os outros jogadores veem. Para mudar foto, nome, frase ou clã, vá em <Link href="/minha-conta">Minha conta › Editar perfil</Link>.
+        </p>
+      )}
+
       <header className={`pf-head ${player.coverCardImg ? "has-cover" : ""}`}>
         {player.coverCardImg && <div className="pf-cover" style={{ backgroundImage: `url(${player.coverCardImg})` }} aria-hidden />}
         <span className="photo-wrap">

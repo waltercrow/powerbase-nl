@@ -184,7 +184,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               awards={earned}
               cards={cardNames}
             />
-            <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver perfil público →</Link>
+            <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver como os outros me veem →</Link>
           </div>
         </aside>
 
