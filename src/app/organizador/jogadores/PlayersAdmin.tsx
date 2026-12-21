@@ -14,6 +14,8 @@ export type AdminPlayer = {
   active: boolean;
   archon: boolean;
   deletionRequestedAt: string | null;
+  deletionOn: string | null;
+  deleted: boolean;
   createdAt: string;
   daysThisYear: number;
   lastGame: string | null;
@@ -25,7 +27,8 @@ const FILTERS = [
   { key: "sem-vekn", label: "Sem VEKN ID", test: (p: AdminPlayer) => p.active && !p.veknId },
   { key: "parados", label: "Sem jogar no ano", test: (p: AdminPlayer) => p.active && p.daysThisYear === 0 },
   { key: "organizadores", label: "Organizadores", test: (p: AdminPlayer) => p.isOrganizer },
-  { key: "inativos", label: "Inativos", test: (p: AdminPlayer) => !p.active },
+  { key: "inativos", label: "Inativos", test: (p: AdminPlayer) => !p.active && !p.deleted },
+  { key: "excluidos", label: "Excluídos", test: (p: AdminPlayer) => p.deleted },
   { key: "exclusao", label: "Pediram exclusão", test: (p: AdminPlayer) => p.deletionRequestedAt != null },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
@@ -203,7 +206,7 @@ function EditPlayer({ p, me }: { p: AdminPlayer; me: number }) {
       <AccessTools p={p} />
       {p.deletionRequestedAt && (
         <p className="msg warn">
-          {first(p.name)} pediu para excluir a conta em {fmtDay(p.deletionRequestedAt)}. Se for o caso, desative o jogador aqui.
+          {first(p.name)} pediu para excluir a conta em {fmtDay(p.deletionRequestedAt)}. Se não entrar no site até {p.deletionOn ? fmtDay(p.deletionOn) : "30 dias depois"}, a conta é excluída sozinha: saem os dados pessoais e os resultados ficam anônimos. Se entrar antes, o pedido é cancelado.
         </p>
       )}
     </div>
@@ -214,7 +217,7 @@ export function PlayersAdmin({ players, me, year, archon }: { players: AdminPlay
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<FilterKey>("ativos");
   const [open, setOpen] = useState<number | null>(null);
-  const filters = FILTERS.filter((f) => f.key !== "exclusao" || players.some(f.test));
+  const filters = FILTERS.filter((f) => (f.key !== "exclusao" && f.key !== "excluidos") || players.some(f.test));
   const test = FILTERS.find((f) => f.key === filter)!.test;
   const shown = players.filter((p) => (q ? norm(p.name).includes(norm(q)) || (p.veknId ?? "").includes(q.trim()) : test(p)));
 
@@ -252,8 +255,9 @@ export function PlayersAdmin({ players, me, year, archon }: { players: AdminPlay
                   <span className="cj-tags">
                     {p.archon && <span className="cj-tag ok">Archon vinculado</span>}
                     {p.isOrganizer && <span className="cj-tag">organizador</span>}
-                    {!p.active && <span className="cj-tag muted">inativo</span>}
-                    {p.deletionRequestedAt && <span className="cj-tag danger">pediu exclusão</span>}
+                    {!p.active && !p.deleted && <span className="cj-tag muted">inativo</span>}
+                    {p.deleted && <span className="cj-tag muted">conta excluída</span>}
+                    {p.deletionOn && <span className="cj-tag danger">exclusão em {fmtDay(p.deletionOn)}</span>}
                   </span>
                   <span className="cj-days" title={`Dias de jogo em ${year}`}>
                     <b>{p.daysThisYear}</b>
@@ -261,7 +265,7 @@ export function PlayersAdmin({ players, me, year, archon }: { players: AdminPlay
                   </span>
                   <span className="cj-chev" aria-hidden />
                 </button>
-                {open === p.id && <EditPlayer p={p} me={me} />}
+                {open === p.id && !p.deleted && <EditPlayer p={p} me={me} />}
               </li>
             ))}
           </ul>

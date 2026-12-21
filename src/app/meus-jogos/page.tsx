@@ -7,6 +7,8 @@ import { FillAll } from "./FillAll";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
+
 export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const player = await requirePlayer();
   const { ok } = await searchParams;
@@ -27,7 +29,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
   const lastUsed = history.find((h) => h.deckVersionId);
   const suggestion = lastUsed ? options.find((o) => o.id === lastUsed.deckVersionId) : options[0];
 
-  const sum = (k: "tables" | "gw" | "vp") => season.reduce((n, h) => n + h[k], 0);
+  const sum = (k: "tables" | "gw" | "vp" | "tp") => season.reduce((n, h) => n + h[k], 0);
 
   return (
     <div className="mj">
@@ -68,6 +70,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
         <div className="stat"><span className="label">Mesas</span><strong>{sum("tables")}</strong></div>
         <div className="stat"><span className="label">GW</span><strong>{sum("gw")}</strong></div>
         <div className="stat"><span className="label">VP</span><strong>{vp1(sum("vp"))}</strong></div>
+        <div className="stat"><span className="label" title="Tournament Points: pela colocação em VP em cada mesa">TP</span><strong>{tpFmt(sum("tp"))}</strong></div>
       </div>
 
       {history.length === 0 ? (
@@ -84,7 +87,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
                   <div className="mj-info">
                     <span className="mj-place">{capitalize(WEEKDAYS[weekday(h.date)])}{h.location ? ` · ${h.location}` : ""}</span>
                     <span className="mj-nums">
-                      <b>{h.tables}</b> {h.tables === 1 ? "mesa" : "mesas"} · <b>{vp1(h.vp)}</b> VP · <b className={h.gw ? "gw" : ""}>{h.gw}</b> GW
+                      <b>{h.tables}</b> {h.tables === 1 ? "mesa" : "mesas"} · <b>{vp1(h.vp)}</b> VP · <b className={h.gw ? "gw" : ""}>{h.gw}</b> GW{h.tp ? <> · <b>{tpFmt(h.tp)}</b> TP</> : null}
                     </span>
                   </div>
                   {decks.length > 0 ? (

@@ -1707,3 +1707,49 @@ li.open .cj-chev { transform: rotate(225deg); }
 .lb-legend dt { font-weight: 700; color: var(--text); }
 .lb-legend dd { margin: 0; line-height: 1.45; }
 .lb-legend p { margin: 0; font-size: 13px; color: var(--faint); }
+.mc-del-box { width: 100%; }
+.mc-del-box summary { list-style: none; cursor: pointer; display: inline-block; }
+.mc-del-box summary::-webkit-details-marker { display: none; }
+.mc-del-box > div { margin-top: 10px; padding: 14px; border: 1px solid #c4182f55; border-radius: 10px; background: #a3122a14; font-size: 14px; }
+.mc-del-box p { margin: 0 0 10px; line-height: 1.45; }
+.mc-del-box .mc-del { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.mc-del-box label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); }
+.danger-btn { background: #7a0d1d; }
+
+/* ---------- Registro de ações ---------- */
+.au-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; }
+.au-list { list-style: none; margin: 0; padding: 0; }
+.au-list li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.au-list li:last-child { border-bottom: 0; }
+.au-list time { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.au-list b { color: var(--text); }
+.au-day { margin-left: 8px; font-size: 12px; color: var(--dim); }
+@media (max-width: 560px) { .au-list li { grid-template-columns: 1fr; gap: 2px; } }
+.mz-offline { margin: 14px auto 0; max-width: 520px; padding: 10px 14px; border-radius: 10px; background: #e0a03a1f; border: 1px solid #e0a03a66; font-size: 13px; text-align: center; }
+.ms-manual li { grid-template-columns: auto 1fr auto; }
+.ms-move { display: inline-flex; gap: 4px; align-items: center; }
+.ms-move button { padding: 3px 9px; font-size: 13px; }
+.ms-move select { padding: 3px 6px; font-size: 13px; }
+.ms-final-btn { margin-bottom: 10px; }
+
+/* Torneio */
+.tn-badge { display: inline-block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #e8c77a; border: 1px solid #e8c77a66; border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.tn-badge.sm { font-size: 10px; padding: 1px 7px; margin: 0 8px 0 0; vertical-align: 1px; }
+.tn-head h1 { margin: 4px 0 6px; }
+.tn-winner { display: flex; flex-direction: column; gap: 4px; border-color: #e8c77a66; }
+.tn-winner small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.tn-winner b { font-size: 24px; color: #e8c77a; }
+.tn-winner span { color: var(--dim); font-size: 14px; }
+.tn-final { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.tn-final li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline; padding: 8px 12px; border: 1px solid #ffffff1a; border-radius: 8px; }
+.tn-final li.win { border-color: #e8c77a88; background: #e8c77a12; }
+.tn-final small { color: var(--dim); }
+.tn-scroll { overflow-x: auto; }
+.tn-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tn-table th, .tn-table td { padding: 8px 10px; border-bottom: 1px solid #ffffff14; text-align: left; white-space: nowrap; }
+.tn-table th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 500; }
+.tn-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tn-table .dim { color: var(--dim); }
+.tn-table tr.me td { background: #ffffff0a; }
+.tn-crown { color: #e8c77a; }
+.tn-admin .dy-buttons { display: flex; gap: 10px; flex-wrap: wrap; }

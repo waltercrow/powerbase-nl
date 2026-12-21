@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   "estado-invalido": "O login expirou ou foi interrompido. Tente de novo.",
   link: "Esse link de acesso expirou ou não vale mais. Peça um novo.",
   negado: "Você cancelou o acesso no Archon.",
+  exclusao: "Pedido de exclusão registrado. Se você não entrar no site nos próximos 30 dias, sua conta é excluída. Se entrar de novo, o pedido é cancelado.",
 };
 
 export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {

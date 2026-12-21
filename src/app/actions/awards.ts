@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { awardCatalog } from "@/lib/awardCatalog";
+import { logAction } from "@/lib/audit";
 import { requireOrganizer } from "@/lib/auth";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,7 +17,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * Pela tela do dia de jogo vem gameDayId; pela aba Conquistas vem a data escolhida.
  */
 export async function grantAward(formData: FormData) {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId")) || null;
   const date = String(formData.get("date") ?? "");
   const playerId = Number(formData.get("playerId"));
@@ -38,6 +39,8 @@ export async function grantAward(formData: FormData) {
     if (has) back("repetida");
   }
   await db.insert(schema.playerAwards).values({ playerId, award, gameDayId, date: gameDayId ? null : date, note });
+  const [who] = await db.select({ name: schema.players.name }).from(schema.players).where(eq(schema.players.id, playerId));
+  await logAction(me.id, "conquista.entregar", `entregou ${def!.name} para ${who?.name ?? playerId}`, gameDayId);
   await notify(
     [playerId],
     def!.kind === "conquista" ? `Você recebeu a conquista ${def!.name}.` : `Você ganhou um destaque do dia: ${def!.name}.`,
@@ -49,11 +52,12 @@ export async function grantAward(formData: FormData) {
 
 /** Organizador desfaz uma entrega feita por engano. */
 export async function revokeAward(formData: FormData) {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const id = Number(formData.get("id"));
   const db = await getDb();
   const [row] = await db.delete(schema.playerAwards).where(eq(schema.playerAwards.id, id)).returning();
   if (row) revalidatePath(`/jogadores/${row.playerId}`);
+  if (row) await logAction(me.id, "conquista.desfazer", `desfez a entrega de ${row.award} (jogador ${row.playerId})`, row.gameDayId);
   const gameDayId = Number(formData.get("gameDayId"));
   redirect(gameDayId ? `/organizador/dias/${gameDayId}` : "/organizador/conquistas#historico");
 }

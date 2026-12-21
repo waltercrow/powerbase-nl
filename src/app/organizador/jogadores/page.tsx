@@ -4,6 +4,7 @@ import { requireOrganizer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { archonConfig } from "@/lib/env";
 import { photoVersions } from "@/lib/queries";
+import { deletionDate } from "@/lib/deletion";
 import { PlayersAdmin, type AdminPlayer } from "./PlayersAdmin";
 
 export const metadata = { title: "Cadastro de jogadores · Powerbase NL" };
@@ -35,6 +36,8 @@ export default async function CadastroJogadoresPage() {
     active: p.active,
     archon: Boolean(p.archonUid),
     deletionRequestedAt: p.deletionRequestedAt ? p.deletionRequestedAt.toISOString().slice(0, 10) : null,
+    deletionOn: p.deletionRequestedAt ? deletionDate(p.deletionRequestedAt).toISOString().slice(0, 10) : null,
+    deleted: p.deletedAt != null,
     createdAt: p.createdAt.toISOString().slice(0, 10),
     daysThisYear: stats.get(p.id)?.days ?? 0,
     lastGame: stats.get(p.id)?.last ?? null,

@@ -34,7 +34,19 @@ export async function verifyToken<T>(token: string | undefined): Promise<T | nul
 /** Abre a sessão. Com `remember`, o aparelho fica lembrado por 90 dias; sem, por 30. */
 export async function startSession(playerId: number, remember = false) {
   const db = await getDb();
-  const [p] = await db.select({ sv: schema.players.sessionVersion }).from(schema.players).where(eq(schema.players.id, playerId));
+  const [p] = await db
+    .select({ sv: schema.players.sessionVersion, deletion: schema.players.deletionRequestedAt })
+    .from(schema.players)
+    .where(eq(schema.players.id, playerId));
+  // Entrar de novo durante o prazo cancela o pedido de exclusão da conta.
+  if (p?.deletion) {
+    await db.update(schema.players).set({ deletionRequestedAt: null }).where(eq(schema.players.id, playerId));
+    await db.insert(schema.notifications).values({
+      playerId,
+      text: "Você entrou de novo, então o pedido de exclusão da sua conta foi cancelado.",
+      href: "/minha-conta#dados",
+    });
+  }
   const maxAge = remember ? MAX_AGE * 3 : MAX_AGE;
   const token = await signToken({ pid: playerId, sv: p?.sv ?? 0 }, maxAge);
   (await cookies()).set(COOKIE, token, {

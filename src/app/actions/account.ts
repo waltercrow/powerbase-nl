@@ -7,6 +7,7 @@ import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { cryptInfo } from "@/lib/cardInfo";
 import { CLANS } from "@/lib/clans";
+import { logAction } from "@/lib/audit";
 import { notifyOrganizers } from "@/lib/notify";
 import { endSession } from "@/lib/session";
 import type { ActionState } from "./state";
@@ -97,15 +98,26 @@ export async function logoutEverywhere() {
   redirect("/entrar");
 }
 
-/** Pede a exclusão da conta. O organizador recebe o pedido e decide. */
+/**
+ * Pede a exclusão da conta: o jogador sai de todos os aparelhos e, se não entrar
+ * de novo em 30 dias, a conta é excluída. Entrar de novo cancela o pedido.
+ */
 export async function requestDeletion(formData: FormData) {
   const player = await requirePlayer();
   const cancel = formData.get("cancel") === "1";
   const db = await getDb();
+  if (cancel) {
+    await db.update(schema.players).set({ deletionRequestedAt: null }).where(eq(schema.players.id, player.id));
+    await logAction(player.id, "conta.exclusao", "cancelou o pedido de exclusão da conta");
+    redirect("/minha-conta#dados");
+  }
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "EXCLUIR") redirect("/minha-conta?exclusao=confirmar#dados");
   await db
     .update(schema.players)
-    .set({ deletionRequestedAt: cancel ? null : new Date() })
+    .set({ deletionRequestedAt: new Date(), sessionVersion: player.sessionVersion + 1 })
     .where(eq(schema.players.id, player.id));
-  if (!cancel) await notifyOrganizers(`${player.name} pediu para excluir a conta.`, "/organizador/jogadores");
-  redirect("/minha-conta#dados");
+  await logAction(player.id, "conta.exclusao", "pediu a exclusão da conta");
+  await notifyOrganizers(`${player.name} pediu para excluir a conta. Se não entrar de novo em 30 dias, a conta é excluída.`, "/organizador/jogadores");
+  await endSession();
+  redirect("/entrar?erro=exclusao");
 }

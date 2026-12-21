@@ -52,6 +52,16 @@ export default async function DiasPage() {
             <label>Local <input name="location" defaultValue={lastPlace} /></label>
             <label>Observações <input name="notes" /></label>
           </div>
+          <div className="row">
+            <label>
+              Tipo
+              <select name="kind" defaultValue="jogo">
+                <option value="jogo">Dia de jogo</option>
+                <option value="torneio">Torneio</option>
+              </select>
+            </label>
+            <label>Nome do torneio (só para torneio) <input name="tournamentName" maxLength={120} placeholder="ex.: Torneio de Verão NL" /></label>
+          </div>
         </ActionForm>
       </div>
 
@@ -66,7 +76,7 @@ export default async function DiasPage() {
               <li key={day.id}>
                 <Link href={`/organizador/dias/${day.id}`}>
                   <span className="dy-date"><b>{br(day.date)}</b><small>{WEEKDAYS[weekday(day.date)]}</small></span>
-                  <span className="dy-place">{day.location || "Local a definir"}</span>
+                  <span className="dy-place">{day.kind === "torneio" && <span className="tn-badge sm">Torneio</span>}{day.kind === "torneio" ? day.tournamentName : day.location || "Local a definir"}</span>
                   <span className="dy-info">{marked(day.date) === 1 ? "1 marcou presença" : `${marked(day.date)} marcaram presença`}</span>
                   <span className={`dy-tag ${st.cls}`}>{st.text}</span>
                 </Link>
@@ -85,7 +95,7 @@ export default async function DiasPage() {
             <li key={day.id}>
               <Link href={`/organizador/dias/${day.id}`}>
                 <span className="dy-date"><b>{br(day.date)}</b><small>{WEEKDAYS[weekday(day.date)]}</small></span>
-                <span className="dy-place">{day.location || "Local a definir"}</span>
+                <span className="dy-place">{day.kind === "torneio" && <span className="tn-badge sm">Torneio</span>}{day.kind === "torneio" ? day.tournamentName : day.location || "Local a definir"}</span>
                 <span className="dy-info">
                   {n ? `${n} jogadores${t ? ` · ${t} mesas` : ""}` : "sem resultados"}
                   {n > 0 && <small>Melhor: {bestOf(day.id)}</small>}

@@ -7,6 +7,7 @@ import { requireOrganizer } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 import { parseDecimal } from "@/lib/ranking";
+import { logAction } from "@/lib/audit";
 import { recomputeDay, winnerOf } from "@/lib/results";
 import { tableVpError } from "@/lib/seating";
 import type { ActionState } from "./state";
@@ -22,7 +23,7 @@ const paths = (dayId: number) => {
 
 /** Publica os lugares de uma partida da noite e avisa cada jogador da mesa e do lugar. */
 export async function publishRound(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   let tables: TablePayload[];
@@ -52,13 +53,15 @@ export async function publishRound(_prev: ActionState, formData: FormData): Prom
       await notify([Number(s.playerId)], `${round}ª partida de ${shortDate(day.date)}: mesa ${ti + 1}, você é o ${si + 1}º jogador.`, `/mesa/${gameDayId}/${round}/${ti + 1}`);
     }
   }
+  if (formData.get("final") === "on") await db.update(schema.gameDays).set({ finalRound: round }).where(eq(schema.gameDays.id, gameDayId));
+  await logAction(me.id, "partida.publicar", `publicou a ${round}ª partida de ${shortDate(day.date)} (${tables.length} ${tables.length === 1 ? "mesa" : "mesas"})`, gameDayId);
   paths(gameDayId);
   return { message: `${round}ª partida publicada. Cada jogador recebeu a mesa e o lugar no sininho.` };
 }
 
 /** Lança o VP de cada lugar de uma mesa e refaz os totais do dia. */
 export async function saveTableVp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   const tableNumber = Number(formData.get("tableNumber"));
@@ -93,12 +96,14 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const winner = winnerOf(seats.map((s, i) => ({ playerId: s.playerId, vp: vps[i] })), clock?.championId);
   const players = await db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(inArray(schema.players.id, seats.map((s) => s.playerId)));
   const name = players.find((p) => p.id === winner)?.name;
+  const vpText = seats.map((s, i) => `${players.find((p) => p.id === s.playerId)?.name.split(" ")[0]} ${String(vps[i]).replace(".", ",")}`).join(", ");
+  await logAction(me.id, "mesa.vp", `${round}ª partida, mesa ${tableNumber}: lançou o VP (${vpText})${name ? `; vencedor ${name}` : ""}`, gameDayId);
   return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo, ou ser declarado campeão)." };
 }
 
 /** Apaga uma partida da noite (lugares e VP) e refaz os totais. */
 export async function deleteRound(formData: FormData) {
-  await requireOrganizer();
+  const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   const db = await getDb();
@@ -111,6 +116,7 @@ export async function deleteRound(formData: FormData) {
   const gone = [...new Set(seats.filter((s) => s.vp != null).map((s) => s.playerId))].filter((id) => !still.has(id));
   if (gone.length) await db.delete(schema.results).where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, gone)));
   await recomputeDay(gameDayId);
+  await logAction(me.id, "partida.apagar", `apagou a ${round}ª partida`, gameDayId);
   paths(gameDayId);
 }
 
