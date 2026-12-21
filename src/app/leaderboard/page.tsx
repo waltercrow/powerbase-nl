@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { MONTHS, capitalize, longDate, shortDate, todayIso } from "@/lib/dates";
 import { parsePeriod } from "@/lib/period";
+import { FIRST_SEASON } from "@/lib/season";
 import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, photoVersions, resultRowsForPeriod } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { currentPlayer } from "@/lib/session";
@@ -33,8 +34,8 @@ export default async function LeaderboardPage({
   const photos = await photoVersions(standings.map((s) => s.playerId));
   const decks = computeDeckStandings(deckRows);
 
-  const thisYear = Number(today.slice(0, 4));
-  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1)])].sort().reverse();
+  const thisYear = Math.max(Number(today.slice(0, 4)), FIRST_SEASON);
+  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1)])].filter((y) => Number(y) >= FIRST_SEASON).sort().reverse();
   const season = period.key === "tudo" ? "tudo" : period.key.slice(0, 4);
   const month = period.key.length === 7 ? period.key.slice(5, 7) : "";
   const query = (aba: string) => `/leaderboard?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}${aba === "decks" ? "&aba=decks" : ""}`;

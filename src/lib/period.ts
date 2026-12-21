@@ -1,3 +1,5 @@
+import { FIRST_SEASON } from "./season";
+
 // Períodos da leaderboard: ano ("2027"), mês ("2027-07") ou tudo ("tudo").
 
 export type Period = { key: string; label: string; from: string | null; to: string | null };
@@ -31,7 +33,7 @@ export function parsePeriod(raw: string | undefined | null, today = new Date()):
   }
 
   const year = /^(\d{4})$/.exec(value);
-  const y = year ? Number(year[1]) : today.getFullYear();
+  const y = year ? Number(year[1]) : Math.max(today.getFullYear(), FIRST_SEASON);
   return { key: String(y), label: `Temporada ${y}`, from: `${y}-01-01`, to: `${y}-12-31` };
 }
 
