@@ -7,6 +7,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Dropdown, MobileMenu, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
+import { SiteTour, type TourStep } from "@/components/SiteTour";
 import { todayIso } from "@/lib/dates";
 import { MARKET_NAME } from "@/lib/market";
 import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/meus-decks", label: "Meus decks" },
         { href: "/minha-conta", label: "Minha conta" },
         { href: `/jogadores/${player.id}`, label: "Meu perfil" },
+        { href: "/leaderboard?tour=1", label: "Fazer o tour do site" },
       ]
     : [];
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
@@ -68,6 +70,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/organizador/conquistas", label: "Conquistas" },
         { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
         ...(isRetroSeason() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
+      ]
+    : [];
+  const tour: TourStep[] = player
+    ? [
+        { href: "/leaderboard", place: "nav", title: "Leaderboard", text: "A classificação da temporada. O VP e as vitórias (GW) de cada dia de jogo somam aqui. Dá para ver por mês ou pelo ano inteiro." },
+        { href: "/calendario", place: "nav", title: "Calendário", text: "Os próximos dias de jogo. Marque a sua disponibilidade para o organizador saber quantas mesas montar." },
+        { href: "/market-square", place: "nav", title: MARKET_NAME, text: "Peça cartas emprestadas, ofereça as que você tem sobrando e veja a mesa e o lugar em que vai sentar no próximo jogo." },
+        { href: "/jogadores", place: "nav", title: "Jogadores", text: "O perfil de cada um do grupo: decks, conquistas e histórico de jogos." },
+        { href: "/aprender", place: "nav", title: "Aprender", text: "O curso de V:TES do zero: como ler as cartas, as fases do turno, combate, regras e uma cola para imprimir." },
+        ...(isRetroSeason() ? [{ href: "/retrospectiva", place: "nav" as const, title: "Retrospectiva", text: "O resumo do seu ano no playgroup, aberto na segunda quinzena de dezembro." }] : []),
+        { href: "/meus-jogos", place: "me", title: "Meus jogos", text: "Os dias em que você jogou, com mesas e VP. Depois de cada jogo, informe aqui o deck que usou." },
+        { href: "/meus-decks", place: "me", title: "Meus decks", text: "As suas listas de deck. Importe um deck e teste a mão inicial antes de jogar." },
+        { href: "/minha-conta", place: "me", title: "Minha conta", text: "Sua foto, avisos, preferências, aparência do site e o vínculo com a sua conta VEKN." },
+        ...(player.isOrganizer
+          ? [{ href: "/organizador/dias", place: "org" as const, title: "Dias de jogo", text: "Para o organizador: crie o dia, sorteie as mesas com o d30, abra a tela da mesa com o relógio e lance os resultados." }]
+          : []),
       ]
     : [];
   return (
@@ -147,6 +165,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>{children}</main>
+        {player && <SiteTour steps={tour} firstName={player.name.split(" ")[0]} />}
       </body>
     </html>
   );

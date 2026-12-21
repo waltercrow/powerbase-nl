@@ -1673,3 +1673,30 @@ li.open .cj-chev { transform: rotate(225deg); }
 .cj-tip { margin: -6px 0 14px; font-size: 13px; }
 .cj-tag.ok { border-color: #3f9b6a88; color: #6fd39b; }
 .mc-link-vekn { margin: 0; } #vekn .msg { margin: 8px 0 0; font-size: 13px; }
+
+/* ---------- Tour do site ---------- */
+.tour-card { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: min(380px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 14px; background: #1a1418; border: 1px solid #b89b6a66; box-shadow: 0 20px 50px #000c; animation: tour-in .25s ease; }
+.tour-card b { font-size: 17px; }
+.tour-card p { margin: 0; line-height: 1.45; font-size: 14px; }
+.tour-card small { font-size: 12px; }
+.tour-top { display: flex; justify-content: space-between; align-items: center; }
+.tour-step { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.tour-x { background: none; border: 0; padding: 0 4px; font-size: 22px; line-height: 1; color: var(--dim); }
+.tour-bar { display: flex; gap: 4px; margin: 4px 0; }
+.tour-bar span { flex: 1; height: 3px; border-radius: 2px; background: #ffffff1a; }
+.tour-bar span.on { background: var(--gold); }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tour-actions button { padding: 9px 14px; font-weight: 600; }
+.tour-mobile { display: none; }
+@media (max-width: 900px) { .tour-desk { display: none; } }
+.tour-hl { position: relative; color: #fff !important; }
+.tour-hl::before { content: ""; position: absolute; inset: 10px -2px; border-radius: 8px; box-shadow: 0 0 0 2px var(--gold), 0 0 18px #b89b6a99; animation: tour-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+.top-user .tour-hl::before, .burger.tour-hl::before { inset: -4px; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 4px #b89b6a33; } }
+@keyframes tour-in { from { transform: translateY(12px); opacity: 0; } }
+@media (max-width: 900px) {
+  .tour-card { left: 12px; right: 12px; bottom: 12px; width: auto; }
+  .tour-mobile { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-card, .tour-hl::before { animation: none; } }
+@media print { .tour-card { display: none; } }

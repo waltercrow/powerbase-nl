@@ -155,6 +155,9 @@
 .theme-light .cj-row:hover { background: #00000006; }
 .theme-light .cj-tag.danger { color: #a80015; }
 .theme-light .cj-tag.ok { color: #2fa664; }
+.theme-light .tour-card { background: #f4f2f3; }
+.theme-light .tour-bar span { background: #0000001a; }
+.theme-light .tour-hl { color: #292929 !important; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
