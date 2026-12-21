@@ -81,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/aprender", place: "nav", title: "Aprender", text: "O curso de V:TES do zero: como ler as cartas, as fases do turno, combate, regras e uma cola para imprimir." },
         ...(isRetroSeason() ? [{ href: "/retrospectiva", place: "nav" as const, title: "Retrospectiva", text: "O resumo do seu ano no playgroup, aberto na segunda quinzena de dezembro." }] : []),
         { href: "/meus-jogos", place: "me", title: "Meus jogos", text: "Os dias em que você jogou, com mesas e VP. Depois de cada jogo, informe aqui o deck que usou." },
-        { href: "/meus-decks", place: "me", title: "Meus decks", text: "As suas listas de deck. Importe um deck e teste a mão inicial antes de jogar." },
+        { href: "/meus-decks", place: "me", title: "Meus decks", text: "As suas listas de deck. Importe pelo link do VDB, Amaranth ou VTES Decks e use Simular partida para testar a mão antes de jogar." },
         { href: "/minha-conta", place: "me", title: "Minha conta", text: "Sua foto, avisos, preferências, aparência do site e o vínculo com a sua conta VEKN." },
         ...(player.isOrganizer
           ? [{ href: "/organizador/dias", place: "org" as const, title: "Dias de jogo", text: "Para o organizador: crie o dia, sorteie as mesas com o d30, abra a tela da mesa com o relógio e lance os resultados." }]
