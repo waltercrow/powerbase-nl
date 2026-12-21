@@ -1,3 +1,4 @@
+import type { CardTypeKey } from "@/lib/vtesIcons";
 // Conteúdo da tela Aprender: fases do turno, trilhas de lições e glossário.
 // Termos seguem o livro de regras de 2024 (lock/unlock = virar/desvirar).
 
@@ -317,16 +318,18 @@ export const VAMPIRE_EXAMPLE = {
   group: "1",
   capacity: 8,
   disciplines: ["aus", "dom", "CEL", "PRE"],
+  art: "https://static.krcg.org/art/ansong1.webp",
+  scan: "https://static.krcg.org/card/ansong1.jpg",
   text: "Camarilla Prince of Seattle: If Anson is ready during your master phase, you get two master phase actions (instead of one).",
 };
 
 export const VAMPIRE_SPOTS: Spot[] = [
-  { key: "nome", label: "Nome", text: "O nome do vampiro. Cada vampiro é único: se dois jogadores tiverem o mesmo em jogo, ele fica disputado.", box: { top: "3%", left: "18%", width: "64%", height: "9%" } },
-  { key: "cla", label: "Clã", text: "O símbolo do clã (aqui, Toreador). Muitas cartas pedem um clã para serem jogadas.", box: { top: "3%", left: "3%", width: "14%", height: "10%" } },
-  { key: "disc", label: "Disciplinas", text: "Os poderes do vampiro. Em minúsculas (aus, dom) é o nível inferior; em maiúsculas (CEL, PRE) é o superior. Ele só joga cartas das disciplinas que tem.", box: { top: "16%", left: "3%", width: "15%", height: "46%" } },
-  { key: "texto", label: "Texto", text: "Seita, título e habilidade especial. Aqui: Camarilla, príncipe de Seattle (o título dá votos) e a habilidade de ter duas ações de master.", box: { top: "66%", left: "3%", width: "76%", height: "28%" } },
-  { key: "cap", label: "Capacidade", text: "Quanto custa em pool para trazer o vampiro e o máximo de sangue que ele pode ter. Vampiros mais caros costumam ser mais fortes.", box: { top: "80%", left: "81%", width: "16%", height: "14%" } },
-  { key: "grupo", label: "Grupo", text: "A época do vampiro. A cripta do deck só pode ter vampiros de dois grupos vizinhos, como 1 e 2.", box: { top: "62%", left: "81%", width: "16%", height: "10%" } },
+  { key: "nome", label: "Nome", text: "O nome do vampiro. Cada vampiro é único: se dois jogadores tiverem o mesmo em jogo, ele fica disputado.", box: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
+  { key: "cla", label: "Clã", text: "O símbolo do clã (aqui, Toreador). Muitas cartas pedem um clã para serem jogadas.", box: { top: "10%", left: "1%", width: "13%", height: "9.5%" } },
+  { key: "disc", label: "Disciplinas", text: "Os poderes do vampiro. Em minúsculas (aus, dom) é o nível inferior; em maiúsculas (CEL, PRE) é o superior. Ele só joga cartas das disciplinas que tem.", box: { top: "56.5%", left: "1%", width: "13%", height: "36%" } },
+  { key: "texto", label: "Texto", text: "Seita, título e habilidade especial. Aqui: Camarilla, príncipe de Seattle (o título dá votos) e a habilidade de ter duas ações de master.", box: { top: "80.5%", left: "18%", width: "68%", height: "16%" } },
+  { key: "cap", label: "Capacidade", text: "Quanto custa em pool para trazer o vampiro e o máximo de sangue que ele pode ter. Vampiros mais caros costumam ser mais fortes.", box: { top: "90%", left: "86.5%", width: "13%", height: "8.5%" } },
+  { key: "grupo", label: "Grupo", text: "A época do vampiro. A cripta do deck só pode ter vampiros de dois grupos vizinhos, como 1 e 2.", box: { top: "74.5%", left: "17.5%", width: "10%", height: "5%" } },
 ];
 
 export const LIBRARY_EXAMPLE = {
@@ -334,6 +337,8 @@ export const LIBRARY_EXAMPLE = {
   type: "Reaction",
   discipline: "Dominate",
   blood: 1,
+  art: "https://static.krcg.org/art/deflection.webp",
+  scan: "https://static.krcg.org/card/deflection.jpg",
   lines: [
     "Only usable if a minion is bleeding you, after blocks are declined.",
     "[dom] Lock this reacting vampire. Change the target of the bleed to another Methuselah other than the acting minion's controller (that Methuselah can attempt to block).",
@@ -342,36 +347,42 @@ export const LIBRARY_EXAMPLE = {
 };
 
 export const LIBRARY_SPOTS: Spot[] = [
-  { key: "nome", label: "Nome", text: "O nome da carta. O deck pode ter quantas cópias quiser, a não ser que a carta seja banida.", box: { top: "3%", left: "18%", width: "64%", height: "9%" } },
-  { key: "tipo", label: "Tipo", text: "O símbolo do tipo diz quando a carta é jogada: aqui é uma reação, jogada durante a ação de outro jogador. Veja todos os tipos na próxima unidade.", box: { top: "3%", left: "3%", width: "14%", height: "10%" } },
-  { key: "custo", label: "Custo", text: "O que você paga para jogar. Gota de sangue: sai do vampiro que joga a carta. Custo em pool: sai do seu pool. Sem símbolo, a carta é de graça.", box: { top: "3%", left: "83%", width: "14%", height: "10%" } },
-  { key: "req", label: "Requisito", text: "A disciplina, o clã ou o título que o vampiro precisa ter para jogar a carta. Aqui: Dominate.", box: { top: "16%", left: "3%", width: "14%", height: "12%" } },
-  { key: "texto", label: "Texto", text: "Primeiro vem quando a carta pode ser usada. Depois, uma linha para cada nível: [dom] é o efeito com a disciplina inferior e [DOM] com a superior. Você escolhe um dos dois, conforme o seu vampiro.", box: { top: "54%", left: "3%", width: "94%", height: "42%" } },
+  { key: "nome", label: "Nome", text: "O nome da carta. O deck pode ter quantas cópias quiser, a não ser que a carta seja banida.", box: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
+  { key: "tipo", label: "Tipo", text: "O símbolo do tipo diz quando a carta é jogada: aqui é uma reação, jogada durante a ação de outro jogador. Veja todos os tipos na próxima unidade.", box: { top: "12%", left: "1%", width: "13%", height: "9.5%" } },
+  { key: "custo", label: "Custo", text: "O que você paga para jogar. Gota de sangue: sai do vampiro que joga a carta. Custo em pool: sai do seu pool. Sem símbolo, a carta é de graça.", box: { top: "81.5%", left: "1%", width: "13%", height: "14.5%" } },
+  { key: "req", label: "Requisito", text: "A disciplina, o clã ou o título que o vampiro precisa ter para jogar a carta. Aqui: Dominate.", box: { top: "45%", left: "1%", width: "13%", height: "10%" } },
+  { key: "texto", label: "Texto", text: "Primeiro vem quando a carta pode ser usada. Depois, uma linha para cada nível: [dom] é o efeito com a disciplina inferior e [DOM] com a superior. Você escolhe um dos dois, conforme o seu vampiro.", box: { top: "63%", left: "18%", width: "78%", height: "33.5%" } },
 ];
 
-export const CARD_TYPES: { name: string; en: string; icon: string; text: string }[] = [
-  { name: "Master", en: "Master", icon: "M", text: "Jogado na sua fase de master, um por turno. Alguns ficam em jogo, como as locations e as cartas que vão em cima de um vampiro." },
-  { name: "Master fora do turno", en: "Out-of-turn master", icon: "M", text: "Um master jogado no turno de outro jogador, como Sudden Reversal. Ele gasta a ação de master do seu próximo turno." },
-  { name: "Ação", en: "Action", icon: "▶", text: "Usada por um servo como a ação dele na fase de servos. O servo vira ao agir. (D) no texto quer dizer ação dirigida." },
-  { name: "Ação política", en: "Political action", icon: "⚖", text: "Uma ação que abre uma votação. Todos votam; passa se tiver mais votos a favor do que contra." },
-  { name: "Aliado", en: "Ally", icon: "☺", text: "Um servo que não é vampiro, como um mago ou um carniçal. Entra em jogo com uma ação de recrutar. Tem vida (life) em vez de sangue, age e bloqueia." },
-  { name: "Equipamento", en: "Equipment", icon: "⚔", text: "Colocado num servo com uma ação de equipar: armas, veículos e outros itens. Fica com o servo." },
-  { name: "Lacaio", en: "Retainer", icon: "♞", text: "Um ajudante colocado num servo com uma ação de empregar. Não age sozinho: dá bônus a quem o emprega, como +1 intercept." },
-  { name: "Modificador de ação", en: "Action modifier", icon: "+", text: "Jogado pelo servo que está agindo, durante a ação dele: +1 stealth, +1 bleed e afins." },
-  { name: "Reação", en: "Reaction", icon: "↺", text: "Jogada por um vampiro seu desvirado durante a ação de outro jogador: +intercept para bloquear, redirecionar um bleed e afins." },
-  { name: "Combate", en: "Combat", icon: "✊", text: "Jogada durante o combate: golpes, manobras, prevenção de dano e efeitos de rodada." },
-  { name: "Evento", en: "Event", icon: "☾", text: "Muda as regras para a mesa toda. Cada evento diz como entra e por quanto tempo fica." },
+export const CARD_TYPES: { name: string; en: string; icon: CardTypeKey; text: string }[] = [
+  { name: "Master", en: "Master", icon: "master", text: "Jogado na sua fase de master, um por turno. Alguns ficam em jogo, como as locations e as cartas que vão em cima de um vampiro." },
+  { name: "Master fora do turno", en: "Out-of-turn master", icon: "master", text: "Um master jogado no turno de outro jogador, como Sudden Reversal. Ele gasta a ação de master do seu próximo turno." },
+  { name: "Ação", en: "Action", icon: "action", text: "Usada por um servo como a ação dele na fase de servos. O servo vira ao agir. (D) no texto quer dizer ação dirigida." },
+  { name: "Ação política", en: "Political action", icon: "political", text: "Uma ação que abre uma votação. Todos votam; passa se tiver mais votos a favor do que contra." },
+  { name: "Aliado", en: "Ally", icon: "ally", text: "Um servo que não é vampiro, como um mago ou um carniçal. Entra em jogo com uma ação de recrutar. Tem vida (life) em vez de sangue, age e bloqueia." },
+  { name: "Equipamento", en: "Equipment", icon: "equipment", text: "Colocado num servo com uma ação de equipar: armas, veículos e outros itens. Fica com o servo." },
+  { name: "Lacaio", en: "Retainer", icon: "retainer", text: "Um ajudante colocado num servo com uma ação de empregar. Não age sozinho: dá bônus a quem o emprega, como +1 intercept." },
+  { name: "Modificador de ação", en: "Action modifier", icon: "modifier", text: "Jogado pelo servo que está agindo, durante a ação dele: +1 stealth, +1 bleed e afins." },
+  { name: "Reação", en: "Reaction", icon: "reaction", text: "Jogada por um vampiro seu desvirado durante a ação de outro jogador: +intercept para bloquear, redirecionar um bleed e afins." },
+  { name: "Combate", en: "Combat", icon: "combat", text: "Jogada durante o combate: golpes, manobras, prevenção de dano e efeitos de rodada." },
+  { name: "Evento", en: "Event", icon: "event", text: "Muda as regras para a mesa toda. Cada evento diz como entra e por quanto tempo fica." },
 ];
 
 export const DISCIPLINES: { abbr: string; name: string }[] = [
+  { abbr: "abo", name: "Abombwe" },
   { abbr: "ani", name: "Animalism" },
   { abbr: "aus", name: "Auspex" },
   { abbr: "cel", name: "Celerity" },
   { abbr: "chi", name: "Chimerstry" },
+  { abbr: "dai", name: "Daimoinon" },
   { abbr: "dem", name: "Dementation" },
   { abbr: "dom", name: "Dominate" },
   { abbr: "for", name: "Fortitude" },
+  { abbr: "mal", name: "Maleficia" },
+  { abbr: "mel", name: "Melpominee" },
+  { abbr: "myt", name: "Mytherceria" },
   { abbr: "nec", name: "Necromancy" },
+  { abbr: "obe", name: "Obeah" },
   { abbr: "obf", name: "Obfuscate" },
   { abbr: "obl", name: "Oblivion" },
   { abbr: "obt", name: "Obtenebration" },
@@ -379,7 +390,14 @@ export const DISCIPLINES: { abbr: string; name: string }[] = [
   { abbr: "pre", name: "Presence" },
   { abbr: "pro", name: "Protean" },
   { abbr: "qui", name: "Quietus" },
+  { abbr: "san", name: "Sanguinus" },
   { abbr: "ser", name: "Serpentis" },
+  { abbr: "spi", name: "Spiritus" },
+  { abbr: "str", name: "Striga" },
+  { abbr: "tem", name: "Temporis" },
+  { abbr: "thn", name: "Thanatosis" },
   { abbr: "tha", name: "Thaumaturgy" },
+  { abbr: "val", name: "Valeren" },
   { abbr: "vic", name: "Vicissitude" },
+  { abbr: "vis", name: "Visceratika" },
 ];

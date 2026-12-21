@@ -1,4 +1,4 @@
-// Clãs do VTES, com uma cor para o selo no perfil. Sem os símbolos oficiais: o selo usa as iniciais.
+// Clãs do VTES, com uma cor para o selo no perfil. O símbolo oficial vem de /public/vtes; sem ele, o selo usa as iniciais.
 export const CLANS: { name: string; color: string }[] = [
   { name: "Banu Haqim", color: "#7a1f1f" },
   { name: "Brujah", color: "#b5651d" },

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { duplicateDeck, importNewDeck, refreshDeck, renameDeck, saveDeckNotes, setDeckArchetype, toggleDeckPrivacy, toggleMainDeck } from "@/app/actions/decks";
 import { ActionForm } from "@/components/ActionForm";
+import { VtesIcon } from "@/components/VtesIcon";
+import { discIcon } from "@/lib/vtesIcons";
 import { DeckSheet } from "@/components/DeckSheet";
 import { requirePlayer } from "@/lib/auth";
 import { cryptInfo } from "@/lib/cardInfo";
@@ -282,7 +284,10 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                         <ul className="md-bars">
                           {numbers.openWith.map((o) => (
                             <li key={o.discipline} title={`${o.copies} de ${latest.cryptCount} cartas da cripta`}>
-                              <span className="d">{o.discipline}</span>
+                              <span className="d">
+                                <VtesIcon src={discIcon(o.discipline.toLowerCase()).src} back="circle" />
+                                {o.discipline}
+                              </span>
                               <span className="bar"><i style={{ width: pct(o.chance) }} /></span>
                               <span className="v">{pct(o.chance)}</span>
                             </li>

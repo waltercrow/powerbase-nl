@@ -92,13 +92,17 @@ export function cardOfDay(today: string): DayCard {
   return DAY_CARDS[((day % DAY_CARDS.length) + DAY_CARDS.length) % DAY_CARDS.length];
 }
 
-/** Endereço da arte da carta no KRCG pelo nome (minúsculas, sem acento e só letras e números). */
-export function cardArtUrl(name: string): string {
+/**
+ * Endereço da imagem da carta no KRCG pelo nome (minúsculas, sem acento e só letras e números).
+ * Vampiros levam o grupo no fim (ansong1) e "adv" se forem avançados, como no KRCG.
+ */
+export function cardArtUrl(name: string, crypt?: { group: string; adv?: boolean }): string {
   const moved = name.replace(/^(.*), (The|An|A)$/i, "$2 $1");
   const file = moved
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
-  return `https://static.krcg.org/card/${file}.jpg`;
+  const suffix = crypt ? `${/^\d+$/.test(crypt.group) ? `g${crypt.group}` : ""}${crypt.adv ? "adv" : ""}` : "";
+  return `https://static.krcg.org/card/${file}${suffix}.jpg`;
 }

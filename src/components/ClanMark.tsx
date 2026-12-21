@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { clanColor, clanMark } from "@/lib/clans";
+import { clanIcon } from "@/lib/vtesIcons";
 
-/** Símbolo do clã (ícone do KRCG, o mesmo que as ferramentas de VTES usam). Sem o ícone, mostra as iniciais na cor do clã. */
+/** Símbolo do clã (ícone oficial, servido pelo próprio site). Sem o ícone, mostra as iniciais na cor do clã. */
 export function ClanMark({ clan, size = 30 }: { clan: string; size?: number }) {
   const [failed, setFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
@@ -11,7 +12,6 @@ export function ClanMark({ clan, size = 30 }: { clan: string; size?: number }) {
   useEffect(() => {
     if (img.current?.complete && img.current.naturalWidth === 0) setFailed(true);
   }, []);
-  const file = clan.toLowerCase().replace(/[^a-z]/g, "");
   const style = { width: size, height: size, background: clanColor(clan) };
   if (failed) {
     return (
@@ -23,7 +23,7 @@ export function ClanMark({ clan, size = 30 }: { clan: string; size?: number }) {
   return (
     <span className="clan-mark icon" style={style} title={clan}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={img} src={`https://static.krcg.org/svg/clan/${file}.svg`} alt="" onError={() => setFailed(true)} />
+      <img ref={img} src={clanIcon(clan)} alt="" onError={() => setFailed(true)} />
     </span>
   );
 }

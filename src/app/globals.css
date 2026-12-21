@@ -1257,27 +1257,13 @@ button.ht-card:hover { transform: translateY(-4px); }
 .an { padding: 24px 26px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
 .an h2 { font-family: var(--font-book), serif; font-weight: 500; font-size: 32px; margin: 0 0 8px; }
 .an-lead { margin: 0 0 18px; color: #d8c9c4; font-size: 15px; max-width: 720px; }
-.an-grid { display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: start; }
-.an-card { position: relative; width: 300px; aspect-ratio: 63 / 88; border-radius: 14px; background: #120d0f; border: 8px solid #1d1416; box-shadow: 0 18px 40px #000b; color: #1a1210; overflow: hidden; }
-.an-card.vampire { background: linear-gradient(170deg, #3a1530, #160a14); }
-.an-card.library { background: linear-gradient(170deg, #3a2014, #160c0a); }
-.an-card > div { position: absolute; }
-.an-name { top: 3%; left: 18%; width: 64%; height: 9%; display: flex; align-items: center; padding: 0 10px; border-radius: 4px; background: #e8dcc4; font-family: var(--font-book), serif; font-weight: 600; font-size: 20px; }
-.an-icon { display: grid; place-items: center; border-radius: 50%; background: #e8dcc4; font-weight: 700; font-size: 18px; }
-.an-icon.clan, .an-icon.type { top: 3%; left: 3%; width: 14%; height: 10%; }
-.an-icon.req { top: 16%; left: 3%; width: 14%; height: 12%; font-size: 11px; background: #d8c8f0; }
-.an-discs { top: 16%; left: 3%; width: 15%; height: 46%; display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.an-discs span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: #d8c8f0; }
-.an-discs span.sup { border-radius: 6px; background: #b89bf0; font-size: 11px; }
-.an-art { top: 14%; left: 20%; width: 77%; height: 48%; border-radius: 4px; background: radial-gradient(circle at 50% 35%, #6a3a5a, #2a1424 70%); }
-.an-art.lib { height: 38%; background: radial-gradient(circle at 50% 35%, #6a4a3a, #2a1a14 70%); }
-.an-group { top: 62%; left: 81%; width: 16%; height: 10%; display: grid; place-items: center; color: #e8dcc4; font-size: 12px; font-weight: 700; }
-.an-text { top: 66%; left: 3%; width: 76%; height: 28%; padding: 8px; border-radius: 4px; background: #e8dcc4; font-size: 10.5px; line-height: 1.3; }
-.an-text.lib { top: 54%; width: 94%; height: 42%; font-size: 10px; }
-.an-text.lib p { margin: 0 0 5px; }
-.an-cap { top: 80%; left: 81%; width: 16%; height: 14%; display: grid; place-items: center; border-radius: 50%; background: #a3122a; color: #fff; font-weight: 800; font-size: 20px; }
-.an-cost { top: 3%; left: 83%; width: 14%; height: 10%; display: grid; place-items: center; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #a3122a; color: #fff; font-size: 0; }
-.an-cost::after { content: "1"; font-size: 16px; font-weight: 800; transform: rotate(45deg); }
+.an-grid { display: grid; grid-template-columns: 320px 1fr; gap: 28px; align-items: start; }
+.an-card { position: relative; width: 320px; }
+.an-card .vc .vc-face > .an-spot { z-index: 4; }
+.an-print { display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; padding: 12px; border-radius: 12px; background: var(--panel-2); }
+.an-print .card-art { width: 96px; flex: none; }
+.an-print p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.5; }
+.an-print p b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; }
 .an-spot { position: absolute; padding: 0; background: transparent; border: 2px solid #d9b56a88; border-radius: 6px; cursor: pointer; }
 .an-spot span { position: absolute; top: -10px; right: -10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #d9b56a; color: #1a1208; font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px #000a; }
 .an-spot:hover { background: #d9b56a22; }
@@ -1295,13 +1281,67 @@ button.ht-card:hover { transform: translateY(-4px); }
 .an-note { margin: 12px 0 0; font-size: 12px; color: var(--faint); }
 .ty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .ty { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
-.ty-icon { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e8dcc4; color: #1a1210; font-weight: 800; }
+.vi.ty-icon { grid-row: span 2; font-size: 34px; }
 .ty b { font-size: 13px; }
 .ty small { color: var(--faint); font-size: 11px; }
 .ty.on { border-color: var(--accent-hi); background: #a3122a22; }
-.ds-example { display: inline-flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); font-size: 13px; color: var(--dim); margin-bottom: 14px; }
-.ds-example span, .ds-list span { display: inline-grid; place-items: center; min-width: 38px; height: 26px; padding: 0 6px; border-radius: 13px; background: #d8c8f0; color: #1a1210; font-weight: 700; font-size: 12px; }
-.ds-example span.sup { border-radius: 5px; background: #b89bf0; }
-.ds-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; }
-.ds-list li { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; }
-@media (max-width: 760px) { .an-grid { grid-template-columns: 1fr; justify-items: center; } .an { padding: 18px; } }
+.ds-example { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); font-size: 14px; color: var(--text); margin-bottom: 14px; }
+.ds-example > span { display: inline-flex; align-items: center; gap: 8px; }
+.ds-example .vi { font-size: 30px; }
+.ds-example small { flex-basis: 100%; color: var(--faint); font-size: 12px; }
+.ds-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
+.ds-list li { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 0; }
+.ds-list li .vi { font-size: 26px; }
+.ds-list li b { font-weight: 600; margin-left: 4px; }
+.ds-list li small { color: var(--faint); font-size: 12px; }
+@media (max-width: 760px) { .an-grid { grid-template-columns: 1fr; justify-items: center; } .an-card { width: min(320px, 100%); } .an { padding: 18px; } }
+
+/* Símbolos oficiais do VTES (public/vtes) */
+@font-face { font-family: "VtesTitle"; src: url(/vtes/fonts/philosopher-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "VtesNumber"; src: url(/vtes/fonts/poppins-latin-800-normal.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "VtesBody"; src: url(/vtes/fonts/cabin-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "VtesBody"; src: url(/vtes/fonts/cabin-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+.vi { position: relative; display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.15em; line-height: 0; }
+.vi > i { position: absolute; inset: 0; background: currentColor; -webkit-mask: var(--vi) center / contain no-repeat; mask: var(--vi) center / contain no-repeat; }
+.vi.circle, .vi.diamond { color: #0b0a0c; }
+.vi.circle::before { content: ""; position: absolute; inset: 5.5%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.03em #0b0a0ccc; }
+.vi.circle > i { clip-path: circle(41.6% at 50.4% 49.6%); }
+.vi.diamond::before { content: ""; position: absolute; inset: 0; background: #fff; clip-path: polygon(50% -1%, 100.5% 49.8%, 50% 100.5%, -0.5% 49.8%); }
+.vi.halo { color: #0b0a0c; filter: drop-shadow(0 0 0.03em #fff) drop-shadow(0 0 0.03em #fff) drop-shadow(0 0 0.03em #fff); }
+
+/* Carta montada (moldura e medidas do compositor do KRCG) */
+.vc { position: relative; width: 100%; aspect-ratio: 5 / 7; border-radius: 5% / 3.6%; overflow: hidden; background: #060507; box-shadow: 0 18px 40px #000b; }
+.vc-face { position: absolute; inset: 2.3% 3.2%; border-radius: 2.4% / 1.7%; overflow: hidden; background: #0b0a0c; container-type: inline-size; color: #050405; }
+.vc-art { position: absolute; z-index: 1; overflow: hidden; background: radial-gradient(circle at 50% 35%, #5a2a4a, #1a0c16 75%); }
+.vc-art.crypt { left: 18.4%; top: 8.5%; width: 77.8%; height: 70.8%; }
+.vc-art.library { left: 17.6%; top: 8.3%; width: 79.8%; height: 49.2%; background: radial-gradient(circle at 50% 35%, #2a3a5a, #0c1018 75%); }
+.vc-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vc-frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.vc-face > :not(.vc-art):not(.vc-frame) { z-index: 3; }
+.vc-title { position: absolute; left: 2.8%; right: 1.8%; top: 1%; height: 7.2%; display: flex; align-items: center; font-family: "VtesTitle", Georgia, serif; font-weight: 700; font-size: 7.8cqw; color: #faf7f2; text-shadow: 0 1px 2px #000, 0 0 3px #000e; white-space: nowrap; }
+.vi.vc-clan { position: absolute; left: 2%; top: 10.6%; width: 11%; height: auto; aspect-ratio: 1; }
+.vc-discs { position: absolute; left: 2.5%; top: 22%; bottom: 9.2%; width: 10%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2.8cqw; }
+.vc-discs .vi, .vc-types .vi, .vc-req .vi { width: 96%; height: auto; aspect-ratio: 1; }
+.vc-group { position: absolute; left: 18.6%; top: 75.4%; font-family: "VtesNumber", sans-serif; font-weight: 800; font-size: 5cqw; color: #f6f2ea; text-shadow: 0 1px 2px #000; }
+.vc-text { position: absolute; font-family: "VtesBody", sans-serif; font-weight: 500; overflow: hidden; color: #050405; }
+.vc-text.crypt { left: 18.6%; right: 17%; top: 80.8%; bottom: 3.6%; padding: 1.2cqw 1.6cqw; font-size: 4.2cqw; line-height: 1.12; }
+.vc-cap { position: absolute; left: 87.2%; top: 90.85%; width: 12.6%; height: 7.4%; display: grid; place-items: center; font-family: "VtesNumber", sans-serif; font-weight: 800; font-size: 6.5cqw; color: #fff; text-shadow: 0 1px 2px #000; }
+.vc-types { position: absolute; left: 1.6%; top: 12.6%; width: 11.2%; display: flex; flex-direction: column; align-items: center; gap: 2.2cqw; }
+.vc-req { position: absolute; left: 1.6%; top: 50%; transform: translateY(-50%); width: 11.2%; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+.vc-cost { position: absolute; display: grid; place-items: center; }
+.vc-cost img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.vc-cost span { position: absolute; left: 50%; transform: translate(-50%, -50%); font-family: "VtesNumber", sans-serif; font-weight: 800; font-size: 6.6cqw; line-height: 1; }
+.vc-cost.blood { left: 1.9%; bottom: 4.5%; width: 10.6%; aspect-ratio: 0.56; }
+.vc-cost.blood span { top: 67%; color: #fff; text-shadow: 0 1px 2px #000; }
+.vc-cost.pool { left: 0.7%; bottom: 3.4%; width: 13.4%; aspect-ratio: 0.51; }
+.vc-cost.pool span { top: 71.5%; color: #0b0a0c; }
+.vc-text.library { left: 18.6%; right: 4.4%; top: 63.2%; bottom: 4%; padding: 1.6cqw 2.2cqw; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 0.34em; font-size: 4.3cqw; line-height: 1.16; }
+.vc-text.library p { margin: 0; }
+.vi.vc-inline { font-size: 1.15em; vertical-align: -0.2em; margin-right: 0.15em; }
+.pa-card.real { background-image: var(--img), linear-gradient(160deg, #4a1440, #1a0a18); background-size: cover; background-position: center; }
+.pa-card.lib.real { background-image: var(--img), linear-gradient(160deg, #6a2a1a, #2a1210); }
+.pa-card.master.real { background-image: var(--img), linear-gradient(160deg, #6a5420, #2a2010); }
+.pa-card.real em { font-style: normal; padding: 1px 4px; border-radius: 3px; background: #000c; color: #f3e9d6; font-size: 9px; }
+.md-bars .d { display: inline-flex; align-items: center; gap: 5px; }
+.md-bars .d .vi { font-size: 18px; }
+.ht-card em .vi { font-size: 14px; margin-right: 3px; vertical-align: -3px; }

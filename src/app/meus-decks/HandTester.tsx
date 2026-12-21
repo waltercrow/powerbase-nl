@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CardArt } from "@/components/CardArt";
+import { VtesIcon } from "@/components/VtesIcon";
+import { discIcon, typeIcon, typeKeys } from "@/lib/vtesIcons";
 
 export type TestCrypt = { id: number; name: string; count: number; capacity: number | null; disciplines: string[]; img: string };
 export type TestLib = { id: number; name: string; count: number; types: string[]; img: string; poolCost?: number };
@@ -343,7 +345,11 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
             <button key={c.key} type="button" className={`ht-card ${c.key === g.fresh ? "new" : ""}`} onClick={() => playCard(c)} title={ph === 4 ? `Descartar ${c.name}` : `Jogar ${c.name}`}>
               <CardArt name={c.name} src={c.img} />
               <small>{c.name}</small>
-              <em>{typeLabel(c.types)}{c.poolCost ? ` · ${c.poolCost} pool` : ""}</em>
+              <em>
+                {c.types.flatMap(typeKeys).map((k) => (
+                  <VtesIcon key={k} src={typeIcon(k)} back="circle" />
+                ))}
+                {typeLabel(c.types)}{c.poolCost ? ` · ${c.poolCost} pool` : ""}</em>
             </button>
           ))}
         </div>
@@ -392,7 +398,9 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
           <h3>Em {t.hands} {t.hands === 1 ? "mão inicial testada" : "mãos iniciais testadas"}</h3>
           <dl className="ht-kv">
             {mainDisc.map((d) => (
-              <div key={d}><dt>Abriu com {d.toUpperCase()}</dt><dd>{pct(t.opened[d] ?? 0, t.hands)}</dd></div>
+              <div key={d}><dt>
+                Abriu com <VtesIcon src={discIcon(d).src} back="circle" /> {d.toUpperCase()}
+              </dt><dd>{pct(t.opened[d] ?? 0, t.hands)}</dd></div>
             ))}
             <div><dt>1º vampiro, em média</dt><dd>turno {avgTurn(0)}</dd></div>
             <div><dt>2º vampiro, em média</dt><dd>turno {avgTurn(1)}</dd></div>
