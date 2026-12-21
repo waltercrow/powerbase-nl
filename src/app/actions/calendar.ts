@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
@@ -10,6 +10,26 @@ import { notifyAllActive } from "@/lib/notify";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const back = (date: string, extra = "") => redirect(`/calendario?mes=${date.slice(0, 7)}&dia=${date}${extra}`);
+
+/**
+ * Avisa os outros jogadores que alguém pode jogar no dia, com quantos já marcaram.
+ * Um aviso por dia para cada jogador: o aviso ainda não lido daquele dia é trocado pelo novo, sem encher o sino.
+ */
+async function announceAvailability(playerId: number, name: string, date: string) {
+  const db = await getDb();
+  const [{ n }] = await db.select({ n: count() }).from(schema.availability).where(eq(schema.availability.date, date));
+  const others = await db
+    .select({ id: schema.players.id })
+    .from(schema.players)
+    .where(and(eq(schema.players.active, true), ne(schema.players.id, playerId)));
+  if (!others.length) return;
+  const href = `/calendario?mes=${date.slice(0, 7)}&dia=${date}`;
+  const when = new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
+  const first = name.split(" ")[0];
+  const text = n <= 1 ? `${first} pode jogar ${when}. Marque se você também pode.` : `${first} pode jogar ${when}. Já são ${n} interessados.`;
+  await db.delete(schema.notifications).where(and(eq(schema.notifications.href, href), isNull(schema.notifications.readAt)));
+  await db.insert(schema.notifications).values(others.map((o) => ({ playerId: o.id, text, href })));
+}
 
 /** Marca ou desmarca o próprio jogador como disponível no dia. */
 export async function toggleAvailability(formData: FormData) {
@@ -20,7 +40,10 @@ export async function toggleAvailability(formData: FormData) {
   const where = and(eq(schema.availability.playerId, player.id), eq(schema.availability.date, date));
   const [hit] = await db.select().from(schema.availability).where(where);
   if (hit) await db.delete(schema.availability).where(where);
-  else await db.insert(schema.availability).values({ playerId: player.id, date });
+  else {
+    await db.insert(schema.availability).values({ playerId: player.id, date });
+    await announceAvailability(player.id, player.name, date);
+  }
   revalidatePath("/calendario");
   if (formData.get("from") === "conta") {
     revalidatePath("/minha-conta");
