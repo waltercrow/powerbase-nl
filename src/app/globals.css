@@ -1839,3 +1839,38 @@ a.pc-table:hover { border-color: #ffffff3d; }
 .pc-valid { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #2e8a4e1f; border: 1px solid #2e8a4e66; }
 .pc-valid p { margin: 0 0 8px; font-size: 14px; }
 .pd-tag { margin-left: 8px; font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; color: #f0b450; border: 1px solid #f0b45066; }
+
+/* Minhas estatísticas: o meta pessoal de cada jogador */
+.ms { max-width: 1100px; margin: 0 auto; }
+.ms-periods { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
+.ms-periods a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--dim); text-decoration: none; }
+.ms-periods a.on { border-color: var(--accent-hi); color: var(--text); background: #a3122a22; }
+.ms-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+.ms-kpis > div { display: grid; gap: 2px; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.ms-kpis small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.ms-kpis b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.ms-kpis span { font-size: 12px; color: var(--faint); }
+.ms .up { color: #7fd39a; }
+.ms .down { color: #ff7a8a; }
+.ms-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.ms-grid2 h3 { margin: 0 0 12px; font-size: 15px; }
+.ms-grid2 h3 small { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.ms-bars li { grid-template-columns: minmax(90px, 150px) 1fr 58px 64px; row-gap: 0; }
+.ms .bar { height: 8px; border-radius: 999px; background: #ffffff0d; overflow: hidden; }
+.ms .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent-hi); }
+.ms-bars li > span:nth-of-type(2) { text-align: right; }
+.ms-bars li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-bars .ms-sub { grid-column: 1 / -1; margin: -2px 0 4px; font-size: 11px; color: var(--faint); }
+.ms-ins ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+.ms-ins.ok { border-color: #2e8a4e66; }
+.ms-ins.ok h3 { color: #7fd39a; }
+.ms-ins.warn { border-color: #c4182f66; }
+.ms-ins.warn h3 { color: #ff7a8a; }
+.ms-pp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ms-pp small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.ms-pp ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+.ms-note { font-size: 12px; margin-top: 4px; }
+@media (max-width: 800px) {
+  .ms-kpis { grid-template-columns: repeat(2, 1fr); }
+  .ms-grid2 { grid-template-columns: 1fr; }
+}
