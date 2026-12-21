@@ -1765,3 +1765,5 @@ li.open .cj-chev { transform: rotate(225deg); }
 .cj-delete form { display: grid; gap: 10px; margin-top: 10px; max-width: 560px; }
 .cj-delete textarea { width: 100%; min-height: 0; height: 64px; }
 .cj-delete button.danger { justify-self: start; }
+.notice.pf-self { display: block; }
+.notice.pf-self a { color: inherit; text-decoration: underline; }

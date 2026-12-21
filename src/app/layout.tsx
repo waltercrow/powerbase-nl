@@ -51,7 +51,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/meus-jogos", label: "Meus jogos" },
         { href: "/meus-decks", label: "Meus decks" },
         { href: "/minha-conta", label: "Minha conta" },
-        { href: `/jogadores/${player.id}`, label: "Meu perfil" },
         { href: "/leaderboard?tour=1", label: "Fazer o tour do site" },
       ]
     : [];
