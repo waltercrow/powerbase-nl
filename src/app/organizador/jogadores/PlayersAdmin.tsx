@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useMemo, useState, type FormEvent } from "react";
-import { createPlayer, logoutEverywhere, makeLoginLink, regenerateCode, updatePlayer } from "@/app/actions/players";
+import { createPlayer, deletePlayer, logoutEverywhere, makeLoginLink, regenerateCode, updatePlayer } from "@/app/actions/players";
 import type { ActionState } from "@/app/actions/state";
 import { Avatar } from "@/components/Avatar";
 import { shortDate } from "@/lib/dates";
@@ -174,6 +174,32 @@ function AccessTools({ p }: { p: AdminPlayer }) {
   );
 }
 
+function DeletePlayer({ p }: { p: AdminPlayer }) {
+  const { state, onSubmit, pending } = useForm(deletePlayer);
+  if (state.message) return <p className="msg ok">{state.message}</p>;
+  return (
+    <details className="cj-delete">
+      <summary className="linklike danger">Apagar este jogador</summary>
+      <form onSubmit={onSubmit}>
+        <input type="hidden" name="id" value={p.id} />
+        <p className="faint">
+          Para cadastro feito por engano ou repetido. Apaga a conta de {first(p.name)} com resultados, decks, conquistas e avisos. Não dá para desfazer.
+          Se só perdeu a mensagem com o código, use "Gerar novo código" acima.
+        </p>
+        <label>
+          Justificativa (vai para o registro de ações)
+          <textarea name="reason" required minLength={5} maxLength={300} rows={2} placeholder="ex.: cadastrei duas vezes, a conta certa é a outra" />
+        </label>
+        <label className="cj-check">
+          <input type="checkbox" name="confirm" required /> Confirmo que quero apagar {p.name}
+        </label>
+        <button type="submit" className="danger" disabled={pending}>{pending ? "Apagando..." : "Apagar jogador"}</button>
+        <Msg state={state} />
+      </form>
+    </details>
+  );
+}
+
 function EditPlayer({ p, me }: { p: AdminPlayer; me: number }) {
   const { state, onSubmit, pending } = useForm(updatePlayer);
   return (
@@ -204,6 +230,7 @@ function EditPlayer({ p, me }: { p: AdminPlayer; me: number }) {
         <Msg state={state} />
       </form>
       <AccessTools p={p} />
+      {p.id !== me && <DeletePlayer p={p} />}
       {p.deletionRequestedAt && (
         <p className="msg warn">
           {first(p.name)} pediu para excluir a conta em {fmtDay(p.deletionRequestedAt)}. Se não entrar no site até {p.deletionOn ? fmtDay(p.deletionOn) : "30 dias depois"}, a conta é excluída sozinha: saem os dados pessoais e os resultados ficam anônimos. Se entrar antes, o pedido é cancelado.

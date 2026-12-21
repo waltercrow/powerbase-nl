@@ -144,3 +144,26 @@ export async function logoutEverywhere(_prev: ActionState, formData: FormData): 
   await logAction(me.id, "jogador.desconectar", `desconectou ${p.name} de todos os aparelhos`);
   return { message: `${p.name} foi desconectado de todos os aparelhos. Para entrar de novo, usa o código ou um link novo.` };
 }
+
+/** Apaga um jogador cadastrado por engano, com tudo o que for dele. A justificativa fica no registro de ações. */
+export async function deletePlayer(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireOrganizer();
+  const id = Number(formData.get("id"));
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  if (!id || id === me.id) return { error: "Você não pode apagar a sua própria conta por aqui." };
+  if (reason.length < 5) return { error: "Escreva a justificativa (ela fica no registro de ações)." };
+  if (formData.get("confirm") !== "on") return { error: "Marque a confirmação para apagar." };
+  const db = await getDb();
+  const [p] = await db.select({ name: schema.players.name, veknId: schema.players.veknId }).from(schema.players).where(eq(schema.players.id, id));
+  if (!p) return { error: "Jogador não encontrado." };
+  const played = await db.select({ id: schema.results.id }).from(schema.results).where(eq(schema.results.playerId, id));
+  await db.delete(schema.players).where(eq(schema.players.id, id));
+  await logAction(
+    me.id,
+    "jogador.apagar",
+    `apagou o cadastro de ${p.name}${p.veknId ? ` (VEKN ${p.veknId})` : ""}${played.length ? ` e ${played.length === 1 ? "1 resultado" : `${played.length} resultados`}` : ""}. Justificativa: ${reason}`,
+  );
+  revalidatePath("/organizador/jogadores");
+  revalidatePath("/", "layout");
+  return { message: `${p.name} foi apagado.` };
+}

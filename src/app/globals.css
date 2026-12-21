@@ -1761,3 +1761,7 @@ li.open .cj-chev { transform: rotate(225deg); }
 .zr-players label { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border: 1px solid #ffffff1a; border-radius: 8px; cursor: pointer; }
 .zr-players small { color: var(--dim); margin-left: auto; font-size: 12px; text-align: right; }
 .zr-form button.danger { margin-top: 12px; }
+.cj-delete { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ffffff14; }
+.cj-delete form { display: grid; gap: 10px; margin-top: 10px; max-width: 560px; }
+.cj-delete textarea { width: 100%; min-height: 0; height: 64px; }
+.cj-delete button.danger { justify-self: start; }
