@@ -182,6 +182,11 @@
 .theme-light .pc-state.jogando { color: #ca830c; }
 .theme-light .pc-state.encerrada { color: #309551; }
 .theme-light .pd-tag { color: #ca830c; }
+.theme-light .ms .up { color: #309551; }
+.theme-light .ms .down { color: #9e0013; }
+.theme-light .ms .bar { background: #0000000d; }
+.theme-light .ms-ins.ok h3 { color: #309551; }
+.theme-light .ms-ins.warn h3 { color: #9e0013; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
