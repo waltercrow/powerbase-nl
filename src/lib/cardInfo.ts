@@ -11,9 +11,11 @@ export type CryptInfo = {
   img: string;
   poolCost: string;
   bloodCost: string;
+  /** Texto da carta (em inglês), usado pelo simulador de partida. */
+  text: string;
 };
 
-type KrcgCardJson = { group?: string | number; capacity?: number; disciplines?: string[]; clans?: string[]; banned?: unknown; url?: string; pool_cost?: string | number; blood_cost?: string | number };
+type KrcgCardJson = { group?: string | number; capacity?: number; disciplines?: string[]; clans?: string[]; banned?: unknown; url?: string; pool_cost?: string | number; blood_cost?: string | number; card_text?: string };
 
 const baseUrl = () => (process.env.KRCG_API_URL ?? "https://api.krcg.org").replace(/\/$/, "");
 
@@ -34,6 +36,7 @@ async function fetchOne(id: number): Promise<CryptInfo | null> {
       img: typeof card.url === "string" && /^https?:\/\//.test(card.url) ? card.url : "",
       poolCost: card.pool_cost == null ? "" : String(card.pool_cost),
       bloodCost: card.blood_cost == null ? "" : String(card.blood_cost),
+      text: typeof card.card_text === "string" ? card.card_text : "",
     };
   } catch {
     return null;
