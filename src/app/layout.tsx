@@ -14,6 +14,8 @@ import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
 import { ensureGameDayReminders } from "@/lib/reminders";
 import { isRetroSeason } from "@/lib/retro";
 import { purgeExpiredDeletions } from "@/lib/deletion";
+import { syncPlayerDecks } from "@/lib/deckSync";
+import { after } from "next/server";
 import { currentPlayer } from "@/lib/session";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -57,6 +59,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
   await purgeExpiredDeletions().catch(() => {});
   if (player) await ensureGameDayReminders(player.id, todayIso()).catch(() => {});
+  // Atualiza os decks do jogador na origem (VDB...) depois de mandar a página, no máximo a cada 6 horas.
+  if (player) after(() => syncPlayerDecks(player.id).catch(() => {}));
   const db = await getDb();
   const notes = player
     ? await db.select().from(schema.notifications).where(eq(schema.notifications.playerId, player.id)).orderBy(desc(schema.notifications.createdAt)).limit(6)
