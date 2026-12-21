@@ -1252,6 +1252,29 @@ button.ht-card:hover { transform: translateY(-4px); }
 .ht-log { list-style: none; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #0d0a0c80; font-size: 12px; color: #d8e6dc; display: grid; gap: 3px; }
 .ht-log li:first-child { color: #fff; font-weight: 600; }
 .ht-log li:not(:first-child) { opacity: .7; }
+/* Simulador: cartas embaixo do vampiro em cascata (equipamentos, lacaios, masters), aliados e mesa */
+.ht-stack { display: flex; flex-direction: column; width: 86px; border-radius: 10px; }
+.ht-stack.pickable { outline: 2px dashed var(--gold); outline-offset: 4px; }
+.ht-gear { display: flex; flex-direction: column; margin-top: 4px; }
+.ht-strip { position: relative; display: flex; flex-direction: column; gap: 3px; margin-top: -2px; }
+.ht-strip-face { position: relative; display: block; width: 86px; height: 26px; overflow: hidden; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: #0d0a0c; box-shadow: 0 -3px 6px #000a; cursor: pointer; }
+.ht-strip-face .card-art { width: 86px; }
+.ht-strip.open .ht-strip-face { height: auto; border-radius: 6px; }
+.ht-strip-face > span:last-child { position: absolute; inset: 0 0 auto 0; padding: 3px 5px 8px; font-size: 10px; line-height: 1.2; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(#000d 55%, #0000); }
+.ht-strip .ht-vbtns { margin-bottom: 4px; }
+.ht-x { padding: 1px 6px !important; background: #0d0a0c99 !important; color: #a9c9b0; }
+.ht-badge { position: absolute; top: 4px; left: 4px; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #0d0a0ccc; color: var(--gold); }
+.ht-held { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; }
+.ht-held small { font-size: 10px; color: #a9c9b0; }
+.ht-chip { padding: 3px 6px; font-size: 10px; border-radius: 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ht-ask { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #d9b56a1f; border: 1px solid #d9b56a66; font-size: 13px; color: #eadcc2; }
+.ht-ask span { flex: 1 1 220px; }
+.ht-ask button { padding: 4px 10px; font-size: 12px; }
+.ht-ask .ht-chip { flex: 0 1 auto; max-width: 160px; }
+.ht-card.picking .card-art { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ht-help p, .ht-help li { font-size: 12px; color: var(--dim); line-height: 1.45; }
+.ht-help p { margin: 0 0 6px; }
+.ht-help ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
 
 /* Aprender: como ler a carta */
 .an { padding: 24px 26px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }

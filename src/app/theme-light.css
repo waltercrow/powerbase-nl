@@ -131,6 +131,12 @@
 .theme-light .ap-mod li button.done i { color: #3e945e; }
 .theme-light .ap-text-unit p { color: #372822; }
 .theme-light .ap-undo { color: #3e945e; }
+.theme-light .ht-strip-face { background: #f8f7f7; }
+.theme-light .ht-strip-face > span:last-child { color: #292929; }
+.theme-light .ht-x { background: #f8f7f799 !important; color: #3f6748; }
+.theme-light .ht-badge { background: #f8f7f7cc; }
+.theme-light .ht-held small { color: #3f6748; }
+.theme-light .ht-ask { color: #513e1a; }
 .theme-light .an-lead { color: #4b3731; }
 .theme-light .an-spot.on span { color: #292929; }
 .theme-light .an-info p { color: #372822; }
