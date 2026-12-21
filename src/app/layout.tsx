@@ -5,7 +5,7 @@ import { logout } from "@/app/actions/auth";
 import { markNotificationsRead } from "@/app/actions/account";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { Dropdown, type NavItem, TopNav } from "@/components/TopNav";
+import { Dropdown, MobileMenu, type NavItem, TopNav } from "@/components/TopNav";
 import { Avatar } from "@/components/Avatar";
 import { todayIso } from "@/lib/dates";
 import { MARKET_NAME } from "@/lib/market";
@@ -43,7 +43,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ];
   if (isDecember()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
   if (player) nav.splice(3, 0, { href: "/market-square", label: MARKET_NAME });
-  if (player) nav.push({ href: "/meus-jogos", label: "Meus jogos" }, { href: "/meus-decks", label: "Meus decks" });
+  // Telas pessoais ficam no menu da foto (e na gaveta do celular), para o cabeçalho caber inteiro.
+  const mine: NavItem[] = player
+    ? [
+        { href: "/meus-jogos", label: "Meus jogos" },
+        { href: "/meus-decks", label: "Meus decks" },
+        { href: "/minha-conta", label: "Minha conta" },
+        { href: `/jogadores/${player.id}`, label: "Meu perfil" },
+      ]
+    : [];
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
   if (player) await ensureGameDayReminders(player.id, todayIso()).catch(() => {});
   const db = await getDb();
@@ -114,8 +122,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </>
                 }
               >
-                <Link href="/minha-conta">Minha conta</Link>
-                <Link href={`/jogadores/${player.id}`}>Meu perfil</Link>
+                <div className="me-head">
+                  <strong>{player.name}</strong>
+                  {player.veknId && <small>VEKN {player.veknId}</small>}
+                </div>
+                {mine.map((i) => (
+                  <Link key={i.href} href={i.href}>{i.label}</Link>
+                ))}
                 <form action={logout}>
                   <button type="submit">Sair</button>
                 </form>
@@ -123,6 +136,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <Link href="/entrar" className="enter">Entrar</Link>
             )}
+            <MobileMenu
+              groups={[
+                { title: "Navegar", items: nav },
+                { title: "Minha área", items: mine },
+                { title: "Organizador", items: organizer },
+              ]}
+              logout={player ? logout : undefined}
+            />
           </div>
         </header>
         <main>{children}</main>

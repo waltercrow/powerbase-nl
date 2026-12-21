@@ -105,7 +105,10 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
 
   const meta = playgroupMeta(metaRows.filter((r) => String(r.date).startsWith(year)));
   const next = upcoming[0];
-  const nextSeats = next ? seats.filter((s) => s.gameDayId === next.id && s.round === 1) : [];
+  // A partida mais recente sorteada no próximo dia (no dia do jogo, a que está para começar).
+  const daySeats = next ? seats.filter((s) => s.gameDayId === next.id) : [];
+  const nextRound = daySeats.length ? Math.max(...daySeats.map((s) => s.round)) : 0;
+  const nextSeats = daySeats.filter((s) => s.round === nextRound);
   const tables = [...new Set(nextSeats.map((s) => s.tableNumber))].sort((a, b) => a - b).map((n) => ({
     n,
     seats: nextSeats.filter((s) => s.tableNumber === n).sort((a, b) => a.seat - b.seat),
@@ -354,7 +357,7 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
         </section>
 
         <section className="panel">
-          <h3>Mesas do próximo jogo {next && <small>{dayLabel(next.date)}</small>}</h3>
+          <h3>Mesas do próximo jogo {next && <small>{dayLabel(next.date)}{nextRound > 1 ? ` · ${nextRound}ª partida` : ""}</small>}</h3>
           {!next ? (
             <p className="faint">Ainda não há próximo dia de jogo marcado. Veja o <Link href="/calendario">calendário</Link>.</p>
           ) : tables.length === 0 ? (
@@ -362,14 +365,14 @@ export default async function MarketSquarePage({ searchParams }: { searchParams:
           ) : (
             <div className="mk-seats">
               {tables.map((t) => (
-                <div key={t.n}>
+                <Link key={t.n} href={`/mesa/${next.id}/${nextRound}/${t.n}`}>
                   <b>Mesa {t.n}</b>
                   {t.seats.map((s) => (
                     <span key={s.id} className={s.playerId === player.id ? "me" : undefined}>
                       {s.playerId === player.id ? `${firstName(s.playerId)} (você)` : firstName(s.playerId)}
                     </span>
                   ))}
-                </div>
+                </Link>
               ))}
             </div>
           )}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string };
 
@@ -53,5 +53,56 @@ export function TopNav({ items, organizer }: { items: NavItem[]; organizer?: Nav
         </Dropdown>
       )}
     </nav>
+  );
+}
+
+export type MenuGroup = { title: string; items: NavItem[] };
+
+/** Menu sanduíche do celular: abre uma gaveta com todas as telas, agrupadas. */
+export function MobileMenu({ groups, logout }: { groups: MenuGroup[]; logout?: (formData: FormData) => void | Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.classList.add("menu-open");
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("menu-open");
+    };
+  }, [open]);
+  return (
+    <>
+      <button type="button" className="burger" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} aria-controls="menu-gaveta" onClick={() => setOpen(!open)}>
+        <span aria-hidden />
+        <span aria-hidden />
+        <span aria-hidden />
+      </button>
+      <div className={`drawer-veil${open ? " open" : ""}`} onClick={() => setOpen(false)} aria-hidden />
+      <nav id="menu-gaveta" className={`drawer${open ? " open" : ""}`} aria-label="Menu" aria-hidden={!open} inert={!open}>
+        {groups
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <div key={g.title} className="drawer-group">
+              <h4>{g.title}</h4>
+              {g.items.map((i) => {
+                const on = isOn(path, i.href);
+                return (
+                  <Link key={i.href} href={i.href} className={on ? "on" : undefined} aria-current={on ? "page" : undefined} onClick={() => setOpen(false)}>
+                    {i.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        {logout && (
+          <form action={logout} className="drawer-group">
+            <button type="submit">Sair</button>
+          </form>
+        )}
+      </nav>
+    </>
   );
 }

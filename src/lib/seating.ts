@@ -1,0 +1,105 @@
+// Sorteio dos lugares do grupo, com o d30:
+// - Na 1ª partida da noite, todos rolam o d30. O menor número senta em 1º e assim por diante até o maior, em último.
+//   Empate: os empatados rolam de novo entre eles, e o menor fica na frente.
+// - Da 2ª partida em diante, quem venceu a mesa anterior (GW) escolhe o lugar: os outros rolam o d30 e ficam em ordem,
+//   e por último o vencedor escolhe entre quais jogadores senta.
+// As mesas seguem o tamanho das regras de torneio da VEKN: de 5, e de 4 quando a conta não fecha.
+
+export const D30 = 30;
+
+/** Um número de 1 a 30, sorteado com o gerador seguro do navegador ou do servidor. */
+export function rollD30(): number {
+  const buf = new Uint32Array(1);
+  // Descarta o finzinho do intervalo para todos os números terem a mesma chance.
+  const limit = Math.floor(0x100000000 / D30) * D30;
+  do crypto.getRandomValues(buf);
+  while (buf[0] >= limit);
+  return (buf[0] % D30) + 1;
+}
+
+export type Roll = { playerId: number; rolls: number[] };
+
+/** Ordena pelos dados: o primeiro número decide, os seguintes só desempatam. */
+export function orderByRolls(list: Roll[]): Roll[] {
+  return [...list].sort((a, b) => {
+    for (let i = 0; i < Math.max(a.rolls.length, b.rolls.length); i++) {
+      const d = (a.rolls[i] ?? 0) - (b.rolls[i] ?? 0);
+      if (d) return d;
+    }
+    return 0;
+  });
+}
+
+/** Grupos de jogadores ainda empatados (mesmos dados até aqui). */
+export function ties(list: Roll[]): number[][] {
+  const groups = new Map<string, number[]>();
+  for (const r of list) {
+    if (!r.rolls.length) continue;
+    const k = r.rolls.join(",");
+    groups.set(k, [...(groups.get(k) ?? []), r.playerId]);
+  }
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+
+/** Rola de novo só para os empatados, até não sobrar empate. */
+export function settleTies(list: Roll[], roll: () => number = rollD30): Roll[] {
+  let out = list.map((r) => ({ ...r, rolls: [...r.rolls] }));
+  for (let guard = 0; guard < 20; guard++) {
+    const t = ties(out);
+    if (!t.length) break;
+    const tied = new Set(t.flat());
+    out = out.map((r) => (tied.has(r.playerId) ? { ...r, rolls: [...r.rolls, roll()] } : r));
+  }
+  return out;
+}
+
+/** Tamanho das mesas para n jogadores: de 5, e de 4 quando precisa. Null quando não fecha (6, 7 e 11, ou menos de 4). */
+export function tableSizes(n: number): number[] | null {
+  if (n < 4) return null;
+  const tables = Math.ceil(n / 5);
+  const fours = tables * 5 - n;
+  if (fours > tables) return null;
+  return Array.from({ length: tables }, (_, i) => (i < tables - fours ? 5 : 4));
+}
+
+/** Embaralha (Fisher-Yates) com o gerador seguro. */
+export function shuffle<T>(list: T[]): T[] {
+  const a = [...list];
+  const buf = new Uint32Array(1);
+  for (let i = a.length - 1; i > 0; i--) {
+    crypto.getRandomValues(buf);
+    const j = buf[0] % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Vence a mesa quem tem mais VP, com pelo menos 2. Empate no topo: ninguém vence. */
+export function tableWinner(seats: { playerId: number; vp: number | null }[]): number | null {
+  const scored = seats.filter((s) => s.vp != null) as { playerId: number; vp: number }[];
+  if (!scored.length) return null;
+  const top = Math.max(...scored.map((s) => s.vp));
+  const atTop = scored.filter((s) => s.vp === top);
+  return top >= 2 && atTop.length === 1 ? atTop[0].playerId : null;
+}
+
+/** Confere os VP de uma mesa: meio em meio ponto, e no máximo 1 VP por jogador da mesa no total. */
+export function tableVpError(vps: number[], players: number): string | null {
+  if (vps.some((v) => !Number.isFinite(v) || v < 0)) return "VP inválido.";
+  if (vps.some((v) => Math.round(v * 2) !== v * 2)) return "VP vai de meio em meio ponto (2,5).";
+  const total = vps.reduce((a, b) => a + b, 0);
+  if (total > players) return `A mesa tem ${players} jogadores, então soma no máximo ${players} VP (está somando ${String(total).replace(".", ",")}).`;
+  return null;
+}
+
+/** Relógio de uma mesa: quanto já passou, em milissegundos, descontando as pausas. */
+export type ClockState = { durationMin: number; startedAt: number | null; pausedAt: number | null; pausedMs: number };
+
+export function clockElapsed(c: ClockState, now: number): number {
+  if (c.startedAt == null) return 0;
+  return Math.max(0, (c.pausedAt ?? now) - c.startedAt - c.pausedMs);
+}
+
+export function clockRemaining(c: ClockState, now: number): number {
+  return c.durationMin * 60_000 - clockElapsed(c, now);
+}

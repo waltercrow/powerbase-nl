@@ -200,7 +200,7 @@ export const notifications = pgTable(
   (t) => [index("notifications_player_idx").on(t.playerId, t.readAt)],
 );
 
-/** Quem sentou em qual mesa num dia de jogo. O VP da mesa é opcional. */
+/** Quem sentou em qual mesa num dia de jogo. round é a partida da noite (1ª, 2ª...), tableNumber a mesa dentro dela. O VP é lançado depois. */
 export const tableSeats = pgTable(
   "table_seats",
   {
@@ -215,8 +215,28 @@ export const tableSeats = pgTable(
       .notNull()
       .references(() => players.id, { onDelete: "cascade" }),
     vp: doublePrecision("vp"),
+    /** Resultado do d30 no sorteio dos lugares. Sem valor: quem venceu a mesa anterior e escolheu o lugar, ou sorteio antigo. */
+    roll: integer("roll"),
   },
   (t) => [index("table_seats_day_idx").on(t.gameDayId)],
+);
+
+/** Relógio de cada mesa (tempo de partida, 2 horas por padrão). O tempo corrido é calculado a partir destes campos. */
+export const tableClocks = pgTable(
+  "table_clocks",
+  {
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull(),
+    tableNumber: integer("table_number").notNull(),
+    durationMin: integer("duration_min").notNull().default(120),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    /** Milissegundos já passados em pausa. */
+    pausedMs: integer("paused_ms").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
 );
 
 /** Cartas que o jogador tem para trocar ou procura. */

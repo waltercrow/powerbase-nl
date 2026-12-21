@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { grantAward, revokeAward } from "@/app/actions/awards";
 import { deleteGameDay, saveResults, updateGameDay } from "@/app/actions/gamedays";
+import { announceResults, remindDecks } from "@/app/actions/seating";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { awardCatalog } from "@/lib/awardCatalog";
 import type { AwardDef } from "@/lib/awards";
+import { WEEKDAYS, capitalize, longDate, weekday } from "@/lib/dates";
+import { tableWinner } from "@/lib/seating";
+import { Mesas, type RoundRow } from "./Mesas";
 
 export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
@@ -32,18 +36,98 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       .where(eq(schema.playerAwards.gameDayId, day.id))
       .orderBy(asc(schema.playerAwards.createdAt)),
   ]);
+  const [seats, marked, pendingChanges] = await Promise.all([
+    db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, day.id)),
+    db.select({ playerId: schema.availability.playerId }).from(schema.availability).where(eq(schema.availability.date, day.date)),
+    db
+      .select({ id: schema.deckChangeRequests.id })
+      .from(schema.deckChangeRequests)
+      .innerJoin(schema.results, eq(schema.results.id, schema.deckChangeRequests.resultId))
+      .where(and(eq(schema.results.gameDayId, day.id), eq(schema.deckChangeRequests.status, "pendente"))),
+  ]);
   const awardByKey = await awardCatalog();
   const byPlayer = new Map(results.map((r) => [r.result.playerId, r]));
+  const nameOf = new Map(players.map((p) => [p.id, p.name]));
+
+  // Partidas da noite, montadas a partir dos lugares.
+  const rounds: RoundRow[] = [...new Set(seats.map((x) => x.round))]
+    .sort((a, b) => a - b)
+    .map((round) => ({
+      round,
+      tables: [...new Set(seats.filter((x) => x.round === round).map((x) => x.tableNumber))]
+        .sort((a, b) => a - b)
+        .map((tableNumber) => ({
+          tableNumber,
+          seats: seats
+            .filter((x) => x.round === round && x.tableNumber === tableNumber)
+            .sort((a, b) => a.seat - b.seat)
+            .map((x) => ({ playerId: x.playerId, name: nameOf.get(x.playerId) ?? "?", seat: x.seat, roll: x.roll, vp: x.vp })),
+        })),
+    }));
+  const last = rounds.at(-1);
+  const winners = last ? last.tables.map((t) => (t.seats.every((x) => x.vp != null) ? tableWinner(t.seats) : null)).filter((x): x is number => x != null) : [];
+  const preselect = last
+    ? last.tables.flatMap((t) => t.seats.map((x) => x.playerId))
+    : [...new Set([...marked.map((m) => m.playerId), ...results.map((r) => r.result.playerId)])].filter((id) => nameOf.has(id));
+
+  // Resumo da noite.
+  const played = results.map((r) => ({ ...r.result, name: nameOf.get(r.result.playerId) ?? "?" }));
+  const best = [...played].sort((a, b) => b.vp - a.vp || b.gw - a.gw)[0];
+  const mostGw = [...played].sort((a, b) => b.gw - a.gw || b.vp - a.vp)[0];
+  const tablesPlayed = new Set(seats.filter((x) => x.vp != null).map((x) => `${x.round}-${x.tableNumber}`)).size;
+  const pendingDecks = results.filter((r) => r.result.deckVersionId == null).length;
+  const awardPlayers = played.length ? players.filter((p) => byPlayer.has(p.id)) : players;
 
   return (
     <>
       <p className="muted"><Link href="/organizador/dias">Dias de jogo</Link> › {day.date.split("-").reverse().join("/")}</p>
-      <h1>Resultados do dia</h1>
+      <h1>{capitalize(WEEKDAYS[weekday(day.date)])}, {longDate(day.date)}</h1>
+      <p className="dy-sub">{day.location || "Local a definir"}{day.notes ? ` · ${day.notes}` : ""}</p>
+      <nav className="dy-steps" aria-label="Etapas do dia">
+        <a href="#mesas"><b>1</b> Mesas</a>
+        <a href="#resultados"><b>2</b> Resultados</a>
+        <a href="#conquistas"><b>3</b> Conquistas e destaques</a>
+      </nav>
+
+      <section className="card dy-sec" id="mesas">
+        <h2>Mesas</h2>
+        <p className="muted">Sorteie os lugares de cada partida e lance o VP de cada mesa. O site calcula quem venceu a mesa e soma os resultados do dia.</p>
+        <Mesas key={rounds.length} dayId={day.id} players={players.map((p) => ({ id: p.id, name: p.name }))} preselect={preselect} rounds={rounds} winners={winners} />
+      </section>
+
+      {played.length > 0 && (
+        <section className="card dy-sec dy-summary">
+          <h2>Resumo da noite</h2>
+          <div className="dy-stats">
+            <div><small>Melhor da noite</small><b>{best.name}</b><span>{String(best.vp).replace(".", ",")} VP · {best.gw} GW</span></div>
+            <div><small>Mais vitórias de mesa</small><b>{mostGw.gw ? mostGw.name : "Ninguém"}</b><span>{mostGw.gw} GW</span></div>
+            <div><small>Jogadores</small><b>{played.length}</b><span>{tablesPlayed ? `${tablesPlayed} mesas lançadas` : "totais lançados à mão"}</span></div>
+            <div><small>Deck pendente</small><b>{pendingDecks}</b><span>{pendingChanges.length ? <Link href="/organizador/pedidos">{pendingChanges.length} pedido(s) de troca</Link> : "sem pedidos de troca"}</span></div>
+          </div>
+          <div className="dy-buttons">
+            <ActionForm action={announceResults} submitLabel="Avisar que os resultados saíram">
+              <input type="hidden" name="gameDayId" value={day.id} />
+            </ActionForm>
+            {pendingDecks > 0 && (
+              <ActionForm action={remindDecks} submitLabel={`Lembrar ${pendingDecks === 1 ? "1 jogador" : `${pendingDecks} jogadores`} de informar o deck`}>
+                <input type="hidden" name="gameDayId" value={day.id} />
+              </ActionForm>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="card dy-sec" id="resultados">
+      <h2>Resultados</h2>
 
       <ActionForm action={saveResults} submitLabel="Salvar resultados">
         <input type="hidden" name="gameDayId" value={day.id} />
-        <p className="muted">Preencha só quem jogou. Mesas em branco ou 0 tira o jogador do dia. VP aceita meio ponto (2,5).</p>
-        <table>
+        <p className="muted">
+          {rounds.length
+            ? "Estes totais vêm das mesas. Mude aqui só para corrigir; um VP lançado de novo numa mesa refaz o total do jogador."
+            : "Se não sortearam as mesas pelo site, lance aqui os totais de quem jogou. Mesas em branco ou 0 tira o jogador do dia. VP aceita meio ponto (2,5)."}
+        </p>
+        <table className="dy-results">
           <thead>
             <tr><th>Jogador</th><th className="num">Mesas</th><th className="num">VP</th><th className="num">GW</th><th>Deck (o jogador informa)</th></tr>
           </thead>
@@ -51,18 +135,19 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             {players.map((p) => {
               const r = byPlayer.get(p.id);
               return (
-                <tr key={p.id}>
+                <tr key={p.id} className={r ? "played" : undefined}>
                   <td>{p.name}</td>
-                  <td className="num"><input className="small" name={`tables_${p.id}`} inputMode="numeric" defaultValue={r?.result.tables ?? ""} /></td>
-                  <td className="num"><input className="small" name={`vp_${p.id}`} inputMode="decimal" defaultValue={r ? String(r.result.vp).replace(".", ",") : ""} /></td>
-                  <td className="num"><input className="small" name={`gw_${p.id}`} inputMode="numeric" defaultValue={r?.result.gw ?? ""} /></td>
-                  <td>{r?.deckName ?? <span className="muted">{r ? "pendente" : ""}</span>}</td>
+                  <td className="num" data-label="Mesas"><input className="small" name={`tables_${p.id}`} inputMode="numeric" defaultValue={r?.result.tables ?? ""} /></td>
+                  <td className="num" data-label="VP"><input className="small" name={`vp_${p.id}`} inputMode="decimal" defaultValue={r ? String(r.result.vp).replace(".", ",") : ""} /></td>
+                  <td className="num" data-label="GW"><input className="small" name={`gw_${p.id}`} inputMode="numeric" defaultValue={r?.result.gw ?? ""} /></td>
+                  <td className="dy-deck">{r?.deckName ?? <span className="muted">{r ? "deck pendente" : ""}</span>}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </ActionForm>
+      </section>
 
       {(["conquista", "destaque"] as const).map((kind) => {
         const list = awards.filter((a) => awardByKey.get(a.award.award)?.kind === kind);
@@ -101,7 +186,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
                 Jogador
                 <select name="playerId" required defaultValue="">
                   <option value="" disabled>Escolha</option>
-                  {players.map((p) => (
+                  {awardPlayers.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
@@ -135,10 +220,15 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             <label>Observações <input name="notes" defaultValue={day.notes} /></label>
           </div>
         </ActionForm>
+      </details>
+
+      <details className="card dy-danger">
+        <summary>Apagar este dia de jogo</summary>
         <form action={deleteGameDay}>
           <input type="hidden" name="id" value={day.id} />
-          <label><input type="checkbox" name="confirm" /> Confirmo que quero apagar este dia e todos os resultados dele</label>
-          <button className="secondary" type="submit">Apagar dia de jogo</button>
+          <p className="muted">Apaga o dia com as mesas, os resultados, as conquistas e os destaques dele. Não dá para desfazer.</p>
+          <label><input type="checkbox" name="confirm" /> Confirmo que quero apagar este dia e tudo o que foi lançado nele</label>
+          <button className="danger" type="submit">Apagar dia de jogo</button>
         </form>
       </details>
     </>
