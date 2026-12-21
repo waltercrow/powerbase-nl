@@ -16,7 +16,7 @@ const PHASES = [
   { name: "Desvirar", tip: "Seus vampiros em jogo desviram e ficam prontos." },
   { name: "Master", tip: "Jogue até 1 carta master: toque nela na mão." },
   { name: "Servos", tip: "Cada vampiro desvirado pode agir. Toque numa carta de ação, ou use Bleed e Caçar no vampiro." },
-  { name: "Influência", tip: "Use as transferências: +1 de sangue custa 1 transferência e 1 de pool. Trazer da cripta custa 4." },
+  { name: "Influência", tip: "Use as transferências: +1 de sangue custa 1 transferência e 1 de pool. Trazer da cripta custa 4 transferências e 1 de pool." },
   { name: "Descarte", tip: "Se quiser, toque numa carta para descartar e comprar outra." },
 ];
 const TYPE_PT: Record<string, string> = {
@@ -248,8 +248,8 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
     });
   const fromCrypt = () =>
     update((s) => {
-      if (s.phase !== 3 || s.transfers < 4 || !s.crypt.length) return s;
-      return { ...s, transfers: s.transfers - 4, crypt: s.crypt.slice(1), uncontrolled: [...s.uncontrolled, { ...s.crypt[0], blood: 0 }], log: note(s, `trouxe ${s.crypt[0].name} da cripta (4 transferências).`) };
+      if (s.phase !== 3 || s.transfers < 4 || s.pool < 2 || !s.crypt.length) return s;
+      return { ...s, transfers: s.transfers - 4, pool: s.pool - 1, crypt: s.crypt.slice(1), uncontrolled: [...s.uncontrolled, { ...s.crypt[0], blood: 0 }], log: note(s, `trouxe ${s.crypt[0].name} da cripta (4 transferências e 1 de pool).`) };
     });
   const extraDraw = () => update((s) => ({ ...drawOne(s), log: note(s, "comprou 1 carta por efeito.") }));
 
@@ -314,7 +314,7 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
         <p className="ht-zone">
           Região não controlada · {g.uncontrolled.length}
           {ph === 3 && g.crypt.length > 0 && (
-            <button type="button" className="ht-mini" onClick={fromCrypt} disabled={g.transfers < 4}>+ Trazer da cripta (4)</button>
+            <button type="button" className="ht-mini" onClick={fromCrypt} disabled={g.transfers < 4 || g.pool < 2}>+ Trazer da cripta (4 + 1 pool)</button>
           )}
         </p>
         <div className="ht-row">

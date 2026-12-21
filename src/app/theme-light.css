@@ -133,6 +133,10 @@
 .theme-light .an-lead { color: #4b3731; }
 .theme-light .an-spot.on span { color: #292929; }
 .theme-light .an-info p { color: #372822; }
+.theme-light .rt-verdict.no { background: #dae6de33; }
+.theme-light .rt-list { color: #372822; }
+.theme-light .rt-walk-text p { color: #372822; }
+.theme-light .cola-turn span { color: #372822; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

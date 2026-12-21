@@ -9,6 +9,11 @@ export type Unit =
   | { key: string; title: string; kind: "anatomy"; variant: "vampire" | "library" }
   | { key: string; title: string; kind: "types" }
   | { key: string; title: string; kind: "disciplines" }
+  | { key: string; title: string; kind: "actions" }
+  | { key: string; title: string; kind: "block" }
+  | { key: string; title: string; kind: "rules"; page: string }
+  | { key: string; title: string; kind: "walk" }
+  | { key: string; title: string; kind: "cheat" }
   | { key: string; title: string; kind: "text"; text: string; fourTable?: boolean };
 
 export type Module = { key: string; title: string; sub: string; units: Unit[] };
@@ -59,16 +64,40 @@ export const COURSE: Module[] = [
     units: [{ key: "combate", title: "Combate passo a passo", kind: "combat" }],
   },
   {
+    key: "regras",
+    title: "Regras da partida",
+    sub: "Ações, bloqueio, torpor, política e fim de jogo.",
+    units: [
+      { key: "acoes", title: "Ações e quem bloqueia", kind: "actions" },
+      { key: "bloqueio", title: "Stealth contra intercept", kind: "block" },
+      { key: "torpor", title: "Torpor, resgate e diablerie", kind: "rules", page: "torpor" },
+      { key: "politica", title: "Política e votos", kind: "rules", page: "politica" },
+      { key: "fim", title: "Fim de jogo e pontos", kind: "rules", page: "fim" },
+    ],
+  },
+  {
     key: "deck",
     title: "Montar meu deck",
-    sub: "Cripta, biblioteca, disciplinas e testes.",
-    units: lessons("deck").map((l, i) => ({ key: `deck${i + 1}`, title: l.title, kind: "text" as const, text: l.text })),
+    sub: "Decks prontos, cripta, biblioteca e testes.",
+    units: [
+      { key: "primeiro-deck", title: "Meu primeiro deck", kind: "rules", page: "primeiro-deck" },
+      ...lessons("deck").map((l, i) => ({ key: `deck${i + 1}`, title: l.title, kind: "text" as const, text: l.text })),
+    ],
   },
   {
     key: "melhor",
     title: "Jogar melhor",
     sub: "Arquétipos, política e acordos de mesa.",
     units: lessons("melhor").map((l, i) => ({ key: `melhor${i + 1}`, title: l.title, kind: "text" as const, text: l.text })),
+  },
+  {
+    key: "revisao",
+    title: "Revisão final",
+    sub: "Um turno inteiro e a cola para levar à mesa.",
+    units: [
+      { key: "guiada", title: "Partida guiada", kind: "walk" },
+      { key: "cola", title: "Cola do turno", kind: "cheat" },
+    ],
   },
 ];
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionsUnit, BlockUnit, CheatUnit, RulePageUnit, WalkUnit } from "./RuleUnits";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveLearnProgress, unmarkLearnUnit } from "@/app/actions/learn";
@@ -206,6 +207,11 @@ function UnitView({ unit, onJump }: { unit: Unit; onJump: (key: string) => void 
   if (unit.kind === "anatomy") return <AnatomyUnit key={unit.variant} variant={unit.variant} />;
   if (unit.kind === "types") return <TypesUnit />;
   if (unit.kind === "disciplines") return <DisciplinesUnit />;
+  if (unit.kind === "actions") return <ActionsUnit />;
+  if (unit.kind === "block") return <BlockUnit />;
+  if (unit.kind === "rules") return <RulePageUnit key={unit.page} page={unit.page} />;
+  if (unit.kind === "walk") return <WalkUnit />;
+  if (unit.kind === "cheat") return <CheatUnit />;
   return (
     <div className="ap-text-unit">
       <h2>{unit.title}</h2>
