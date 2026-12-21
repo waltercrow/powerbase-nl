@@ -3,6 +3,7 @@
 import { updateProfile } from "@/app/actions/account";
 import { ActionForm } from "@/components/ActionForm";
 import { CLANS } from "@/lib/clans";
+import { useEditMode } from "./EditMode";
 
 type Props = {
   name: string;
@@ -16,10 +17,17 @@ type Props = {
 
 /** Editar perfil: nome no leaderboard, frase, clã favorito, conquista em destaque e carta de capa. */
 export function ProfileEditor({ name, bio, clan, featured, cover, awards, cards }: Props) {
+  const { editing, setEditing } = useEditMode();
+  if (!editing) {
+    return (
+      <button type="button" className="mc-edit-open" onClick={() => setEditing(true)}>
+        Editar perfil
+      </button>
+    );
+  }
   return (
-    <details className="mc-edit">
-      <summary className="btn-solid">Editar perfil</summary>
-      <ActionForm action={updateProfile} submitLabel="Salvar perfil" className="mc-edit-form">
+    <div className="mc-edit">
+      <ActionForm action={updateProfile} submitLabel="Salvar perfil" className="mc-edit-form" onDone={() => setEditing(false)}>
         <label>
           Nome no leaderboard
           <input name="name" defaultValue={name} required minLength={2} maxLength={40} />
@@ -57,6 +65,9 @@ export function ProfileEditor({ name, bio, clan, featured, cover, awards, cards 
           <small>A arte da carta vira a capa do seu perfil público.</small>
         </label>
       </ActionForm>
-    </details>
+      <button type="button" className="secondary mc-edit-cancel" onClick={() => setEditing(false)}>
+        Cancelar
+      </button>
+    </div>
   );
 }

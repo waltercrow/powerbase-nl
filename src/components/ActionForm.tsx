@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, type FormEvent, type ReactNode } from "react";
 import type { ActionState } from "@/app/actions/state";
 
 type Props = {
@@ -8,10 +8,15 @@ type Props = {
   children: ReactNode;
   submitLabel: string;
   className?: string;
+  /** Chamado quando a ação termina com sucesso (mensagem de ok). */
+  onDone?: () => void;
 };
 
-export function ActionForm({ action, children, submitLabel, className }: Props) {
+export function ActionForm({ action, children, submitLabel, className, onDone }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as ActionState);
+  useEffect(() => {
+    if (state.message && !state.error) onDone?.();
+  }, [state, onDone]);
   // Envia sem o reset automático do React 19: em caso de erro, o que foi digitado continua no formulário.
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

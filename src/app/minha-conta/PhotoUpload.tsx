@@ -2,6 +2,7 @@
 
 import { type ReactNode, useRef, useState, useTransition } from "react";
 import { removeOwnPhoto, setOwnPhoto } from "@/app/actions/players";
+import { useEditMode } from "./EditMode";
 
 const SIZE = 320;
 
@@ -23,6 +24,7 @@ export function PhotoUpload({ current, initials, badge }: { current: string | nu
   const [preview, setPreview] = useState<string | null>(current);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const { editing } = useEditMode();
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -58,6 +60,7 @@ export function PhotoUpload({ current, initials, badge }: { current: string | nu
         )}
         {badge}
       </span>
+      {editing && (
       <div>
         <strong>Foto do perfil</strong>
         <p className="muted">Aparece no leaderboard e no seu perfil. A imagem é cortada em quadrado pelo centro.</p>
@@ -74,6 +77,7 @@ export function PhotoUpload({ current, initials, badge }: { current: string | nu
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         {msg && <p className={`msg ${msg.ok ? "ok" : "error"}`}>{msg.text}</p>}
       </div>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { PhotoUpload } from "./PhotoUpload";
 import { cookies, headers } from "next/headers";
 import { signToken } from "@/lib/session";
 import { ProfileEditor } from "./ProfileEditor";
+import { EditModeProvider } from "./EditMode";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const WEEK = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
@@ -122,6 +123,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
       </div>
 
       <div className="mc-layout">
+        <EditModeProvider>
         <aside className="panel mc-card" id="perfil">
           {player.coverCardImg && <div className="mc-cover" style={{ backgroundImage: `url(${player.coverCardImg})` }} />}
           <div id="foto">
@@ -188,6 +190,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
             <Link className="btn-ghost" href={`/jogadores/${player.id}`}>Ver perfil público →</Link>
           </div>
         </aside>
+        </EditModeProvider>
 
         <div className="mc-main">
           <div className="mc-row">
