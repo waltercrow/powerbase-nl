@@ -71,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
         { href: "/organizador/registro", label: "Registro de ações" },
+        { href: "/organizador/zerar", label: "Apagar dados de teste" },
         { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
         ...(isRetroSeason() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
       ]
