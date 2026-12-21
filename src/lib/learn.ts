@@ -310,7 +310,9 @@ export const GLOSSARY: { term: string; text: string }[] = [
 // ---------- Módulo "As cartas" ----------
 // Exemplos com o texto oficial das cartas (lista de cartas da VEKN).
 
-export type Spot = { key: string; label: string; text: string; box: { top: string; left: string; width: string; height: string } };
+type Box = { top: string; left: string; width: string; height: string };
+/** box: posição na imagem da carta (a mesma dos decks, do KRCG). alt: posição na carta montada, usada se a imagem não carregar. */
+export type Spot = { key: string; label: string; text: string; box: Box; alt: Box };
 
 export const VAMPIRE_EXAMPLE = {
   name: "Anson",
@@ -324,12 +326,12 @@ export const VAMPIRE_EXAMPLE = {
 };
 
 export const VAMPIRE_SPOTS: Spot[] = [
-  { key: "nome", label: "Nome", text: "O nome do vampiro. Cada vampiro é único: se dois jogadores tiverem o mesmo em jogo, ele fica disputado.", box: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
-  { key: "cla", label: "Clã", text: "O símbolo do clã (aqui, Toreador). Muitas cartas pedem um clã para serem jogadas.", box: { top: "10%", left: "1%", width: "13%", height: "9.5%" } },
-  { key: "disc", label: "Disciplinas", text: "Os poderes do vampiro. Em minúsculas (aus, dom) é o nível inferior; em maiúsculas (CEL, PRE) é o superior. Ele só joga cartas das disciplinas que tem.", box: { top: "56.5%", left: "1%", width: "13%", height: "36%" } },
-  { key: "texto", label: "Texto", text: "Seita, título e habilidade especial. Aqui: Camarilla, príncipe de Seattle (o título dá votos) e a habilidade de ter duas ações de master.", box: { top: "80.5%", left: "18%", width: "68%", height: "16%" } },
-  { key: "cap", label: "Capacidade", text: "Quanto custa em pool para trazer o vampiro e o máximo de sangue que ele pode ter. Vampiros mais caros costumam ser mais fortes.", box: { top: "90%", left: "86.5%", width: "13%", height: "8.5%" } },
-  { key: "grupo", label: "Grupo", text: "A época do vampiro. A cripta do deck só pode ter vampiros de dois grupos vizinhos, como 1 e 2.", box: { top: "74.5%", left: "17.5%", width: "10%", height: "5%" } },
+  { key: "nome", label: "Nome", text: "O nome do vampiro. Cada vampiro é único: se dois jogadores tiverem o mesmo em jogo, ele fica disputado.", box: { top: "6%", left: "6%", width: "30%", height: "6.5%" }, alt: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
+  { key: "cla", label: "Clã", text: "O símbolo do clã (aqui, Toreador). Muitas cartas pedem um clã para serem jogadas.", box: { top: "14%", left: "5.5%", width: "12%", height: "8%" }, alt: { top: "10%", left: "1%", width: "13%", height: "9.5%" } },
+  { key: "disc", label: "Disciplinas", text: "Os poderes do vampiro. Em minúsculas (aus, dom) é o nível inferior; em maiúsculas (CEL, PRE) é o superior. Ele só joga cartas das disciplinas que tem.", box: { top: "60.5%", left: "5.5%", width: "12%", height: "29.5%" }, alt: { top: "56.5%", left: "1%", width: "13%", height: "36%" } },
+  { key: "texto", label: "Texto", text: "Seita, título e habilidade especial. Aqui: Camarilla, príncipe de Seattle (o título dá votos) e a habilidade de ter duas ações de master.", box: { top: "78.5%", left: "20%", width: "65%", height: "14.5%" }, alt: { top: "80.5%", left: "18%", width: "68%", height: "16%" } },
+  { key: "cap", label: "Capacidade", text: "Quanto custa em pool para trazer o vampiro e o máximo de sangue que ele pode ter. Vampiros mais caros costumam ser mais fortes.", box: { top: "87.3%", left: "84.5%", width: "10.5%", height: "7.4%" }, alt: { top: "90%", left: "86.5%", width: "13%", height: "8.5%" } },
+  { key: "grupo", label: "Grupo", text: "A época do vampiro. A cripta do deck só pode ter vampiros de dois grupos vizinhos, como 1 e 2.", box: { top: "75%", left: "19.5%", width: "5%", height: "4%" }, alt: { top: "74.5%", left: "17.5%", width: "10%", height: "5%" } },
 ];
 
 export const LIBRARY_EXAMPLE = {
@@ -347,11 +349,11 @@ export const LIBRARY_EXAMPLE = {
 };
 
 export const LIBRARY_SPOTS: Spot[] = [
-  { key: "nome", label: "Nome", text: "O nome da carta. O deck pode ter quantas cópias quiser, a não ser que a carta seja banida.", box: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
-  { key: "tipo", label: "Tipo", text: "O símbolo do tipo diz quando a carta é jogada: aqui é uma reação, jogada durante a ação de outro jogador. Veja todos os tipos na próxima unidade.", box: { top: "12%", left: "1%", width: "13%", height: "9.5%" } },
-  { key: "custo", label: "Custo", text: "O que você paga para jogar. Gota de sangue: sai do vampiro que joga a carta. Custo em pool: sai do seu pool. Sem símbolo, a carta é de graça.", box: { top: "81.5%", left: "1%", width: "13%", height: "14.5%" } },
-  { key: "req", label: "Requisito", text: "A disciplina, o clã ou o título que o vampiro precisa ter para jogar a carta. Aqui: Dominate.", box: { top: "45%", left: "1%", width: "13%", height: "10%" } },
-  { key: "texto", label: "Texto", text: "Primeiro vem quando a carta pode ser usada. Depois, uma linha para cada nível: [dom] é o efeito com a disciplina inferior e [DOM] com a superior. Você escolhe um dos dois, conforme o seu vampiro.", box: { top: "63%", left: "18%", width: "78%", height: "33.5%" } },
+  { key: "nome", label: "Nome", text: "O nome da carta. O deck pode ter quantas cópias quiser, a não ser que a carta seja banida.", box: { top: "4.6%", left: "5%", width: "32%", height: "6%" }, alt: { top: "1%", left: "2%", width: "80%", height: "7.2%" } },
+  { key: "tipo", label: "Tipo", text: "O símbolo do tipo diz quando a carta é jogada: aqui é uma reação, jogada durante a ação de outro jogador. Veja todos os tipos na próxima unidade.", box: { top: "14.4%", left: "5%", width: "12%", height: "10%" }, alt: { top: "12%", left: "1%", width: "13%", height: "9.5%" } },
+  { key: "custo", label: "Custo", text: "O que você paga para jogar. Gota de sangue: sai do vampiro que joga a carta. Custo em pool: sai do seu pool. Sem símbolo, a carta é de graça.", box: { top: "78%", left: "5.5%", width: "10.5%", height: "12%" }, alt: { top: "81.5%", left: "1%", width: "13%", height: "14.5%" } },
+  { key: "req", label: "Requisito", text: "A disciplina, o clã ou o título que o vampiro precisa ter para jogar a carta. Aqui: Dominate.", box: { top: "43.2%", left: "5%", width: "11.5%", height: "8.2%" }, alt: { top: "45%", left: "1%", width: "13%", height: "10%" } },
+  { key: "texto", label: "Texto", text: "Primeiro vem quando a carta pode ser usada. Depois, uma linha para cada nível: [dom] é o efeito com a disciplina inferior e [DOM] com a superior. Você escolhe um dos dois, conforme o seu vampiro.", box: { top: "62.5%", left: "21.5%", width: "71.5%", height: "31%" }, alt: { top: "63%", left: "18%", width: "78%", height: "33.5%" } },
 ];
 
 export const CARD_TYPES: { name: string; en: string; icon: CardTypeKey; text: string }[] = [

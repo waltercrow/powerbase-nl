@@ -1,18 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import { CardArt } from "@/components/CardArt";
+import { useEffect, useRef, useState } from "react";
 import { VtesCard, type VtesCardProps } from "@/components/VtesCard";
 import { VtesIcon } from "@/components/VtesIcon";
 import { discIcon, typeIcon } from "@/lib/vtesIcons";
 import { CARD_TYPES, DISCIPLINES, LIBRARY_EXAMPLE, LIBRARY_SPOTS, VAMPIRE_EXAMPLE, VAMPIRE_SPOTS, type Spot } from "@/lib/learn";
 
-/** Carta em esquema com pontos clicáveis, como um "como ler a carta". */
+/** A imagem da carta (a mesma dos decks) com pontos clicáveis, como um "como ler a carta". */
 export function AnatomyUnit({ variant }: { variant: "vampire" | "library" }) {
   const spots = variant === "vampire" ? VAMPIRE_SPOTS : LIBRARY_SPOTS;
   const [on, setOn] = useState<string>(spots[0].key);
   const spot = spots.find((s) => s.key === on)!;
   const ex = variant === "vampire" ? VAMPIRE_EXAMPLE : LIBRARY_EXAMPLE;
+  const [scanOk, setScanOk] = useState(true);
+  const img = useRef<HTMLImageElement>(null);
+  // A imagem pode falhar antes da página ficar interativa; confere ao montar.
+  useEffect(() => {
+    if (img.current?.complete && img.current.naturalWidth === 0) setScanOk(false);
+  }, []);
+  const buttons = spots.map((s: Spot, i) => (
+    <button
+      key={s.key}
+      type="button"
+      className={`an-spot ${on === s.key ? "on" : ""}`}
+      style={scanOk ? s.box : s.alt}
+      onClick={() => setOn(s.key)}
+      aria-label={s.label}
+      aria-pressed={on === s.key}
+    >
+      <span>{i + 1}</span>
+    </button>
+  ));
   return (
     <div className="an">
       <h2>{variant === "vampire" ? "Como ler um vampiro" : "Como ler uma carta da biblioteca"}</h2>
@@ -23,21 +41,16 @@ export function AnatomyUnit({ variant }: { variant: "vampire" | "library" }) {
       </p>
       <div className="an-grid">
         <div className="an-card">
-          <VtesCard {...(variant === "vampire" ? VAMPIRE_CARD : LIBRARY_CARD)}>
-            {spots.map((s: Spot, i) => (
-              <button
-                key={s.key}
-                type="button"
-                className={`an-spot ${on === s.key ? "on" : ""}`}
-                style={s.box}
-                onClick={() => setOn(s.key)}
-                aria-label={s.label}
-                aria-pressed={on === s.key}
-              >
-                <span>{i + 1}</span>
-              </button>
-            ))}
-          </VtesCard>
+          {scanOk ? (
+            <div className="an-scan">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img ref={img} src={ex.scan} alt={ex.name} onError={() => setScanOk(false)} />
+              {buttons}
+            </div>
+          ) : (
+            // Sem a imagem, a carta montada com a moldura e os símbolos oficiais.
+            <VtesCard {...(variant === "vampire" ? VAMPIRE_CARD : LIBRARY_CARD)}>{buttons}</VtesCard>
+          )}
         </div>
         <div className="an-side">
           <ol className="an-list">
@@ -54,14 +67,7 @@ export function AnatomyUnit({ variant }: { variant: "vampire" | "library" }) {
             <b>{spot.label}</b>
             <p>{spot.text}</p>
           </div>
-          <div className="an-print">
-            <CardArt name={ex.name} src={ex.scan} crypt={variant === "vampire"} />
-            <p>
-              <b>A carta impressa</b>
-              Esta é a carta como foi impressa. A versão grande, montada com a moldura e os símbolos oficiais, serve para ler cada parte. Na
-              impressa as partes ficam nos mesmos lugares; a arte e a moldura mudam de uma edição para outra.
-            </p>
-          </div>
+          <p className="an-note">A imagem é a mesma que aparece nos decks. Em outras edições a arte e a moldura mudam, mas as partes ficam nos mesmos lugares.</p>
         </div>
       </div>
     </div>
