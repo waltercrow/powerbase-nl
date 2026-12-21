@@ -3,7 +3,7 @@ import { ORGANIZER_CONTACT } from "@/lib/contact";
 import { archonConfig } from "@/lib/env";
 import { ClanMark } from "@/components/ClanMark";
 import { and, asc, desc, eq, gte } from "drizzle-orm";
-import { logoutEverywhere, markNotificationsRead, messageOrganizer, requestDeletion, updatePreferences } from "@/app/actions/account";
+import { logoutEverywhere, markNotificationsRead, messageOrganizer, reportBug, requestDeletion, updatePreferences } from "@/app/actions/account";
 import { setDisplay } from "@/app/actions/display";
 import { toggleAvailability } from "@/app/actions/calendar";
 import { ActionForm } from "@/components/ActionForm";
@@ -388,6 +388,15 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               <h3>Mandar mensagem ao organizador</h3>
               <ActionForm action={messageOrganizer} submitLabel="Enviar" className="mc-msg">
                 <textarea name="text" rows={3} maxLength={500} placeholder="Uma sugestão, uma dúvida, um aviso de que vai atrasar..." required />
+              </ActionForm>
+            </section>
+
+            <section className="panel" id="problema">
+              <h3>Reportar um problema</h3>
+              <p className="faint">O site está em beta. Algo não funcionou ou ficou estranho? Conte aqui que o organizador recebe na hora.</p>
+              <ActionForm action={reportBug} submitLabel="Enviar report" className="mc-msg">
+                <input name="where" maxLength={120} placeholder="Onde? ex.: Market Square, tela da mesa, celular" />
+                <textarea name="text" rows={3} maxLength={1000} placeholder="O que você fez e o que aconteceu (ou o que esperava que acontecesse)" required />
               </ActionForm>
             </section>
 

@@ -1785,3 +1785,5 @@ li.open .cj-chev { transform: rotate(225deg); }
 .cover-grid button { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; text-align: center; }
 .cover-grid button:hover, .cover-grid button.on { border-color: var(--accent-hi); }
 .cover-grid img { width: 100%; aspect-ratio: 358 / 500; object-fit: cover; border-radius: 6px; background: #ffffff0a; }
+.beta-tag { font-family: var(--font-sans, system-ui), sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e8c77a; border: 1px solid #e8c77a66; border-radius: 4px; padding: 1px 4px; margin-left: -4px; align-self: flex-start; margin-top: 4px; }
+.mc-msg input { margin-bottom: 8px; width: 100%; }

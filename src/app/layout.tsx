@@ -98,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/leaderboard" className="top-brand">
             <span className="pb-mark" aria-hidden />
             <span className="name">POWERBASE NL</span>
+            <span className="beta-tag" title="O site está em teste. Achou um problema? Reporte em Minha conta.">beta</span>
           </Link>
           <TopNav items={nav} organizer={organizer} />
           <div className="top-user">
