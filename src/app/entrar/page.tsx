@@ -67,7 +67,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             </>
           ) : (
             <>
-              <p className="sub">Use o código de acesso que o organizador te passou. Você não precisa criar senha aqui.</p>
+              <p className="sub">Use o código de acesso que o organizador te passou, ou o que você criou em Minha conta.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
               <GuestLogin title="Entrar com código" hint="Perdeu o código? Peça um novo ao organizador." startOpen />
               <p className="foot">Em breve dá para entrar direto com seu VEKN ID.</p>
