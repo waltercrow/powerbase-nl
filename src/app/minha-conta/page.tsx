@@ -108,6 +108,8 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
   // Agenda: os próximos sábados e os dias de jogo já marcados, até 4.
   const closed = new Map(upcoming.map((d) => [d.date, d]));
   const markedSet = new Set(marked.map((m) => m.date));
+  const allMarks = await db.select({ date: schema.availability.date }).from(schema.availability).where(gte(schema.availability.date, today));
+  const countOn = (d: string) => allMarks.filter((m) => m.date === d).length;
   const dates = new Set(upcoming.map((d) => d.date));
   // Próximos fins de semana (sábado e domingo), mais os dias de jogo já marcados.
   for (let i = 0, d = today; dates.size < 12 && i < 60; i++, d = addDays(d, 1)) if ([0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) dates.add(d);
@@ -273,6 +275,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
                       <b>{d.slice(8)}</b>
                       <small>{MONTHS[w.getUTCMonth()].slice(0, 3)}</small>
                       <span className="st">{on ? (day ? "✓ Vou · jogo marcado" : "✓ Posso") : day ? "Jogo marcado · marcar" : "Marcar"}</span>
+                      {countOn(d) > 0 && <span className="mc-day-n">{countOn(d) === 1 ? "1 pode" : `${countOn(d)} podem`}</span>}
                     </button>
                   </form>
                 );

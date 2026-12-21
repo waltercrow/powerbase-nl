@@ -287,7 +287,7 @@ img.avatar { object-fit: cover; }
 .cal-day.game { background: linear-gradient(180deg, #5a0a16aa, #2a0710aa); border-color: #c4182f88; }
 .cal-day.sel { outline: 2px solid #fff; outline-offset: 1px; }
 .cal-day .tag { font-size: 11px; font-weight: 700; color: #ffd9de; }
-.cal-day .votes { margin-top: auto; font-size: 11px; color: var(--dim); }
+.cal-day .votes { margin-top: auto; font-size: 11px; font-weight: 600; color: #e8c77a; }
 .seal { display: inline-block; width: 22px; height: 22px; background: var(--gold); -webkit-mask: url(/selo-quorum.png) center / contain no-repeat; mask: url(/selo-quorum.png) center / contain no-repeat; }
 .cal-day .seal { position: absolute; top: 7px; right: 7px; }
 .seal.big { width: 26px; height: 26px; margin-left: 10px; vertical-align: -5px; }
@@ -1787,3 +1787,4 @@ li.open .cj-chev { transform: rotate(225deg); }
 .cover-grid img { width: 100%; aspect-ratio: 358 / 500; object-fit: cover; border-radius: 6px; background: #ffffff0a; }
 .beta-tag { font-family: var(--font-sans, system-ui), sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e8c77a; border: 1px solid #e8c77a66; border-radius: 4px; padding: 1px 4px; margin-left: -4px; align-self: flex-start; margin-top: 4px; }
 .mc-msg input { margin-bottom: 8px; width: 100%; }
+.mc-day-n { display: block; margin-top: 2px; font-size: 11px; color: #e8c77a; }
