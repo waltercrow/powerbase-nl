@@ -154,6 +154,7 @@
 .theme-light .mz-sheet { border: 1px solid #0000001f; }
 .theme-light .cj-row:hover { background: #00000006; }
 .theme-light .cj-tag.danger { color: #a80015; }
+.theme-light .cj-tag.ok { color: #2fa664; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

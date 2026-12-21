@@ -52,10 +52,12 @@ function Msg({ state }: { state: ActionState }) {
 }
 
 /** Mensagem pronta para o WhatsApp, com o código ou o link de acesso. */
-function Share({ name, code, link }: { name: string; code?: string; link?: string }) {
+function Share({ name, code, link, vekn }: { name: string; code?: string; link?: string; vekn?: boolean }) {
   const [copied, setCopied] = useState(false);
   const site = typeof window === "undefined" ? "" : window.location.origin;
-  const text = link
+  const text = vekn && code
+    ? `Olá, ${first(name)}! Seu cadastro no Powerbase NL está pronto. Entre em ${site}/entrar e toque em "Entrar com VEKN ID", com a sua conta do Archon. Se der algum problema, use o código ${code}.`
+    : link
     ? `Olá, ${first(name)}! Toque neste link para entrar no Powerbase NL (vale por 7 dias): ${link}`
     : `Olá, ${first(name)}! Seu acesso ao Powerbase NL: entre em ${site}/entrar e use o código ${code}. Guarde o código, ele não aparece de novo.`;
   return (
@@ -83,7 +85,7 @@ function Share({ name, code, link }: { name: string; code?: string; link?: strin
   );
 }
 
-function NewPlayer({ players }: { players: AdminPlayer[] }) {
+function NewPlayer({ players, archon }: { players: AdminPlayer[]; archon: boolean }) {
   const { state, onSubmit, pending } = useForm(createPlayer);
   const [name, setName] = useState("");
   const [vekn, setVekn] = useState("");
@@ -95,11 +97,13 @@ function NewPlayer({ players }: { players: AdminPlayer[] }) {
   }, [name, players]);
   const veknDup = vekn.trim() ? players.find((p) => p.veknId === vekn.trim()) : undefined;
   const created = state.code ? state.message?.replace(/ cadastrado\.$/, "") : undefined;
+  const [sentVekn, setSentVekn] = useState(false);
 
   return (
     <section className="panel cj-new">
       <h3>Cadastrar jogador</h3>
-      <form onSubmit={onSubmit}>
+      <form onSubmit={(e) => { setSentVekn(Boolean(vekn.trim())); onSubmit(e); }}>
+        {archon && <p className="faint cj-tip">Com o VEKN ID já preenchido, o jogador entra com a conta do Archon e fica vinculado na hora. Sem VEKN ID, ele entra com o código e você coloca o ID depois, aqui na lista.</p>}
         <div className="cj-fields">
           <label>
             Nome e sobrenome
@@ -123,7 +127,7 @@ function NewPlayer({ players }: { players: AdminPlayer[] }) {
       {state.code && created && (
         <>
           <p className="msg ok">{created} foi cadastrado. Mande o acesso:</p>
-          <Share name={created} code={state.code} />
+          <Share name={created} code={state.code} vekn={archon && sentVekn} />
         </>
       )}
     </section>
@@ -206,7 +210,7 @@ function EditPlayer({ p, me }: { p: AdminPlayer; me: number }) {
   );
 }
 
-export function PlayersAdmin({ players, me, year }: { players: AdminPlayer[]; me: number; year: string }) {
+export function PlayersAdmin({ players, me, year, archon }: { players: AdminPlayer[]; me: number; year: string; archon: boolean }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<FilterKey>("ativos");
   const [open, setOpen] = useState<number | null>(null);
@@ -216,7 +220,7 @@ export function PlayersAdmin({ players, me, year }: { players: AdminPlayer[]; me
 
   return (
     <>
-      <NewPlayer players={players} />
+      <NewPlayer players={players} archon={archon} />
 
       <section className="cj-list">
         <div className="cj-tools">
@@ -246,6 +250,7 @@ export function PlayersAdmin({ players, me, year }: { players: AdminPlayer[]; me
                     </small>
                   </span>
                   <span className="cj-tags">
+                    {p.archon && <span className="cj-tag ok">Archon vinculado</span>}
                     {p.isOrganizer && <span className="cj-tag">organizador</span>}
                     {!p.active && <span className="cj-tag muted">inativo</span>}
                     {p.deletionRequestedAt && <span className="cj-tag danger">pediu exclusão</span>}

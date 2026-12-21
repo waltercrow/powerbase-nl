@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
+import { archonConfig } from "@/lib/env";
 import { photoVersions } from "@/lib/queries";
 import { PlayersAdmin, type AdminPlayer } from "./PlayersAdmin";
 
@@ -51,7 +52,7 @@ export default async function CadastroJogadoresPage() {
           </p>
         </div>
       </div>
-      <PlayersAdmin players={list} me={me.id} year={year} />
+      <PlayersAdmin players={list} me={me.id} year={year} archon={archonConfig() != null} />
     </>
   );
 }

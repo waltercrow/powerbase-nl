@@ -1670,3 +1670,5 @@ li.open .cj-chev { transform: rotate(225deg); }
   .cj-fields > button { width: 100%; }
   .cj-tools input[type=search] { max-width: none; }
 }
+.cj-tip { margin: -6px 0 14px; font-size: 13px; }
+.cj-tag.ok { border-color: #3f9b6a88; color: #6fd39b; }

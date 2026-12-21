@@ -3,7 +3,6 @@ import { ClanMark } from "@/components/ClanMark";
 import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { logoutEverywhere, markNotificationsRead, messageOrganizer, requestDeletion, updatePreferences } from "@/app/actions/account";
 import { setDisplay } from "@/app/actions/display";
-import { setOwnVeknId } from "@/app/actions/players";
 import { toggleAvailability } from "@/app/actions/calendar";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
@@ -140,11 +139,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
             <div id="vekn">
               <dt>VEKN ID</dt>
               <dd>
-                {player.veknId ?? (
-                  <ActionForm action={setOwnVeknId} submitLabel="Salvar" className="mc-vekn">
-                    <input name="veknId" inputMode="numeric" required placeholder="ex.: 3200322" aria-label="VEKN ID" />
-                  </ActionForm>
-                )}
+                {player.veknId ?? <span className="faint">Ainda não cadastrado. Quando você tirar o seu, o organizador coloca aqui.</span>}
               </dd>
             </div>
             <div>

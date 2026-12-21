@@ -77,20 +77,6 @@ export async function regenerateCode(_prev: ActionState, formData: FormData): Pr
   return { message: "Novo código gerado. O anterior deixou de valer.", code };
 }
 
-/** O próprio jogador informa o VEKN ID, se ainda não tiver um cadastrado. */
-export async function setOwnVeknId(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const player = await requirePlayer();
-  if (player.veknId) return { error: "Seu VEKN ID já está cadastrado." };
-  const veknId = readVeknId(formData);
-  if (!veknId) return { error: "Informe o VEKN ID." };
-  if (veknId === "invalid") return { error: "VEKN ID deve ter só números (5 a 8 dígitos)." };
-  if (await veknIdTaken(veknId, player.id)) return { error: "Esse VEKN ID já está em outro jogador." };
-  const db = await getDb();
-  await db.update(schema.players).set({ veknId }).where(eq(schema.players.id, player.id));
-  revalidatePath("/minha-conta");
-  return { message: "VEKN ID salvo." };
-}
-
 const MAX_PHOTO_BYTES = 300_000;
 
 /** Salva a foto do próprio jogador. Chega como JPEG em base64, já recortado e reduzido no navegador. */
