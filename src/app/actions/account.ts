@@ -1,0 +1,111 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { and, eq, isNull } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { requirePlayer } from "@/lib/auth";
+import { cryptInfo } from "@/lib/cardInfo";
+import { CLANS } from "@/lib/clans";
+import { notifyOrganizers } from "@/lib/notify";
+import { endSession } from "@/lib/session";
+import type { ActionState } from "./state";
+
+/** Nome, frase, clã favorito, conquista em destaque e carta de capa. */
+export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 40) return { error: "O nome precisa ter de 2 a 40 letras." };
+  const bio = String(formData.get("bio") ?? "").trim().slice(0, 120);
+  const clan = String(formData.get("clan") ?? "");
+  const favoriteClan = CLANS.some((c) => c.name === clan) ? clan : null;
+  const featuredAward = String(formData.get("featuredAward") ?? "") || null;
+  const coverName = String(formData.get("cover") ?? "").trim().slice(0, 80);
+
+  const db = await getDb();
+  let coverCardImg: string | null = player.coverCardImg;
+  if (coverName !== (player.coverCardName ?? "")) {
+    coverCardImg = null;
+    if (coverName) {
+      // Procura a carta nas listas do playgroup para achar o id e buscar a arte.
+      const versions = await db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions);
+      const hit = versions.flatMap((v) => v.cards).find((c) => c.name.toLowerCase() === coverName.toLowerCase());
+      if (hit) coverCardImg = (await cryptInfo([hit.id])).get(hit.id)?.img || null;
+    }
+  }
+  if (featuredAward) {
+    const [own] = await db
+      .select({ id: schema.playerAwards.id })
+      .from(schema.playerAwards)
+      .where(and(eq(schema.playerAwards.playerId, player.id), eq(schema.playerAwards.award, featuredAward)));
+    if (!own && !featuredAward.startsWith("auto:")) return { error: "Escolha uma conquista que você já tem." };
+  }
+  await db
+    .update(schema.players)
+    .set({ name, bio, favoriteClan, featuredAward, coverCardName: coverName || null, coverCardImg })
+    .where(eq(schema.players.id, player.id));
+  revalidatePath("/", "layout");
+  return { message: "Perfil salvo." };
+}
+
+/** Preferências: decks novos privados, histórico no perfil e meta do ano. */
+export async function updatePreferences(formData: FormData) {
+  const player = await requirePlayer();
+  const goal = Number(formData.get("yearGoal"));
+  const db = await getDb();
+  await db
+    .update(schema.players)
+    .set({
+      newDecksPrivate: formData.get("newDecksPrivate") === "on",
+      showHistory: formData.get("showHistory") === "on",
+      yearGoal: Number.isInteger(goal) && goal > 0 && goal <= 60 ? goal : null,
+    })
+    .where(eq(schema.players.id, player.id));
+  revalidatePath("/", "layout");
+  redirect("/minha-conta?ok=preferencias#preferencias");
+}
+
+/** Marca todos os avisos como lidos. */
+export async function markNotificationsRead() {
+  const player = await requirePlayer();
+  const db = await getDb();
+  await db
+    .update(schema.notifications)
+    .set({ readAt: new Date() })
+    .where(and(eq(schema.notifications.playerId, player.id), isNull(schema.notifications.readAt)));
+  revalidatePath("/", "layout");
+}
+
+/** Mensagem ou sugestão para o organizador. Chega no sininho dele. */
+export async function messageOrganizer(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const text = String(formData.get("text") ?? "").trim().slice(0, 500);
+  if (text.length < 3) return { error: "Escreva a mensagem." };
+  await notifyOrganizers(`Mensagem de ${player.name}: “${text}”`, `/jogadores/${player.id}`);
+  return { message: "Mensagem enviada ao organizador." };
+}
+
+/** Desconecta todos os aparelhos, inclusive este. */
+export async function logoutEverywhere() {
+  const player = await requirePlayer();
+  const db = await getDb();
+  await db
+    .update(schema.players)
+    .set({ sessionVersion: player.sessionVersion + 1 })
+    .where(eq(schema.players.id, player.id));
+  await endSession();
+  redirect("/entrar");
+}
+
+/** Pede a exclusão da conta. O organizador recebe o pedido e decide. */
+export async function requestDeletion(formData: FormData) {
+  const player = await requirePlayer();
+  const cancel = formData.get("cancel") === "1";
+  const db = await getDb();
+  await db
+    .update(schema.players)
+    .set({ deletionRequestedAt: cancel ? null : new Date() })
+    .where(eq(schema.players.id, player.id));
+  if (!cancel) await notifyOrganizers(`${player.name} pediu para excluir a conta.`, "/organizador/jogadores");
+  redirect("/minha-conta#dados");
+}

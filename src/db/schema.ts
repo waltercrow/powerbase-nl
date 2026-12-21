@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -23,6 +24,25 @@ export const players = pgTable(
     accessCodeHash: text("access_code_hash"),
     isOrganizer: boolean("is_organizer").notNull().default(false),
     active: boolean("active").notNull().default(true),
+    /** Frase curta que aparece no perfil. */
+    bio: text("bio").notNull().default(""),
+    /** Clã favorito (nome em inglês, como no jogo). */
+    favoriteClan: text("favorite_clan"),
+    /** Conquista escolhida para aparecer ao lado do nome (chave da conquista). */
+    featuredAward: text("featured_award"),
+    /** Carta de capa do perfil. */
+    coverCardName: text("cover_card_name"),
+    coverCardImg: text("cover_card_img"),
+    /** Decks importados já entram como lista privada. */
+    newDecksPrivate: boolean("new_decks_private").notNull().default(false),
+    /** Mostra o histórico de dias no perfil público. */
+    showHistory: boolean("show_history").notNull().default(true),
+    /** Meta pessoal de dias de jogo no ano. */
+    yearGoal: integer("year_goal"),
+    /** Aumenta para desconectar todos os aparelhos. */
+    sessionVersion: integer("session_version").notNull().default(0),
+    /** Quando o jogador pediu para excluir a conta. */
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("players_access_code_idx").on(t.accessCodeHash)],
@@ -32,6 +52,8 @@ export const gameDays = pgTable("game_days", {
   id: serial("id").primaryKey(),
   date: date("date", { mode: "string" }).notNull(),
   location: text("location").notNull().default(""),
+  /** Horário de início (HH:MM), usado na agenda. Vazio quando não definido. */
+  startTime: text("start_time").notNull().default(""),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -44,6 +66,14 @@ export const decks = pgTable("decks", {
   name: text("name").notNull(),
   source: text("source").notNull(),
   sourceUrl: text("source_url"),
+  /** Lista privada: o nome do deck continua aparecendo, mas as cartas só o dono e o organizador veem. */
+  isPrivate: boolean("is_private").notNull().default(false),
+  /** Arquétipo escolhido pelo dono (Stealth Bleed, Wall...). */
+  archetype: text("archetype"),
+  /** Notas que só o dono vê. */
+  notes: text("notes").notNull().default(""),
+  /** Deck que aparece em destaque no perfil. No máximo um por jogador. */
+  isMain: boolean("is_main").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -73,12 +103,220 @@ export const results = pgTable(
     tables: integer("tables").notNull(),
     vp: doublePrecision("vp").notNull(),
     gw: integer("gw").notNull(),
+    /** Tournament points (TP) do dia: pela colocação em VP em cada mesa (60, 48, 36, 24, 12). */
+    tp: doublePrecision("tp").notNull().default(0),
     deckVersionId: integer("deck_version_id").references(() => deckVersions.id, {
       onDelete: "set null",
     }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("results_day_player_idx").on(t.gameDayId, t.playerId)],
+);
+
+/** Foto do jogador (JPEG quadrado, já reduzido no navegador), guardada em base64. */
+export const playerPhotos = pgTable("player_photos", {
+  playerId: integer("player_id")
+    .primaryKey()
+    .references(() => players.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Dias em que o jogador marcou que pode jogar (o "voto" no calendário). */
+export const availability = pgTable(
+  "availability",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.date] }), index("availability_date_idx").on(t.date)],
+);
+
+/** Conquistas de jogadas de V:TES entregues pelo organizador. Podem se repetir. */
+export const playerAwards = pgTable(
+  "player_awards",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    award: text("award").notNull(),
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    /** Data do feito, quando não é ligado a um dia de jogo (entrega pela aba Conquistas). */
+    date: date("date", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("player_awards_player_idx").on(t.playerId)],
+);
+
+/** Conquistas criadas pelo organizador, além das que vêm prontas no código. Chave nas entregas: "c<id>". */
+export const achievementDefs = pgTable("achievement_defs", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Pedido do jogador para trocar o deck de um dia já travado. O organizador aprova ou recusa. */
+export const deckChangeRequests = pgTable(
+  "deck_change_requests",
+  {
+    id: serial("id").primaryKey(),
+    resultId: integer("result_id")
+      .notNull()
+      .references(() => results.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    fromVersionId: integer("from_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
+    toVersionId: integer("to_version_id")
+      .notNull()
+      .references(() => deckVersions.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull().default(""),
+    /** pendente, aprovado ou recusado */
+    status: text("status").notNull().default("pendente"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("deck_change_requests_status_idx").on(t.status)],
+);
+
+/** Avisos do sininho. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    href: text("href").notNull().default(""),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_player_idx").on(t.playerId, t.readAt)],
+);
+
+/** Quem sentou em qual mesa num dia de jogo. round é a partida da noite (1ª, 2ª...), tableNumber a mesa dentro dela. O VP é lançado depois. */
+export const tableSeats = pgTable(
+  "table_seats",
+  {
+    id: serial("id").primaryKey(),
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull().default(1),
+    tableNumber: integer("table_number").notNull(),
+    seat: integer("seat").notNull(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    vp: doublePrecision("vp"),
+    /** Resultado do d30 no sorteio dos lugares. Sem valor: quem venceu a mesa anterior e escolheu o lugar, ou sorteio antigo. */
+    roll: integer("roll"),
+    /** Hora em que o jogador foi eliminado da mesa (vazio: ainda na mesa). */
+    outAt: timestamp("out_at", { withTimezone: true }),
+    /** Quem ganhou o VP pela eliminação: o predador no momento em que o jogador saiu. */
+    oustedBy: integer("ousted_by"),
+  },
+  (t) => [index("table_seats_day_idx").on(t.gameDayId)],
+);
+
+/** Relógio de cada mesa (tempo de partida, 2 horas por padrão). O tempo corrido é calculado a partir destes campos. */
+export const tableClocks = pgTable(
+  "table_clocks",
+  {
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull(),
+    tableNumber: integer("table_number").notNull(),
+    durationMin: integer("duration_min").notNull().default(120),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    /** Milissegundos já passados em pausa. */
+    pausedMs: integer("paused_ms").notNull().default(0),
+    /** Campeão declarado na tela da mesa (vale no lugar da conta por VP). */
+    championId: integer("champion_id"),
+    /** Quando a mesa foi encerrada. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
+);
+
+/** Cartas que o jogador tem para trocar ou procura. */
+export const trades = pgTable(
+  "trades",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** tenho ou procuro */
+    kind: text("kind").notNull(),
+    cardName: text("card_name").notNull(),
+    count: integer("count").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("trades_card_idx").on(t.cardName)],
+);
+
+/** Mural de cartas do Market Square: o jogador pede uma carta e diz se oferece algo em troca. */
+export const cardRequests = pgTable(
+  "card_requests",
+  {
+    id: serial("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    cardName: text("card_name").notNull(),
+    count: integer("count").notNull().default(1),
+    /** O que oferece em troca. Vazio quando não oferece nada. */
+    offer: text("offer").notNull().default(""),
+    /** aberto ou combinado */
+    status: text("status").notNull().default("aberto"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("card_requests_status_idx").on(t.status)],
+);
+
+/** Resposta a um pedido: quantas cópias a pessoa leva, em que dia de jogo e o que quer em troca. */
+export const cardOffers = pgTable(
+  "card_offers",
+  {
+    id: serial("id").primaryKey(),
+    requestId: integer("request_id")
+      .notNull()
+      .references(() => cardRequests.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    count: integer("count").notNull().default(1),
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+    /** O que quer em troca. Vazio quando não quer nada. */
+    wants: text("wants").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("card_offers_request_player_idx").on(t.requestId, t.playerId)],
+);
+
+/** Unidades do curso da aba Aprender que o jogador concluiu. */
+export const learnProgress = pgTable(
+  "learn_progress",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    unit: text("unit").notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.unit] })],
 );
 
 export type Player = typeof players.$inferSelect;

@@ -8,6 +8,97 @@
       "when": 1797739494352,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797790620570,
+      "tag": "0001_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797791487548,
+      "tag": "0002_calendario",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797794347657,
+      "tag": "0003_conquistas",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797795335470,
+      "tag": "0004_conquistas_do_organizador",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797796105718,
+      "tag": "0005_pedidos_troca_deck",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797796719869,
+      "tag": "0006_deck_privado",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797797368561,
+      "tag": "0007_deck_arquetipo_notas",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797798569307,
+      "tag": "0008_conta_avisos_mesas_trocas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797800507561,
+      "tag": "0009_mural_de_cartas",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797815000186,
+      "tag": "0010_curso_aprender",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797818776957,
+      "tag": "0011_mesas_sorteio_e_relogio",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797819679592,
+      "tag": "0012_eliminacao_e_campeao",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797825940299,
+      "tag": "0013_tournament_points",
+      "breakpoints": true
     }
   ]
 }

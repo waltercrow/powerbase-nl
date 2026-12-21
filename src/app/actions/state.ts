@@ -4,4 +4,6 @@ export type ActionState = {
   message?: string;
   warnings?: string[];
   code?: string;
+  /** Link para copiar (ex.: link de acesso). */
+  link?: string;
 };

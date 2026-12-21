@@ -31,14 +31,18 @@ export async function verifyToken<T>(token: string | undefined): Promise<T | nul
   }
 }
 
-export async function startSession(playerId: number) {
-  const token = await signToken({ pid: playerId }, MAX_AGE);
+/** Abre a sessão. Com `remember`, o aparelho fica lembrado por 90 dias; sem, por 30. */
+export async function startSession(playerId: number, remember = false) {
+  const db = await getDb();
+  const [p] = await db.select({ sv: schema.players.sessionVersion }).from(schema.players).where(eq(schema.players.id, playerId));
+  const maxAge = remember ? MAX_AGE * 3 : MAX_AGE;
+  const token = await signToken({ pid: playerId, sv: p?.sv ?? 0 }, maxAge);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    maxAge,
   });
 }
 
@@ -47,9 +51,11 @@ export async function endSession() {
 }
 
 export async function currentPlayer(): Promise<Player | null> {
-  const payload = await verifyToken<{ pid: number }>((await cookies()).get(COOKIE)?.value);
+  const payload = await verifyToken<{ pid: number; sv?: number }>((await cookies()).get(COOKIE)?.value);
   if (!payload?.pid) return null;
   const db = await getDb();
   const [player] = await db.select().from(schema.players).where(eq(schema.players.id, payload.pid));
-  return player && player.active ? player : null;
+  if (!player || !player.active) return null;
+  // "Sair de todos os aparelhos" aumenta a versão; sessões antigas deixam de valer.
+  return (payload.sv ?? 0) === player.sessionVersion ? player : null;
 }

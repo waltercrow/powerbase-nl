@@ -1,0 +1,1 @@
+ALTER TABLE "results" ADD COLUMN "tp" double precision DEFAULT 0 NOT NULL;

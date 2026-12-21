@@ -1,0 +1,4 @@
+Símbolos, molduras e fontes de carta: KRCG Static (https://github.com/lionel-panhaleux/krcg-static), licença MIT.
+Fontes Philosopher, Poppins e Cabin: SIL Open Font License 1.1.
+Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with
+permission under the Dark Pack agreement (https://www.worldofdarkness.com/dark-pack). All rights reserved.

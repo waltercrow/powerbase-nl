@@ -1,86 +1,200 @@
 import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
+import { MONTHS, capitalize, longDate, shortDate, todayIso } from "@/lib/dates";
 import { parsePeriod } from "@/lib/period";
-import { availablePeriods, resultRowsForPeriod } from "@/lib/queries";
-import { computeStandings } from "@/lib/ranking";
+import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, photoVersions, resultRowsForPeriod } from "@/lib/queries";
+import { computeDeckStandings, computeStandings } from "@/lib/ranking";
+import { currentPlayer } from "@/lib/session";
+import { Filters } from "./Filters";
 
 const fmt = (n: number, digits = 1) => n.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; minimo?: string }>;
+  searchParams: Promise<{ periodo?: string; minimo?: string; aba?: string }>;
 }) {
   const sp = await searchParams;
   const period = parsePeriod(sp.periodo);
   const minTables = Math.max(0, Number(sp.minimo ?? 0) || 0);
-  const [rows, periods] = await Promise.all([resultRowsForPeriod(period), availablePeriods()]);
+  const tab = sp.aba === "decks" ? "decks" : "jogadores";
+  const today = todayIso();
+  const me = await currentPlayer();
+  const [rows, periods, summary, deckRows, missing] = await Promise.all([
+    resultRowsForPeriod(period),
+    availablePeriods(),
+    periodSummary(period, today),
+    tab === "decks" ? deckRowsForPeriod(period) : Promise.resolve([]),
+    me ? missingDeckCount(me.id) : Promise.resolve(0),
+  ]);
   const standings = computeStandings(rows, minTables);
   const below = new Set(rows.map((r) => r.playerId)).size - standings.length;
-  const link = (periodo: string) => `/leaderboard?periodo=${periodo}${minTables ? `&minimo=${minTables}` : ""}`;
+  const leader = standings[0];
+  const photos = await photoVersions(standings.map((s) => s.playerId));
+  const decks = computeDeckStandings(deckRows);
+
+  const thisYear = Number(today.slice(0, 4));
+  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1)])].sort().reverse();
+  const season = period.key === "tudo" ? "tudo" : period.key.slice(0, 4);
+  const month = period.key.length === 7 ? period.key.slice(5, 7) : "";
+  const query = (aba: string) => `/leaderboard?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}${aba === "decks" ? "&aba=decks" : ""}`;
 
   return (
-    <>
-      <h1>{period.label}</h1>
-      <p className="muted">Ordem: GW, depois VP. Empate nos dois divide a posição.</p>
+    <div className="lb">
+      {missing > 0 && (
+        <Link href="/meus-jogos" className="notice">
+          <strong>Falta escolher o deck</strong> em {missing === 1 ? "1 dia de jogo" : `${missing} dias de jogo`}. Informe em Meus jogos para ele contar no ranking de decks.
+          <span className="arrow">→</span>
+        </Link>
+      )}
 
-      <div className="card periods">
-        <strong>Período: </strong>
-        {periods.years.map((y) => (
-          <Link key={y} href={link(y)} className={period.key === y ? "on" : ""}>{y}</Link>
-        ))}
-        <Link href={link("tudo")} className={period.key === "tudo" ? "on" : ""}>Tudo</Link>
-        {periods.months.length > 0 && (
-          <form method="get" style={{ display: "inline-flex", gap: 8, marginLeft: 12 }}>
-            <select name="periodo" defaultValue={period.key.length === 7 ? period.key : ""}>
-              <option value="" disabled>Mês...</option>
-              {periods.months.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-            <input className="small" type="number" name="minimo" min={0} placeholder="mín. mesas" defaultValue={minTables || ""} />
-            <button className="secondary" type="submit">Ver</button>
-          </form>
-        )}
+      <div className="lb-head">
+        <div>
+          <h1>{month ? `${capitalize(MONTHS[Number(month) - 1])} · Temporada ${season}` : period.label}</h1>
+          {summary.lastDate && (
+            <p className="lb-sub">
+              Atualizado após o {summary.days}º dia de jogo · {longDate(summary.lastDate)}
+            </p>
+          )}
+        </div>
+        <Filters seasons={seasons} season={season} month={month} minimum={minTables} tab={tab} />
       </div>
 
-      {standings.length === 0 ? (
-        <p>Nenhum resultado nesse período.</p>
+      <div className="lb-stats">
+        <div className="stat">
+          <span className="label">Dias de jogo</span>
+          <strong>{summary.days}</strong>
+        </div>
+        <div className="stat">
+          <span className="label">Jogadores no ranking</span>
+          <strong>
+            {standings.length}
+            {below > 0 && <small> + {below} abaixo do mínimo</small>}
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="label">Líder</span>
+          <strong className="text">{leader ? leader.playerName : "—"}</strong>
+        </div>
+        <Link href="/calendario" className="stat link">
+          <span className="label">Próximo dia de jogo</span>
+          <strong className="text">
+            {summary.next
+              ? `${summary.next.date === today ? "Hoje" : shortDate(summary.next.date)}${summary.next.location ? ` · ${summary.next.location}` : ""}`
+              : "A definir"}
+          </strong>
+        </Link>
+      </div>
+
+      <div className="lb-tabs">
+        <nav>
+          <Link href={query("jogadores")} className={tab === "jogadores" ? "on" : undefined}>Jogadores</Link>
+          <Link href={query("decks")} className={tab === "decks" ? "on" : undefined}>Decks</Link>
+        </nav>
+        <a className="btn-ghost" href={`/leaderboard/csv?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}&aba=${tab}`} download>
+          Exportar CSV
+        </a>
+      </div>
+
+      {tab === "jogadores" ? (
+        standings.length === 0 ? (
+          <div className="lb-empty">Nenhum resultado nesse período.</div>
+        ) : (
+          <div className="lb-table-wrap">
+            <table className="lb-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jogador</th>
+                  <th className="num" title="Em quantos dias de jogo a pessoa jogou">Presenças</th>
+                  <th className="num" title="Total de mesas jogadas">Mesas</th>
+                  <th className="num" title="Game Wins: mesas vencidas">GW</th>
+                  <th className="num" title="Victory Points somados em todas as mesas">VP</th>
+                  <th className="num" title="Tournament Points: pontos pela colocação em VP em cada mesa">TP</th>
+                  <th className="num" title="VP dividido pelo número de mesas">Média VP</th>
+                  <th className="num" title="Mesas vencidas sobre mesas jogadas">% GW</th>
+                  <th>Deck mais jogado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {standings.map((s) => (
+                  <tr key={s.playerId} className={[s.position === 1 && "first", me?.id === s.playerId && "me"].filter(Boolean).join(" ") || undefined}>
+                    <td className={`pos p${s.position}`}>{s.position}</td>
+                    <td>
+                      <Link className="player" href={`/jogadores/${s.playerId}?periodo=${period.key}`}>
+                        <Avatar playerId={s.playerId} name={s.playerName} version={photos.get(s.playerId)} />
+                        <span>
+                          <strong>
+                            {s.playerName}
+                            {me?.id === s.playerId && <em className="you">você</em>}
+                          </strong>
+                          {s.veknId && <small>VEKN {s.veknId}</small>}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="num">{s.days}</td>
+                    <td className="num">{s.tables}</td>
+                    <td className="num gw">{s.gw}</td>
+                    <td className="num">{fmt(s.vp)}</td>
+                    <td className="num dim">{fmt(s.tp, Number.isInteger(s.tp) ? 0 : 1)}</td>
+                    <td className="num dim">{fmt(s.vpPerTable, 2)}</td>
+                    <td className="num dim">{Math.round(s.gwRate * 100)}%</td>
+                    <td>{s.topDeck ? <span className="pill">{s.topDeck}</span> : <span className="faint">sem deck</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : decks.length === 0 ? (
+        <div className="lb-empty">Nenhum deck informado nesse período.</div>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Jogador</th>
-              <th className="num">Dias</th>
-              <th className="num">Mesas</th>
-              <th className="num">GW</th>
-              <th className="num">VP</th>
-              <th className="num">VP/mesa</th>
-              <th className="num">% GW</th>
-              <th>Deck mais jogado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {standings.map((s) => (
-              <tr key={s.playerId}>
-                <td>{s.position}</td>
-                <td>
-                  <Link href={`/jogadores/${s.playerId}?periodo=${period.key}`}>{s.playerName}</Link>
-                  {s.veknId && <div className="muted"><small>VEKN {s.veknId}</small></div>}
-                </td>
-                <td className="num">{s.days}</td>
-                <td className="num">{s.tables}</td>
-                <td className="num"><strong>{s.gw}</strong></td>
-                <td className="num">{fmt(s.vp)}</td>
-                <td className="num">{fmt(s.vpPerTable, 2)}</td>
-                <td className="num">{Math.round(s.gwRate * 100)}%</td>
-                <td>{s.topDeck ?? <span className="muted">sem deck</span>}</td>
+        <div className="lb-table-wrap">
+          <table className="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Deck</th>
+                <th>Piloto</th>
+                <th className="num" title="Em quantos dias de jogo o deck foi usado">Presenças</th>
+                <th className="num">Mesas</th>
+                <th className="num" title="Game Wins: mesas vencidas">GW</th>
+                <th className="num">VP</th>
+                <th className="num" title="Mesas vencidas sobre mesas jogadas">% GW</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {decks.map((d) => (
+                <tr key={d.deckId} className={[d.position === 1 && "first", me?.id === d.playerId && "me"].filter(Boolean).join(" ") || undefined}>
+                  <td className={`pos p${d.position}`}>{d.position}</td>
+                  <td><span className="pill strong">{d.deckName}</span></td>
+                  <td>
+                    <Link className="player plain" href={`/jogadores/${d.playerId}?periodo=${period.key}`}>{d.playerName}</Link>
+                  </td>
+                  <td className="num">{d.days}</td>
+                  <td className="num">{d.tables}</td>
+                  <td className="num gw">{d.gw}</td>
+                  <td className="num">{fmt(d.vp)}</td>
+                  <td className="num dim">{Math.round(d.gwRate * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {below > 0 && <p className="muted">{below} jogador(es) abaixo do mínimo de {minTables} mesas.</p>}
-    </>
+      <details className="lb-legend">
+        <summary>O que querem dizer GW, VP e TP?</summary>
+        <dl>
+          <dt>GW</dt>
+          <dd>Game Wins, as mesas vencidas. Vence a mesa quem termina com mais VP e pelo menos 2, sozinho no topo, ou quem é declarado campeão da mesa.</dd>
+          <dt>VP</dt>
+          <dd>Victory Points. 1 por presa eliminada, mais 1 para quem fica por último na mesa. Se o tempo acaba, cada jogador ainda na mesa ganha ½.</dd>
+          <dt>TP</dt>
+          <dd>Tournament Points, pela colocação em VP em cada mesa: 60 para o 1º, 48 para o 2º, 36, 24 e 12. Na mesa de 4, o 3º lugar fica vago (60, 48, 24, 12). Quem empata divide a média. Servem de desempate depois de GW e VP, como nos torneios da VEKN.</dd>
+        </dl>
+        <p>A classificação segue a ordem dos torneios: GW, depois VP, depois TP. Os dias lançados sem mesas não têm TP.</p>
+      </details>
+      <p className="lb-foot">{tab === "jogadores" ? "Clique em um jogador para ver o histórico e a decklist." : "Só entram os dias em que o jogador informou o deck."}</p>
+    </div>
   );
 }

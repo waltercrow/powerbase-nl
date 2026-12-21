@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
@@ -17,6 +17,7 @@ export async function resultRowsForPeriod(period: Period): Promise<ResultRow[]> 
       tables: schema.results.tables,
       vp: schema.results.vp,
       gw: schema.results.gw,
+      tp: schema.results.tp,
       deckName: schema.decks.name,
     })
     .from(schema.results)
@@ -77,4 +78,167 @@ export async function playerDecks(playerId: number) {
     map.set(r.deck.id, entry);
   }
   return [...map.values()];
+}
+
+
+/** Resumo do período para os cartões da leaderboard: dias de jogo, o último e o próximo marcado. */
+export async function periodSummary(period: Period, today: string) {
+  const db = await getDb();
+  const conds: SQL[] = [lte(schema.gameDays.date, today)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  const [[played], [last], [next]] = await Promise.all([
+    db.select({ n: count() }).from(schema.gameDays).where(and(...conds)),
+    db.select({ date: schema.gameDays.date }).from(schema.gameDays).where(and(...conds)).orderBy(desc(schema.gameDays.date)).limit(1),
+    db
+      .select({ date: schema.gameDays.date, location: schema.gameDays.location })
+      .from(schema.gameDays)
+      .where(gte(schema.gameDays.date, today))
+      .orderBy(asc(schema.gameDays.date))
+      .limit(1),
+  ]);
+  return { days: played.n, lastDate: last?.date ?? null, next: next ?? null };
+}
+
+/** Versão da foto de cada jogador que tem foto (para montar a URL com cache). */
+export async function photoVersions(playerIds?: number[]): Promise<Map<number, number>> {
+  const db = await getDb();
+  const rows = await db
+    .select({ playerId: schema.playerPhotos.playerId, updatedAt: schema.playerPhotos.updatedAt })
+    .from(schema.playerPhotos)
+    .where(playerIds ? inArray(schema.playerPhotos.playerId, playerIds.length ? playerIds : [-1]) : undefined);
+  return new Map(rows.map((r) => [r.playerId, r.updatedAt.getTime()]));
+}
+
+/** Resultados com o deck usado, para o ranking de decks do período. */
+export async function deckRowsForPeriod(period: Period) {
+  const db = await getDb();
+  const conds: SQL[] = [eq(schema.players.active, true)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  return db
+    .select({
+      deckId: schema.decks.id,
+      deckName: schema.decks.name,
+      archetype: schema.decks.archetype,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(...conds));
+}
+
+/** Dias em que o jogador tem resultado lançado mas ainda não informou o deck. */
+export async function missingDeckCount(playerId: number): Promise<number> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.results)
+    .where(and(eq(schema.results.playerId, playerId), isNull(schema.results.deckVersionId)));
+  return row.n;
+}
+
+/** Todos os resultados com a data do dia de jogo, para a evolução e as conquistas do perfil. */
+export async function datedResultRows(): Promise<(ResultRow & { date: string })[]> {
+  const db = await getDb();
+  return db
+    .select({
+      date: schema.gameDays.date,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      veknId: schema.players.veknId,
+      tables: schema.results.tables,
+      vp: schema.results.vp,
+      gw: schema.results.gw,
+      tp: schema.results.tp,
+      deckName: schema.decks.name,
+    })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .innerJoin(schema.players, eq(schema.players.id, schema.results.playerId))
+    .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+    .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(eq(schema.players.active, true))
+    .orderBy(asc(schema.gameDays.date));
+}
+
+/** Datas dos dias de jogo que já aconteceram, em ordem. */
+export async function pastGameDayDates(today: string): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.select({ date: schema.gameDays.date }).from(schema.gameDays).where(lte(schema.gameDays.date, today)).orderBy(asc(schema.gameDays.date));
+  return rows.map((r) => r.date);
+}
+
+/** Data de uma entrega: a escolhida pelo organizador, ou a do dia de jogo. */
+const awardDate = sql<string | null>`coalesce(${schema.playerAwards.date}, ${schema.gameDays.date})::text`;
+
+/** Conquistas entregues pelo organizador a um jogador, com a data do dia de jogo. */
+export async function playerAwardRows(playerId: number) {
+  const db = await getDb();
+  return db
+    .select({ award: schema.playerAwards.award, note: schema.playerAwards.note, date: awardDate, createdAt: schema.playerAwards.createdAt })
+    .from(schema.playerAwards)
+    .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
+    .where(eq(schema.playerAwards.playerId, playerId))
+    .orderBy(asc(schema.playerAwards.createdAt));
+}
+
+/** Todas as conquistas e destaques entregues, com jogador e data do dia de jogo. */
+export async function allAwardRows() {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.playerAwards.id,
+      award: schema.playerAwards.award,
+      note: schema.playerAwards.note,
+      playerId: schema.players.id,
+      playerName: schema.players.name,
+      date: awardDate,
+    })
+    .from(schema.playerAwards)
+    .innerJoin(schema.players, eq(schema.players.id, schema.playerAwards.playerId))
+    .leftJoin(schema.gameDays, eq(schema.gameDays.id, schema.playerAwards.gameDayId))
+    .where(eq(schema.players.active, true))
+    .orderBy(asc(awardDate), asc(schema.playerAwards.createdAt));
+}
+
+/** Pedidos de troca de deck, com jogador, data do dia e nomes dos decks. */
+export async function deckChangeRequestRows(opts: { playerId?: number; status?: string } = {}) {
+  const db = await getDb();
+  const conds: SQL[] = [];
+  if (opts.playerId) conds.push(eq(schema.deckChangeRequests.playerId, opts.playerId));
+  if (opts.status) conds.push(eq(schema.deckChangeRequests.status, opts.status));
+  const rows = await db
+    .select({ req: schema.deckChangeRequests, playerName: schema.players.name, date: schema.gameDays.date })
+    .from(schema.deckChangeRequests)
+    .innerJoin(schema.players, eq(schema.players.id, schema.deckChangeRequests.playerId))
+    .innerJoin(schema.results, eq(schema.results.id, schema.deckChangeRequests.resultId))
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .where(conds.length ? and(...conds) : undefined)
+    .orderBy(desc(schema.deckChangeRequests.createdAt));
+  const ids = [...new Set(rows.flatMap((r) => [r.req.fromVersionId, r.req.toVersionId]).filter((v): v is number => v != null))];
+  const names = new Map<number, string>();
+  if (ids.length) {
+    const vs = await db
+      .select({ id: schema.deckVersions.id, version: schema.deckVersions.version, name: schema.decks.name })
+      .from(schema.deckVersions)
+      .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+      .where(inArray(schema.deckVersions.id, ids));
+    for (const v of vs) names.set(v.id, `${v.name} · v${v.version}`);
+  }
+  return rows.map((r) => ({ ...r, fromName: r.req.fromVersionId ? names.get(r.req.fromVersionId) ?? "—" : "Nenhum", toName: names.get(r.req.toVersionId) ?? "—" }));
+}
+
+/** Quantos pedidos de troca de deck esperam o organizador. */
+export async function pendingDeckChangeCount(): Promise<number> {
+  const db = await getDb();
+  const [{ n }] = await db.select({ n: count() }).from(schema.deckChangeRequests).where(eq(schema.deckChangeRequests.status, "pendente"));
+  return n;
 }
