@@ -122,12 +122,6 @@
 .theme-light .ap-ph.on { background: linear-gradient(180deg, #3a0a12, #f5f2f3); }
 .theme-light .ap-watch { color: #513e1a; }
 .theme-light .ap-act-text { color: #372822; }
-.theme-light .ap-door { border: 1px solid #0000001a; background: linear-gradient(160deg, #f2e1e3cc, #f7f4f5 70%); }
-.theme-light .ap-door.gold { background: linear-gradient(160deg, #f3eee9cc, #f7f4f5 70%); }
-.theme-light .ap-door.blue { background: linear-gradient(160deg, #e9eef2cc, #f7f4f5 70%); }
-.theme-light .ap-door p { color: #4b3731; }
-.theme-light .ap-lessons li.read::before { color: #3e945e; }
-.theme-light .ap-lessons p { color: #4b3731; }
 .theme-light .ap-dialog { border: 1px solid #00000022; }
 .theme-light .ap-gloss dd { color: #4b3731; }
 .theme-light .ap-badge-icon { background: #0000000d; border: 1.5px dashed #00000033; }
