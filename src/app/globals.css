@@ -758,7 +758,7 @@ h2 .md-star { margin-right: 8px; }
 .mc-card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
 .mc-card-actions .btn-ghost { margin: 0; }
 .mc-edit { width: 100%; }
-.mc-edit summary { list-style: none; display: inline-block; cursor: pointer; padding: 7px 14px; border-radius: 8px; font-size: 13px; color: #fff; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); }
+.mc-edit summary, .mc-edit-open { list-style: none; display: inline-block; cursor: pointer; padding: 7px 14px; border-radius: 8px; font-size: 13px; color: #fff; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); }
 .mc-edit summary::-webkit-details-marker { display: none; }
 .mc-edit[open] summary { background: transparent; border: 1px solid #ffffff2e; }
 .mc-edit-form { display: grid; gap: 10px; margin-top: 14px; text-align: left; }
@@ -1767,3 +1767,5 @@ li.open .cj-chev { transform: rotate(225deg); }
 .cj-delete button.danger { justify-self: start; }
 .notice.pf-self { display: block; }
 .notice.pf-self a { color: inherit; text-decoration: underline; }
+.mc-edit-open { border: 0; font-weight: 500; }
+.mc-edit-cancel { width: 100%; margin-top: 8px; }
