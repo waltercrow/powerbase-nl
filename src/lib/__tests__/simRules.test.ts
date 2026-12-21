@@ -43,11 +43,15 @@ describe("simRules", () => {
 
   it("mescla só a versão avançada com a base do mesmo vampiro", () => {
     expect(baseName("Theo Bell (G2 ADV)")).toBe("Theo Bell (G2)");
-    expect(canMerge("Theo Bell (G2)", "Theo Bell (G2 ADV)")).toBe(true);
-    expect(canMerge("Theo Bell (G2 ADV)", "Theo Bell (G2)")).toBe(true);
-    expect(canMerge("Theo Bell (G6)", "Theo Bell (G2 ADV)")).toBe(false);
-    expect(canMerge("Kemintiri (ADV)", "Kemintiri")).toBe(true);
-    expect(canMerge("Theo Bell (G2)", "Theo Bell (G2)")).toBe(false);
+    expect(canMerge({ name: "Theo Bell (G2)" }, { name: "Theo Bell (G2 ADV)" })).toBe(true);
+    expect(canMerge({ name: "Theo Bell (G2 ADV)" }, { name: "Theo Bell (G2)" })).toBe(true);
+    expect(canMerge({ name: "Theo Bell (G6)" }, { name: "Theo Bell (G2 ADV)" })).toBe(false);
+    expect(canMerge({ name: "Kemintiri (ADV)" }, { name: "Kemintiri" })).toBe(true);
+    expect(canMerge({ name: "Theo Bell (G2)" }, { name: "Theo Bell (G2)" })).toBe(false);
+    // O deck guarda o nome impresso: "Theo Bell" nas duas versões. Quem diz qual é avançado é o KRCG.
+    expect(canMerge({ name: "Theo Bell", group: "2" }, { name: "Theo Bell", group: "2", adv: true })).toBe(true);
+    expect(canMerge({ name: "Theo Bell", group: "6" }, { name: "Theo Bell", group: "2", adv: true })).toBe(false);
+    expect(canMerge({ name: "Theo Bell", group: "2" }, { name: "Theo Bell", group: "2" })).toBe(false);
   });
 
   it("sabe quem pode virar anarch e quanto custa", () => {

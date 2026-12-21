@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CardArt } from "@/components/CardArt";
 import { VtesIcon } from "@/components/VtesIcon";
 import { discIcon, typeIcon, typeKeys } from "@/lib/vtesIcons";
-import { anarchCost, canMerge, fx, isAdvanced, isAnarch, isOutOfTurn, isTitled, isTrifle, isUnique, kindOf } from "@/lib/simRules";
+import { anarchCost, canMerge, fx, isAdvanced, isAdvancedCard, isAnarch, isOutOfTurn, isTitled, isTrifle, isUnique, kindOf } from "@/lib/simRules";
 
-export type TestCrypt = { id: number; name: string; count: number; capacity: number | null; disciplines: string[]; img: string; clan?: string; text?: string };
+export type TestCrypt = { id: number; name: string; count: number; capacity: number | null; disciplines: string[]; img: string; clan?: string; text?: string; adv?: boolean; group?: string };
 export type TestLib = { id: number; name: string; count: number; types: string[]; img: string; poolCost?: number; clan?: string; text?: string };
 
 type Card<T> = T & { key: number };
@@ -432,11 +432,11 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
   const merge = (key: number) =>
     update((s) => {
       const u = s.uncontrolled.find((x) => x.key === key);
-      const v = u && s.ready.find((x) => !x.under?.length && canMerge(x.name, u.name));
+      const v = u && s.ready.find((x) => !x.under?.length && canMerge(x, u));
       if (!u || !v || s.phase !== 3 || s.transfers < 4 || s.pool < 2) return s;
-      const adv = isAdvanced(u.name) ? u : v;
+      const adv = isAdvancedCard(u) ? u : v;
       const base = adv === u ? v : u;
-      const merged: Vamp = { ...v, key: adv.key, name: adv.name, img: adv.img, capacity: adv.capacity, disciplines: adv.disciplines, text: adv.text, clan: adv.clan, under: [base], anarch: v.anarch || isAnarch(adv) };
+      const merged: Vamp = { ...v, key: adv.key, name: adv.name, adv: adv.adv, group: adv.group, img: adv.img, capacity: adv.capacity, disciplines: adv.disciplines, text: adv.text, clan: adv.clan, under: [base], anarch: v.anarch || isAnarch(adv) };
       return {
         ...s,
         transfers: s.transfers - 4,
@@ -664,7 +664,7 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
                   <CardArt name={v.name} src={v.img} crypt />
                   <span className="ht-cap" title="Sangue">{v.blood}</span>
                   {v.anarch && <span className="ht-badge">Anarch</span>}
-                  <small>{v.name}</small>
+                  <small>{v.name}{v.adv && !isAdvanced(v.name) ? " (ADV)" : ""}</small>
                   {picks.has(target) ? (
                     <span className="ht-vbtns"><button type="button" className="go" onClick={() => choose(target)}>Escolher</button></span>
                   ) : (
@@ -767,12 +767,12 @@ export function HandTester({ deckId, crypt, library }: { deckId: number; crypt: 
         </p>
         <div className="ht-row">
           {g.uncontrolled.map((v) => {
-            const mergeWith = g.ready.find((x) => !x.under?.length && canMerge(x.name, v.name));
+            const mergeWith = g.ready.find((x) => !x.under?.length && canMerge(x, v));
             return (
               <div key={v.key} className="ht-card">
                 <CardArt name={v.name} src={v.img} crypt />
                 <span className="ht-cap" title="Sangue / capacidade">{v.blood}/{v.capacity ?? "?"}</span>
-                <small>{v.name}</small>
+                <small>{v.name}{v.adv && !isAdvanced(v.name) ? " (ADV)" : ""}</small>
                 {ph === 3 && (
                   <span className="ht-vbtns">
                     {mergeWith && (

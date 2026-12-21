@@ -13,9 +13,11 @@ export type CryptInfo = {
   bloodCost: string;
   /** Texto da carta (em inglês), usado pelo simulador de partida. */
   text: string;
+  /** Vampiro avançado. O nome impresso não diz isso ("Theo Bell" nas duas versões). */
+  advanced: boolean;
 };
 
-type KrcgCardJson = { group?: string | number; capacity?: number; disciplines?: string[]; clans?: string[]; banned?: unknown; url?: string; pool_cost?: string | number; blood_cost?: string | number; card_text?: string };
+type KrcgCardJson = { group?: string | number; capacity?: number; disciplines?: string[]; clans?: string[]; banned?: unknown; url?: string; pool_cost?: string | number; blood_cost?: string | number; card_text?: string; advanced?: boolean };
 
 const baseUrl = () => (process.env.KRCG_API_URL ?? "https://api.krcg.org").replace(/\/$/, "");
 
@@ -37,6 +39,7 @@ async function fetchOne(id: number): Promise<CryptInfo | null> {
       poolCost: card.pool_cost == null ? "" : String(card.pool_cost),
       bloodCost: card.blood_cost == null ? "" : String(card.blood_cost),
       text: typeof card.card_text === "string" ? card.card_text : "",
+      advanced: card.advanced === true,
     };
   } catch {
     return null;
