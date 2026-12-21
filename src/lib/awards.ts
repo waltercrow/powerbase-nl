@@ -10,6 +10,7 @@ export const AWARDS: AwardDef[] = [
   { key: "retirada", kind: "conquista", name: "Retirada estratégica", how: "Saiu da mesa com Withdraw e levou o VP" },
   { key: "fio", kind: "conquista", name: "Por um fio", how: "Ganhou a mesa (GW) com 1 de pool" },
   { key: "lobo", kind: "conquista", name: "Lobo solitário", how: "Ganhou a mesa (GW) com um só vampiro em jogo a partida toda" },
+  { key: "neofito", kind: "conquista", name: "Neófito", how: "Concluiu o curso de VTES da aba Aprender" },
   { key: "anciao_devorado", kind: "conquista", name: "Devorador de anciões", how: "Cometeu diablerie num vampiro de capacidade 10 ou mais" },
 
   { key: "dupla", kind: "destaque", name: "Dupla eliminação", how: "Eliminou dois Matusaléns no mesmo turno" },

@@ -120,6 +120,7 @@
 .theme-light .ap-seat.me .disc { background: #f4f2ee; }
 .theme-light .ap-seat.cross .disc { background: #eef0f3; color: #3b5272; }
 .theme-light .ap-ph.on { background: linear-gradient(180deg, #3a0a12, #f5f2f3); }
+.theme-light .ap-watch { color: #513e1a; }
 .theme-light .ap-act-text { color: #372822; }
 .theme-light .ap-door { border: 1px solid #0000001a; background: linear-gradient(160deg, #f2e1e3cc, #f7f4f5 70%); }
 .theme-light .ap-door.gold { background: linear-gradient(160deg, #f3eee9cc, #f7f4f5 70%); }
@@ -129,6 +130,12 @@
 .theme-light .ap-lessons p { color: #4b3731; }
 .theme-light .ap-dialog { border: 1px solid #00000022; }
 .theme-light .ap-gloss dd { color: #4b3731; }
+.theme-light .ap-badge-icon { background: #0000000d; border: 1.5px dashed #00000033; }
+.theme-light .ap-celebrate { background: radial-gradient(ellipse at 0 0, #3a2a10, #f5f4f2 60%, #f5f4f5); }
+.theme-light .ap-mod li button i { border: 1.5px solid #00000033; }
+.theme-light .ap-mod li button.done i { color: #3e945e; }
+.theme-light .ap-text-unit p { color: #372822; }
+.theme-light .ap-undo { color: #3e945e; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
@@ -160,3 +167,9 @@
 .theme-light .ap-explain b { color: #0f1a2a; }
 .theme-light .ap-explain span { color: #4a6688; }
 .theme-light .ap-steps li::before { background: #c4182f22; color: #8a0f1d; }
+.theme-light .ap-watch { color: #4b3a1a; background: #fbf3e4; }
+.theme-light .ap-cb-scene { color: var(--text); }
+.theme-light .ap-four text { fill: #3a2a2c; }
+.theme-light .ap-celebrate { background: radial-gradient(ellipse at 0 0, #f6e7c8, #fbf6ee 60%, #ffffff); }
+.theme-light .ap-text-unit p { color: var(--text); }
+.theme-light .ap-mod li button.done i { color: #2e7a4a; border-color: #2e7a4a; }

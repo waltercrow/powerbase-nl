@@ -34,9 +34,14 @@ export const SEATS: Record<Seat, { title: string; sub: string; text: string }> =
 export type Phase = {
   n: number;
   name: string;
+  /** Nome da fase no livro de regras, em inglês. */
+  en: string;
   short: string;
   title: string;
-  text: string;
+  /** O que você faz na fase, em passos curtos. */
+  does: string[];
+  /** Um cuidado que costuma pegar quem está começando. */
+  watch?: string;
   actions?: { name: string; text: string; red?: boolean }[];
   exampleTitle: string;
   example: string[];
@@ -46,76 +51,133 @@ export const PHASES: Phase[] = [
   {
     n: 1,
     name: "Desvirar",
+    en: "Unlock phase",
     short: "tudo volta a ficar pronto",
     title: "Começo do turno",
-    text: "Desvire (unlock) todas as suas cartas: os vampiros que agiram no turno passado ficam prontos de novo. Efeitos que dizem \"durante a sua fase de desvirar\" acontecem agora. Se você tem a Edge, pode queimá-la para ganhar 1 de pool.",
-    exampleTitle: "Exemplo na mesa · a Edge",
+    does: [
+      "Desvire todas as suas cartas viradas. Os vampiros que agiram no turno passado ficam prontos de novo.",
+      "Resolva os efeitos que dizem \"durante a sua fase de desvirar\".",
+      "Se você tem a Edge, pode queimá-la para ganhar 1 de pool.",
+    ],
+    watch: "Virar (lock) é girar a carta de lado. Um vampiro virado não faz ações, não bloqueia e não joga reações.",
+    exampleTitle: "Exemplo de jogada",
     example: [
       "No turno passado o seu vampiro fez um bleed que deu certo, e você ganhou a Edge.",
-      "Agora, na sua fase de desvirar, ele desvira e fica pronto para agir de novo.",
-      "Você pode queimar a Edge para ganhar 1 de pool, ou guardá-la.",
+      "Agora ele desvira e está pronto para agir de novo.",
+      "Você queima a Edge e o seu pool sobe de 12 para 13.",
     ],
   },
   {
     n: 2,
     name: "Master",
+    en: "Master phase",
     short: "uma carta master",
     title: "A carta de estratégia do turno",
-    text: "Você tem 1 ação de master: jogar uma carta master da mão e comprar outra para repor. Se você jogou um master fora do turno (como Sudden Reversal) desde o seu último turno, ele já gastou essa ação.",
-    exampleTitle: "Exemplo na mesa · Blood Doll",
+    does: [
+      "Você tem 1 ação de master: jogue uma carta master da mão.",
+      "Compre uma carta para repor, como sempre que joga uma carta.",
+      "Se você jogou um master fora do turno desde o seu último turno, ele já gastou essa ação.",
+    ],
+    watch: "Muitos masters na mão travam o jogo, porque só sai um por turno. Teste isso em Meus decks, na aba Testar mão.",
+    exampleTitle: "Exemplo de jogada",
     example: [
       "Você joga Blood Doll num vampiro seu e compra uma carta para repor.",
-      "Nas próximas fases de master, você pode passar 1 de sangue desse vampiro para o seu pool, ou do pool para ele.",
-      "Como você só tem uma ação de master por turno, muitos masters na mão travam o jogo. Teste isso em Meus decks, na aba Testar mão.",
+      "Nas próximas fases de master, pode passar 1 de sangue desse vampiro para o seu pool, ou do pool para ele.",
     ],
   },
   {
     n: 3,
     name: "Servos",
+    en: "Minion phase",
     short: "seus vampiros agem",
     title: "Onde o jogo acontece",
-    text: "Cada servo desvirado pode fazer uma ação, e ao agir ele vira. Ações dirigidas, como o bleed, podem ser bloqueadas pelos servos do alvo. Ações não dirigidas podem ser bloqueadas pela sua presa e pelo seu predador. Para bloquear, o intercept de quem bloqueia precisa ser pelo menos igual ao stealth da ação. Se a ação for bloqueada, ela falha e os dois entram em combate.",
+    does: [
+      "Cada servo desvirado (vampiro ou aliado) pode fazer uma ação. Ao agir, ele vira.",
+      "Você escolhe a ação. As mais comuns estão nos botões abaixo.",
+      "Os outros jogadores podem tentar bloquear. Se a ação for bloqueada, ela falha e os dois servos entram em combate.",
+    ],
+    watch: "Quem pode bloquear: numa ação dirigida, só os servos do alvo. Numa ação não dirigida, a sua presa e o seu predador. Para bloquear, o intercept precisa ser pelo menos igual ao stealth da ação.",
     actions: [
       { name: "Bleed", red: true, text: "Ação dirigida contra a sua presa, com bleed 1 se nada aumentar. Se não for bloqueada, a presa queima pool igual ao bleed e você ganha a Edge." },
       { name: "Caçar", text: "Ação não dirigida: o vampiro ganha 1 de sangue. É como ele se alimenta para pagar cartas e curar dano." },
       { name: "Votar", text: "Ação política com uma carta política: abre uma votação. Os vampiros com título dão votos, e algumas cartas também. Passa se tiver mais votos a favor do que contra." },
       { name: "Equipar", text: "O servo coloca um equipamento em jogo nele, como uma arma, pagando o custo da carta." },
       { name: "Recrutar aliado", text: "Coloca um aliado em jogo. O aliado é um servo novo, que faz ações e bloqueia como um vampiro." },
-      { name: "Entrar em combate", text: "Com cartas como Bum's Rush, o servo ataca outro servo. Se o alvo bloquear, o combate é com quem bloqueou." },
+      { name: "Entrar em combate", text: "Com cartas como Bum's Rush, o servo ataca outro servo. Se o alvo bloquear, o combate é com quem bloqueou. Veja o combate passo a passo mais abaixo." },
     ],
-    exampleTitle: "Exemplo na mesa · um bleed com Deflection",
+    exampleTitle: "Exemplo de jogada · um bleed com Deflection",
     example: [
-      "Você manda um vampiro fazer bleed na sua presa. Se der certo, ela perde 1 de pool.",
+      "Você manda um vampiro fazer bleed na sua presa. Ele vira. Se der certo, ela perde 1 de pool.",
       "A sua presa decide não bloquear. Com um vampiro desvirado, ela joga Deflection e o vampiro dela vira.",
       "O bleed muda de alvo para outro jogador, menos você. Ela escolhe o cross-table.",
-      "Agora é o cross-table quem pode tentar bloquear ou perder pool. Por isso vale conversar com quem está do outro lado da mesa.",
+      "Agora é o cross-table quem pode tentar bloquear ou perder pool.",
     ],
   },
   {
     n: 4,
     name: "Influência",
+    en: "Influence phase",
     short: "traga novos vampiros",
     title: "Preparar os próximos vampiros",
-    text: "Você tem 4 transferências (no primeiro turno de cada um é menos: o primeiro jogador tem 1, o segundo 2 e o terceiro 3). Com 1 transferência você passa 1 de pool para um vampiro da sua região não controlada. Com 4, você traz uma carta nova da cripta para essa região. Quando o vampiro tem sangue igual à capacidade, ele entra em jogo.",
-    exampleTitle: "Exemplo na mesa · trazer um vampiro",
+    does: [
+      "Você tem 4 transferências por turno.",
+      "Com 1 transferência, passe 1 de pool para um vampiro da sua região não controlada.",
+      "Com 4 transferências, traga uma carta nova da cripta para a região não controlada.",
+      "Quando o vampiro tem sangue igual à capacidade, ele entra em jogo.",
+    ],
+    watch: "No primeiro turno de cada um há menos transferências: o 1º jogador tem 1, o 2º tem 2 e o 3º tem 3. Do 4º em diante, todos têm 4.",
+    exampleTitle: "Exemplo de jogada",
     example: [
-      "Na sua região não controlada há um vampiro de capacidade 6 que já tem 4 de sangue.",
-      "Você usa 2 transferências e passa 2 de pool para ele. Agora ele tem 6.",
-      "Ele entra em jogo e já pode agir a partir do seu próximo turno. Sobraram 2 transferências para outro vampiro.",
+      "Na sua região não controlada há um vampiro de capacidade 6 com 4 de sangue.",
+      "Você usa 2 transferências: o seu pool cai de 27 para 25 e o vampiro chega a 6.",
+      "Ele entra em jogo e já pode agir no seu próximo turno. Sobram 2 transferências para outro vampiro.",
     ],
   },
   {
     n: 5,
     name: "Descarte",
+    en: "Discard phase",
     short: "troque uma carta",
     title: "Limpar a mão",
-    text: "Você pode descartar 1 carta da mão e comprar outra. Serve para se livrar de uma carta que não vai usar agora, como uma reação de uma disciplina que você não tem em jogo.",
-    exampleTitle: "Exemplo na mesa · trocar uma carta",
+    does: [
+      "Você pode descartar 1 carta da mão e comprar outra.",
+      "Depois disso o seu turno acaba e a vez passa para a sua presa, à sua esquerda.",
+    ],
+    watch: "A mão tem 7 cartas. Descarte o que não vai usar tão cedo, como uma reação de uma disciplina que nenhum vampiro seu tem em jogo.",
+    exampleTitle: "Exemplo de jogada",
     example: [
       "Você está com dois combates na mão e nenhum vampiro preparado para lutar.",
-      "Na fase de descarte, você joga um deles fora e compra outra carta.",
-      "Depois disso o turno passa para a sua presa, à sua esquerda.",
+      "Você descarta um deles e compra outra carta.",
     ],
+  },
+];
+
+/** Combate passo a passo (livro de regras de 2024). */
+export const COMBAT_STEPS: { title: string; text: string; scene: string }[] = [
+  {
+    title: "Começa o combate",
+    text: "Acontece quando uma ação é bloqueada, ou quando uma carta manda entrar em combate. Os dois servos se enfrentam em rodadas.",
+    scene: "Seu vampiro foi bloqueado pelo vampiro da presa.",
+  },
+  {
+    title: "Distância",
+    text: "Cada rodada começa a curta distância. Com uma manobra, um servo pode ir para longa distância. Uma manobra cancela a outra.",
+    scene: "O bloqueador tem uma arma de fogo e usa uma manobra para ir para longa distância.",
+  },
+  {
+    title: "Golpes",
+    text: "Cada servo escolhe um golpe: com a mão (dano igual à força, 1 para vampiros), com uma arma, dodge, encerrar o combate e outros. A longa distância, só golpes que alcançam a distância causam dano.",
+    scene: "Seu vampiro escolhe golpe com a mão, mas a longa distância ele não alcança. O bloqueador atira.",
+  },
+  {
+    title: "Dano",
+    text: "Os golpes acontecem ao mesmo tempo. Um vampiro cura cada ponto de dano queimando 1 de sangue. Se não tiver sangue suficiente, vai para o torpor. Dano agravado não se cura com sangue.",
+    scene: "Seu vampiro toma 2 de dano e queima 2 de sangue para curar.",
+  },
+  {
+    title: "Press",
+    text: "No fim da rodada, um press continua o combate por mais uma rodada; outro press pode cancelar. Sem press, o combate acaba.",
+    scene: "Ninguém tem press. O combate acaba e a sua ação falhou, porque foi bloqueada.",
   },
 ];
 
@@ -135,7 +197,7 @@ export const TRACKS: Track[] = [
       },
       {
         title: "A mesa",
-        text: "A mesa costuma ter 4 ou 5 jogadores. A sua presa fica à esquerda e o seu predador à direita. Toque nos assentos da mesa lá em cima para ver o papel de cada um.",
+        text: "A mesa costuma ter 4 ou 5 jogadores. A sua presa fica à esquerda e o seu predador à direita. Na mesa de 4, como no desenho, sobra um só jogador do outro lado: ele é ao mesmo tempo a presa da sua presa e o predador do seu predador.",
       },
       {
         title: "Como começa",

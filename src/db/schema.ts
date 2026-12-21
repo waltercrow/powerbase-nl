@@ -276,6 +276,19 @@ export const cardOffers = pgTable(
   (t) => [uniqueIndex("card_offers_request_player_idx").on(t.requestId, t.playerId)],
 );
 
+/** Unidades do curso da aba Aprender que o jogador concluiu. */
+export const learnProgress = pgTable(
+  "learn_progress",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    unit: text("unit").notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.unit] })],
+);
+
 export type Player = typeof players.$inferSelect;
 export type GameDay = typeof gameDays.$inferSelect;
 export type Result = typeof results.$inferSelect;
