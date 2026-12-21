@@ -6,6 +6,7 @@ import { saveLearnProgress, unmarkLearnUnit } from "@/app/actions/learn";
 import { DAY_CARDS } from "@/lib/cardOfDay";
 import { ALL_UNITS, COURSE, type Unit } from "@/lib/course";
 import { COMBAT_STEPS, GLOSSARY, PHASES, SEATS, type Seat } from "@/lib/learn";
+import { AnatomyUnit, DisciplinesUnit, TypesUnit } from "./CardUnits";
 import { PhaseAnim } from "./PhaseAnim";
 
 const SEAT_POS: { key: Seat; cls: string; icon: string; style: React.CSSProperties }[] = [
@@ -100,7 +101,7 @@ export function Learn({ loggedIn, initialDone, hasNeofito, playerId }: { loggedI
         <div>
           <p className="mk-kicker">Aprender · curso de VTES</p>
           <h1>Aprenda a jogar</h1>
-          <p className="ap-lead">Um passo de cada vez: a mesa, o turno, o combate e como montar o seu deck. Quem termina o curso ganha a conquista <b>Neófito</b>.</p>
+          <p className="ap-lead">Um passo de cada vez: a mesa, as cartas, o turno, o combate e como montar o seu deck. Quem termina o curso ganha a conquista <b>Neófito</b>.</p>
         </div>
         <div className={`ap-badge ${neofito ? "earned" : ""}`}>
           <span className="ap-badge-icon">✦</span>
@@ -202,6 +203,9 @@ function UnitView({ unit, onJump }: { unit: Unit; onJump: (key: string) => void 
   if (unit.kind === "table") return <TableUnit />;
   if (unit.kind === "phase") return <PhaseUnit phase={unit.phase} onJump={onJump} />;
   if (unit.kind === "combat") return <CombatUnit />;
+  if (unit.kind === "anatomy") return <AnatomyUnit key={unit.variant} variant={unit.variant} />;
+  if (unit.kind === "types") return <TypesUnit />;
+  if (unit.kind === "disciplines") return <DisciplinesUnit />;
   return (
     <div className="ap-text-unit">
       <h2>{unit.title}</h2>

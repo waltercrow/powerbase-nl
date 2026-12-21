@@ -6,6 +6,9 @@ export type Unit =
   | { key: string; title: string; kind: "table" }
   | { key: string; title: string; kind: "phase"; phase: number }
   | { key: string; title: string; kind: "combat" }
+  | { key: string; title: string; kind: "anatomy"; variant: "vampire" | "library" }
+  | { key: string; title: string; kind: "types" }
+  | { key: string; title: string; kind: "disciplines" }
   | { key: string; title: string; kind: "text"; text: string; fourTable?: boolean };
 
 export type Module = { key: string; title: string; sub: string; units: Unit[] };
@@ -24,6 +27,23 @@ export const COURSE: Module[] = [
       { key: "mesa4", title: "Mesa de 4 jogadores", kind: "text", text: first[1].text, fourTable: true },
       { key: "comeco", title: first[2].title, kind: "text", text: first[2].text },
       { key: "pool", title: first[4].title, kind: "text", text: first[4].text },
+    ],
+  },
+  {
+    key: "cartas",
+    title: "As cartas",
+    sub: "Cripta e biblioteca, como ler cada carta e os tipos.",
+    units: [
+      {
+        key: "dois-montes",
+        title: "Cripta e biblioteca",
+        kind: "text",
+        text: "Todo deck tem dois montes. A cripta tem os vampiros: eles vêm para a região não controlada e entram em jogo com a influência. A biblioteca tem todas as outras cartas: é dela que sai a sua mão de 7. As costas das cartas são diferentes, então você nunca confunde os dois montes.",
+      },
+      { key: "ler-vampiro", title: "Como ler um vampiro", kind: "anatomy", variant: "vampire" },
+      { key: "ler-biblioteca", title: "Como ler uma carta da biblioteca", kind: "anatomy", variant: "library" },
+      { key: "tipos", title: "Os tipos de carta", kind: "types" },
+      { key: "disciplinas", title: "Disciplinas", kind: "disciplines" },
     ],
   },
   {

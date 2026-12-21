@@ -130,6 +130,9 @@
 .theme-light .ap-mod li button.done i { color: #3e945e; }
 .theme-light .ap-text-unit p { color: #372822; }
 .theme-light .ap-undo { color: #3e945e; }
+.theme-light .an-lead { color: #4b3731; }
+.theme-light .an-spot.on span { color: #292929; }
+.theme-light .an-info p { color: #372822; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
@@ -167,3 +170,4 @@
 .theme-light .ap-celebrate { background: radial-gradient(ellipse at 0 0, #f6e7c8, #fbf6ee 60%, #ffffff); }
 .theme-light .ap-text-unit p { color: var(--text); }
 .theme-light .ap-mod li button.done i { color: #2e7a4a; border-color: #2e7a4a; }
+.theme-light .an-lead, .theme-light .an-info p { color: var(--text); }
