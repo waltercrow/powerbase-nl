@@ -1788,3 +1788,4 @@ li.open .cj-chev { transform: rotate(225deg); }
 .beta-tag { font-family: var(--font-sans, system-ui), sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e8c77a; border: 1px solid #e8c77a66; border-radius: 4px; padding: 1px 4px; margin-left: -4px; align-self: flex-start; margin-top: 4px; }
 .mc-msg input { margin-bottom: 8px; width: 100%; }
 .mc-day-n { display: block; margin-top: 2px; font-size: 11px; color: #e8c77a; }
+.pf-priv { color: var(--faint); }

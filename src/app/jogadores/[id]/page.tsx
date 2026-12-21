@@ -83,18 +83,36 @@ export default async function PlayerPage({
   const played = decks
     .flatMap(({ deck, versions }) => versions.filter((v) => usage.has(v.id)).map((v) => ({ deck, version: v, ...usage.get(v.id)! })))
     .sort((a, b) => b.tables - a.tables || b.gw - a.gw);
+  const viewer = await currentPlayer();
+  const canSeePrivate = viewer?.id === player.id || Boolean(viewer?.isOrganizer);
+  // Todos os decks que o jogador subiu (a versão mais nova de cada). Os privados só aparecem para ele e o organizador.
+  const shelf = decks
+    .filter(({ deck }) => !deck.isPrivate || canSeePrivate)
+    .map(({ deck, versions }) => {
+      const version = [...versions].sort((a, b) => b.version - a.version)[0];
+      const used = versions.reduce(
+        (t, v) => {
+          const u = usage.get(v.id);
+          return u ? { tables: t.tables + u.tables, gw: t.gw + u.gw, days: t.days + u.days } : t;
+        },
+        { tables: 0, gw: 0, days: 0 },
+      );
+      return { deck, version, ...used };
+    })
+    .sort((a, b) => Number(b.deck.isMain) - Number(a.deck.isMain) || b.tables - a.tables || a.deck.name.localeCompare(b.deck.name));
   const selected =
     played.find((p) => String(p.version.id) === sp.deck) ??
+    shelf.find((p) => String(p.version.id) === sp.deck) ??
     played.filter((p) => p.deck.isMain).sort((a, b) => b.version.version - a.version.version)[0] ??
-    played[0];
-  const viewer = await currentPlayer();
+    played[0] ??
+    shelf[0];
   const featuredName = player.featuredAward?.startsWith("auto:")
     ? achievements(allRows, player.id).find((a) => `auto:${a.key}` === player.featuredAward && a.earnedOn)?.name
     : player.featuredAward
       ? awardByKey.get(player.featuredAward)?.name
       : undefined;
   const historyVisible = player.showHistory || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
-  const listVisible = !selected?.deck.isPrivate || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
+  const listVisible = !selected?.deck.isPrivate || canSeePrivate;
   const info = selected && listVisible ? await cryptInfo(selected.version.cards.map((c) => c.id)) : new Map();
 
   const link = (extra: Record<string, string | undefined>) => {
@@ -328,6 +346,32 @@ export default async function PlayerPage({
                 </table>
               )}
             </section>
+            )}
+
+            {shelf.length > 0 && (
+              <section className="panel">
+                <h3>{viewer?.id === player.id ? "Meus decks" : `Decks de ${player.name.split(" ")[0]}`}</h3>
+                <ul className="pf-decks">
+                  {shelf.map((p) => (
+                    <li key={p.deck.id}>
+                      <Link href={link({ deck: String(p.version.id) })} className={selected?.deck.id === p.deck.id && selected.version.id === p.version.id ? "on" : ""}>
+                        <span>
+                          {p.deck.isMain && <span className="md-star" title="Deck principal">★</span>}
+                          {p.deck.name}
+                          {p.deck.isPrivate && <small className="pf-priv"> · privado</small>}
+                        </span>
+                        <em>
+                          {p.deck.archetype ? `${p.deck.archetype} · ` : ""}
+                          {p.tables ? `${p.tables} mesas · ${p.gw} GW` : `Cripta ${p.version.cryptCount} · Biblioteca ${p.version.libraryCount}`}
+                        </em>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {viewer?.id === player.id && (
+                  <p className="faint">Deck privado só aparece para você e o organizador. Mude em <Link href="/meus-decks">Meus decks</Link>.</p>
+                )}
+              </section>
             )}
 
             {played.length > 0 && (
