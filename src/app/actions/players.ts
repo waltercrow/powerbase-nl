@@ -42,6 +42,7 @@ export async function createPlayer(_prev: ActionState, formData: FormData): Prom
     accessCodeHash: hashAccessCode(code, sessionSecret()),
   });
   revalidatePath("/organizador/jogadores");
+  revalidatePath("/jogadores");
   return { message: `${name} cadastrado.`, code };
 }
 
@@ -129,4 +130,15 @@ export async function makeLoginLink(_prev: ActionState, formData: FormData): Pro
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return { message: `Link de ${p.name}, vale por 7 dias. Mande pelo WhatsApp.`, link: `${proto}://${host}/entrar/link?t=${token}` };
+}
+
+/** Desconecta o jogador de todos os aparelhos (ex.: celular perdido). O código continua o mesmo. */
+export async function logoutEverywhere(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireOrganizer();
+  const id = Number(formData.get("id"));
+  const db = await getDb();
+  const [p] = await db.select().from(schema.players).where(eq(schema.players.id, id));
+  if (!p) return { error: "Jogador não encontrado." };
+  await db.update(schema.players).set({ sessionVersion: p.sessionVersion + 1 }).where(eq(schema.players.id, id));
+  return { message: `${p.name} foi desconectado de todos os aparelhos. Para entrar de novo, usa o código ou um link novo.` };
 }

@@ -1,55 +1,57 @@
-import { asc } from "drizzle-orm";
-import { createPlayer, makeLoginLink, regenerateCode, updatePlayer } from "@/app/actions/players";
-import { ActionForm } from "@/components/ActionForm";
+import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
+import { todayIso } from "@/lib/dates";
+import { photoVersions } from "@/lib/queries";
+import { PlayersAdmin, type AdminPlayer } from "./PlayersAdmin";
 
-export default async function JogadoresPage() {
-  await requireOrganizer();
+export const metadata = { title: "Cadastro de jogadores · Powerbase NL" };
+
+export default async function CadastroJogadoresPage() {
+  const me = await requireOrganizer();
   const db = await getDb();
-  const players = await db.select().from(schema.players).orderBy(asc(schema.players.name));
+  const year = todayIso().slice(0, 4);
+  const [players, rows, photos] = await Promise.all([
+    db.select().from(schema.players).orderBy(asc(schema.players.name)),
+    db
+      .select({ playerId: schema.results.playerId, date: schema.gameDays.date })
+      .from(schema.results)
+      .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId)),
+    photoVersions(),
+  ]);
+  const stats = new Map<number, { days: number; last: string | null }>();
+  for (const r of rows) {
+    const s = stats.get(r.playerId) ?? { days: 0, last: null };
+    if (r.date.startsWith(year)) s.days += 1;
+    if (!s.last || r.date > s.last) s.last = r.date;
+    stats.set(r.playerId, s);
+  }
+  const list: AdminPlayer[] = players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    veknId: p.veknId,
+    isOrganizer: p.isOrganizer,
+    active: p.active,
+    archon: Boolean(p.archonUid),
+    deletionRequestedAt: p.deletionRequestedAt ? p.deletionRequestedAt.toISOString().slice(0, 10) : null,
+    createdAt: p.createdAt.toISOString().slice(0, 10),
+    daysThisYear: stats.get(p.id)?.days ?? 0,
+    lastGame: stats.get(p.id)?.last ?? null,
+    photo: photos.get(p.id),
+  }));
 
   return (
     <>
-      <h1>Jogadores</h1>
-      <div className="card">
-        <h3>Cadastrar jogador</h3>
-        <ActionForm action={createPlayer} submitLabel="Cadastrar e gerar código">
-          <div className="row">
-            <label>Nome <input name="name" required /></label>
-            <label>VEKN ID (se já tiver) <input name="veknId" inputMode="numeric" /></label>
-            <label><input type="checkbox" name="isOrganizer" /> Organizador</label>
-          </div>
-        </ActionForm>
+      <div className="cj-head">
+        <div>
+          <h1>Cadastro de jogadores</h1>
+          <p className="muted">
+            Cadastre quem chega no grupo, mande o acesso pelo WhatsApp e mantenha a lista em dia. {list.filter((p) => p.active).length} ativos, {year}:{" "}
+            {list.filter((p) => p.daysThisYear > 0).length} jogaram pelo menos um dia.
+          </p>
+        </div>
       </div>
-
-      <h2>Cadastrados ({players.length})</h2>
-      {players.map((p) => (
-        <details className="card" key={p.id}>
-          <summary>
-            <strong>{p.name}</strong> {p.veknId ? `· VEKN ${p.veknId}` : <span className="muted">· sem VEKN ID</span>}
-            {p.isOrganizer && " · organizador"}
-            {p.archonUid && " · Archon vinculado"}
-            {!p.active && <span className="muted"> · inativo</span>}
-            {p.deletionRequestedAt && <span className="error"> · pediu exclusão da conta</span>}
-          </summary>
-          <ActionForm action={updatePlayer} submitLabel="Salvar">
-            <input type="hidden" name="id" value={p.id} />
-            <div className="row">
-              <label>Nome <input name="name" defaultValue={p.name} required /></label>
-              <label>VEKN ID <input name="veknId" defaultValue={p.veknId ?? ""} inputMode="numeric" /></label>
-              <label><input type="checkbox" name="isOrganizer" defaultChecked={p.isOrganizer} /> Organizador</label>
-              <label><input type="checkbox" name="active" defaultChecked={p.active} /> Ativo</label>
-            </div>
-          </ActionForm>
-          <ActionForm action={regenerateCode} submitLabel="Gerar novo código de acesso">
-            <input type="hidden" name="id" value={p.id} />
-          </ActionForm>
-          <ActionForm action={makeLoginLink} submitLabel="Gerar link de acesso (7 dias)">
-            <input type="hidden" name="id" value={p.id} />
-          </ActionForm>
-        </details>
-      ))}
+      <PlayersAdmin players={list} me={me.id} year={year} />
     </>
   );
 }

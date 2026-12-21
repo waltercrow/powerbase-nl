@@ -152,6 +152,8 @@
 .theme-light .mz-order li.me b { color: #292929; }
 .theme-light .mz-seat.out .mz-num { background: #dedcdd; color: #3e3235; }
 .theme-light .mz-sheet { border: 1px solid #0000001f; }
+.theme-light .cj-row:hover { background: #00000006; }
+.theme-light .cj-tag.danger { color: #a80015; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
