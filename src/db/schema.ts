@@ -66,6 +66,9 @@ export const gameDays = pgTable("game_days", {
   finalRound: integer("final_round"),
   /** Torneio: o site sorteia os lugares. Desligado, o organizador monta as mesas à mão. */
   seatingDraw: boolean("seating_draw").notNull().default(false),
+  /** Quando o organizador validou o dia. Antes disso o resultado é só parcial e não entra no placar oficial. */
+  validatedAt: timestamp("validated_at", { withTimezone: true }),
+  validatedBy: integer("validated_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

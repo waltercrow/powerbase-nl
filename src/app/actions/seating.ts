@@ -8,7 +8,7 @@ import { shortDate } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 import { parseDecimal } from "@/lib/ranking";
 import { logAction } from "@/lib/audit";
-import { recomputeDay, winnerOf } from "@/lib/results";
+import { LOCKED, isDayValidated, recomputeDay, winnerOf } from "@/lib/results";
 import { tableVpError } from "@/lib/seating";
 import type { ActionState } from "./state";
 
@@ -33,6 +33,7 @@ export async function publishRound(_prev: ActionState, formData: FormData): Prom
     return { error: "Não consegui ler o sorteio. Sorteie de novo." };
   }
   if (!gameDayId || !round || !Array.isArray(tables) || !tables.length) return { error: "Sorteie as mesas antes de publicar." };
+  if (await isDayValidated(gameDayId)) return { error: LOCKED };
   const ids = tables.flatMap((t) => t.seats.map((s) => Number(s.playerId)));
   if (new Set(ids).size !== ids.length) return { error: "Um jogador ficou em dois lugares. Sorteie de novo." };
   if (tables.some((t) => t.seats.length < 3 || t.seats.length > 6)) return { error: "Cada mesa precisa ter de 3 a 6 jogadores." };
@@ -65,6 +66,7 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   const tableNumber = Number(formData.get("tableNumber"));
+  if (await isDayValidated(gameDayId)) return { error: LOCKED };
   const db = await getDb();
   const seats = await db
     .select()
@@ -106,6 +108,7 @@ export async function deleteRound(formData: FormData) {
   const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
+  if (await isDayValidated(gameDayId)) return;
   const db = await getDb();
   const seats = await db.select().from(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
   await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));

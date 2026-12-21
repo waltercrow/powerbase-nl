@@ -1813,3 +1813,29 @@ li.open .cj-chev { transform: rotate(225deg); }
 .mc-day-n { display: block; margin-top: 2px; font-size: 11px; color: #e8c77a; }
 .pf-priv { color: var(--faint); }
 .mc-code { margin-bottom: 12px; } .mc-code summary { list-style: none; cursor: pointer; } .mc-code summary::-webkit-details-marker { display: none; } .mc-code[open] summary { margin-bottom: 8px; }
+
+/* Parcial do dia: mesas e soma antes da validação do organizador */
+.pc { display: grid; gap: 14px; }
+.pc h3 { margin: 6px 0 0; font-size: 15px; }
+.pc-status { margin: 0; padding: 12px 14px; border-radius: 10px; background: #d9b56a14; border: 1px solid #d9b56a55; font-size: 14px; color: var(--text); }
+.pc-status.ok { background: #2e8a4e1f; border-color: #2e8a4e66; }
+.pc-round { display: grid; gap: 8px; }
+.pc-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.pc-table { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+a.pc-table:hover { border-color: #ffffff3d; }
+.pc-thead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pc-state { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.pc-state.jogando { color: #f0b450; border-color: #f0b45066; }
+.pc-state.encerrada { color: #7fd39a; border-color: #2e8a4e88; }
+.pc-table ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pc-table li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.pc-table li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pc-table li.out span { color: var(--faint); text-decoration: line-through; }
+.pc-table li.win span { color: var(--gold); font-weight: 700; }
+.pc-table li.me span { text-decoration: underline; text-underline-offset: 3px; }
+.pc-sum tr.me td { color: var(--gold); }
+.pc-foot { margin: 0; font-size: 12px; }
+.pc-page .pc-org { margin-top: 18px; }
+.pc-valid { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #2e8a4e1f; border: 1px solid #2e8a4e66; }
+.pc-valid p { margin: 0 0 8px; font-size: 14px; }
+.pd-tag { margin-left: 8px; font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; color: #f0b450; border: 1px solid #f0b45066; }

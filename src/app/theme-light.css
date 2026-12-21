@@ -178,6 +178,10 @@
 .theme-light .cover-grid img { background: #0000000a; }
 .theme-light .beta-tag { color: #9e7618; }
 .theme-light .mc-day-n { color: #9e7618; }
+.theme-light a.pc-table:hover { border-color: #0000003d; }
+.theme-light .pc-state.jogando { color: #ca830c; }
+.theme-light .pc-state.encerrada { color: #309551; }
+.theme-light .pd-tag { color: #ca830c; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

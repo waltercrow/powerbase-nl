@@ -43,7 +43,7 @@ export default async function MesasJuntasPage({ params }: { params: Promise<{ di
         <div>
           <h1>{round}ª partida</h1>
           <p className="muted">
-            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {tables.length} mesas ao mesmo tempo
+            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {tables.length} mesas ao mesmo tempo · <Link href={`/mesa/${gameDayId}`}>{day.validatedAt ? "Resultado do dia" : "Parcial do dia"}</Link>
           </p>
         </div>
       </div>

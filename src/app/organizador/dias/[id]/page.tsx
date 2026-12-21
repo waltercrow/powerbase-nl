@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { grantAward, revokeAward } from "@/app/actions/awards";
 import { deleteGameDay, saveResults, updateGameDay, updateTournament } from "@/app/actions/gamedays";
-import { announceResults, remindDecks } from "@/app/actions/seating";
+import { remindDecks } from "@/app/actions/seating";
+import { reopenDay, validateDay } from "@/app/actions/validation";
+import { DayPartial } from "@/components/DayPartial";
+import { loadDayPartial } from "@/lib/dayPartial";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
@@ -51,6 +54,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
     db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, day.id)),
   ]);
   const awardByKey = await awardCatalog();
+  const partial = await loadDayPartial(day.id);
   const log = await auditRows({ gameDayId: day.id, limit: 100 });
   const isTournament = day.kind === "torneio";
   const tour = isTournament ? await loadTournament(day.id) : null;
@@ -98,8 +102,9 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       <p className="dy-sub">{day.location || "Local a definir"}{day.notes ? ` · ${day.notes}` : ""}</p>
       <nav className="dy-steps" aria-label="Etapas do dia">
         <a href="#mesas"><b>1</b> Mesas</a>
-        <a href="#resultados"><b>2</b> Resultados</a>
-        <a href="#conquistas"><b>3</b> Conquistas e destaques</a>
+        <a href="#validar"><b>2</b> Parcial e validação</a>
+        <a href="#resultados"><b>3</b> Resultados</a>
+        <a href="#conquistas"><b>4</b> Conquistas e destaques</a>
       </nav>
 
       {isTournament && tour && (
@@ -170,6 +175,47 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         />
       </section>
 
+      <section className="card dy-sec" id="validar">
+        <h2>Parcial e validação</h2>
+        <p className="muted">
+          Conforme cada mesa elimina jogadores e encerra, a soma do dia aparece aqui e na tela da parcial, que os jogadores também veem. Nada entra no placar oficial até você validar.
+        </p>
+        {partial && (partial.tables.length > 0 || partial.standings.length > 0) ? (
+          <DayPartial data={partial} />
+        ) : (
+          <p className="faint">A parcial aparece quando a primeira partida for publicada ou houver resultado lançado.</p>
+        )}
+        <div className="dy-buttons">
+          <Link className="btn-ghost" href={`/mesa/${day.id}`}>Abrir a parcial (tela para os jogadores)</Link>
+        </div>
+        {day.validatedAt ? (
+          <div className="pc-valid">
+            <p>
+              <b>Validado em {day.validatedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.</b> Os resultados estão no placar oficial e as mesas ficaram congeladas.
+            </p>
+            <details>
+              <summary>Reabrir para correção</summary>
+              <ActionForm action={reopenDay} submitLabel="Tirar do placar oficial e reabrir">
+                <input type="hidden" name="gameDayId" value={day.id} />
+                <label>
+                  Motivo (fica no registro)
+                  <textarea name="reason" required minLength={3} maxLength={200} rows={2} placeholder="ex.: VP da mesa 2 lançado errado" />
+                </label>
+              </ActionForm>
+            </details>
+          </div>
+        ) : (
+          <ActionForm action={validateDay} submitLabel="Validar e publicar no placar oficial">
+            <input type="hidden" name="gameDayId" value={day.id} />
+            <p className="faint">
+              {partial?.openTables
+                ? `Ainda ${partial.openTables === 1 ? "há 1 mesa" : `há ${partial.openTables} mesas`} sem resultado. Encerre todas antes de validar.`
+                : "Confira a soma acima. Ao validar, o dia entra no leaderboard, nas páginas dos jogadores e na retrospectiva, e cada jogador recebe o aviso no sininho."}
+            </p>
+          </ActionForm>
+        )}
+      </section>
+
       {played.length > 0 && (
         <section className="card dy-sec dy-summary">
           <h2>Resumo da noite</h2>
@@ -180,9 +226,6 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             <div><small>Deck pendente</small><b>{pendingDecks}</b><span>{pendingChanges.length ? <Link href="/organizador/pedidos">{pendingChanges.length} pedido(s) de troca</Link> : "sem pedidos de troca"}</span></div>
           </div>
           <div className="dy-buttons">
-            <ActionForm action={announceResults} submitLabel="Avisar que os resultados saíram">
-              <input type="hidden" name="gameDayId" value={day.id} />
-            </ActionForm>
             {pendingDecks > 0 && (
               <ActionForm action={remindDecks} submitLabel={`Lembrar ${pendingDecks === 1 ? "1 jogador" : `${pendingDecks} jogadores`} de informar o deck`}>
                 <input type="hidden" name="gameDayId" value={day.id} />
