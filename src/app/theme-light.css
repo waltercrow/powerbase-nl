@@ -166,6 +166,9 @@
 .theme-light .tn-crown { color: #9e7618; }
 .theme-light .zr-players label { border: 1px solid #0000001a; }
 .theme-light .cj-delete { border-top: 1px solid #00000014; }
+.theme-light .cover-empty { border: 1px dashed #0000002e; }
+.theme-light .cover-sugg .chip { border: 1px solid #00000022; }
+.theme-light .cover-grid img { background: #0000000a; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

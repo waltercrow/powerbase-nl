@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { cryptInfo } from "@/lib/cardInfo";
+import { cardByName, cryptInfo } from "@/lib/cardInfo";
 import { CLANS } from "@/lib/clans";
 import { logAction } from "@/lib/audit";
 import { notifyOrganizers } from "@/lib/notify";
@@ -32,6 +32,8 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
       const versions = await db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions);
       const hit = versions.flatMap((v) => v.cards).find((c) => c.name.toLowerCase() === coverName.toLowerCase());
       if (hit) coverCardImg = (await cryptInfo([hit.id])).get(hit.id)?.img || null;
+      if (!coverCardImg) coverCardImg = (await cardByName(coverName))?.img ?? null;
+      if (!coverCardImg) return { error: `Não achei a carta "${coverName}". Escolha pela busca.` };
     }
   }
   if (featuredAward) {

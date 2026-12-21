@@ -184,6 +184,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               clan={player.favoriteClan}
               featured={player.featuredAward}
               cover={player.coverCardName}
+              coverImg={player.coverCardImg}
               awards={earned}
               cards={cardNames}
             />
