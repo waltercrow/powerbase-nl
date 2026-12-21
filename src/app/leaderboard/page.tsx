@@ -110,6 +110,7 @@ export default async function LeaderboardPage({
                   <th className="num" title="Total de mesas jogadas">Mesas</th>
                   <th className="num" title="Game Wins: mesas vencidas">GW</th>
                   <th className="num" title="Victory Points somados em todas as mesas">VP</th>
+                  <th className="num" title="Tournament Points: pontos pela colocação em VP em cada mesa">TP</th>
                   <th className="num" title="VP dividido pelo número de mesas">Média VP</th>
                   <th className="num" title="Mesas vencidas sobre mesas jogadas">% GW</th>
                   <th>Deck mais jogado</th>
@@ -135,6 +136,7 @@ export default async function LeaderboardPage({
                     <td className="num">{s.tables}</td>
                     <td className="num gw">{s.gw}</td>
                     <td className="num">{fmt(s.vp)}</td>
+                    <td className="num dim">{fmt(s.tp, Number.isInteger(s.tp) ? 0 : 1)}</td>
                     <td className="num dim">{fmt(s.vpPerTable, 2)}</td>
                     <td className="num dim">{Math.round(s.gwRate * 100)}%</td>
                     <td>{s.topDeck ? <span className="pill">{s.topDeck}</span> : <span className="faint">sem deck</span>}</td>
@@ -180,6 +182,18 @@ export default async function LeaderboardPage({
           </table>
         </div>
       )}
+      <details className="lb-legend">
+        <summary>O que querem dizer GW, VP e TP?</summary>
+        <dl>
+          <dt>GW</dt>
+          <dd>Game Wins, as mesas vencidas. Vence a mesa quem termina com mais VP e pelo menos 2, sozinho no topo, ou quem é declarado campeão da mesa.</dd>
+          <dt>VP</dt>
+          <dd>Victory Points. 1 por presa eliminada, mais 1 para quem fica por último na mesa. Se o tempo acaba, cada jogador ainda na mesa ganha ½.</dd>
+          <dt>TP</dt>
+          <dd>Tournament Points, pela colocação em VP em cada mesa: 60 para o 1º, 48 para o 2º, 36, 24 e 12. Na mesa de 4, o 3º lugar fica vago (60, 48, 24, 12). Quem empata divide a média. Servem de desempate depois de GW e VP, como nos torneios da VEKN.</dd>
+        </dl>
+        <p>A classificação segue a ordem dos torneios: GW, depois VP, depois TP. Os dias lançados sem mesas não têm TP.</p>
+      </details>
       <p className="lb-foot">{tab === "jogadores" ? "Clique em um jogador para ver o histórico e a decklist." : "Só entram os dias em que o jogador informou o deck."}</p>
     </div>
   );

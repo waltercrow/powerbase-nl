@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { declareChampion, eliminatePlayer, reopenTable, tableClock, undoElimination } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
-import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, type ClockState } from "@/lib/seating";
+import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
 
 type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; photo?: number };
 type Props = {
@@ -98,6 +98,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
   const nameOf = (id: number | null) => (id == null ? "?" : first(seats.find((s) => s.playerId === id)?.name ?? "?"));
   const liveVp = ended ? new Map(seats.map((s) => [s.playerId, s.vp ?? 0])) : oustVps(seats);
   const alive = seats.filter((s) => s.outAt == null);
+  const tps = ended ? tablePoints(seats.map((s) => ({ playerId: s.playerId, vp: s.vp ?? 0 }))) : null;
   const atMin = (t: number) => played(clockElapsed(clock, t));
   const status = ended ? "Encerrada · duração" : clock.startedAt == null ? "Pronto para começar" : over ? "Tempo esgotado" : running ? (warn ? "Últimos 15 minutos" : "Em jogo") : "Pausado";
 
@@ -262,7 +263,11 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock,
                       {s.roll != null ? ` · d30: ${s.roll}` : " · escolheu o lugar"}
                     </small>
                   </div>
-                  {(vp > 0 || ended) && <span className="mz-vp">{fmtVp(vp)} VP</span>}
+                  {(vp > 0 || ended) && (
+                    <span className="mz-vp">
+                      {fmtVp(vp)} VP{tps && <small> · {fmtVp(tps.get(s.playerId) ?? 0)} TP</small>}
+                    </span>
+                  )}
                 </li>
               );
             })}

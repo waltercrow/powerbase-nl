@@ -147,3 +147,26 @@ export function finalVps(seats: LiveSeat[]): Map<number, number> {
   for (const s of alive) vp.set(s.playerId, (vp.get(s.playerId) ?? 0) + bonus);
   return vp;
 }
+
+/** TP de cada colocação numa mesa de 5. Na mesa de 4, o 3º lugar (36) fica vago: 60, 48, 24, 12. */
+const TP_PLACES = [60, 48, 36, 24, 12];
+
+/**
+ * Tournament points de uma mesa (regras de torneio da VEKN, 3.7): ordena por VP;
+ * quem empata divide a média dos pontos das colocações que ocupa.
+ * Mesas fora do padrão: 3 jogadores ficam com 60, 48 e 36; o 6º de uma mesa de 6 fica com 0.
+ */
+export function tablePoints(seats: { playerId: number; vp: number | null }[]): Map<number, number> {
+  const places = seats.length === 4 ? [60, 48, 24, 12] : seats.map((_, i) => TP_PLACES[i] ?? 0);
+  const sorted = [...seats].sort((a, b) => (b.vp ?? 0) - (a.vp ?? 0));
+  const tp = new Map<number, number>();
+  let i = 0;
+  while (i < sorted.length) {
+    let j = i;
+    while (j + 1 < sorted.length && (sorted[j + 1].vp ?? 0) === (sorted[i].vp ?? 0)) j++;
+    const share = places.slice(i, j + 1).reduce((a, b) => a + b, 0) / (j - i + 1);
+    for (let k = i; k <= j; k++) tp.set(sorted[k].playerId, share);
+    i = j + 1;
+  }
+  return tp;
+}

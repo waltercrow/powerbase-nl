@@ -92,6 +92,13 @@
       "when": 1797819679592,
       "tag": "0012_eliminacao_e_campeao",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797825940299,
+      "tag": "0013_tournament_points",
+      "breakpoints": true
     }
   ]
 }

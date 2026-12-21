@@ -1700,3 +1700,10 @@ li.open .cj-chev { transform: rotate(225deg); }
 }
 @media (prefers-reduced-motion: reduce) { .tour-card, .tour-hl::before { animation: none; } }
 @media print { .tour-card { display: none; } }
+.lb-legend { margin-top: 14px; font-size: 14px; color: var(--dim); }
+.lb-legend summary { cursor: pointer; color: var(--dim); }
+.lb-legend summary:hover { color: var(--text); }
+.lb-legend dl { display: grid; grid-template-columns: 40px 1fr; gap: 6px 12px; margin: 12px 0 8px; }
+.lb-legend dt { font-weight: 700; color: var(--text); }
+.lb-legend dd { margin: 0; line-height: 1.45; }
+.lb-legend p { margin: 0; font-size: 13px; color: var(--faint); }

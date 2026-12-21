@@ -103,6 +103,8 @@ export const results = pgTable(
     tables: integer("tables").notNull(),
     vp: doublePrecision("vp").notNull(),
     gw: integer("gw").notNull(),
+    /** Tournament points (TP) do dia: pela colocação em VP em cada mesa (60, 48, 36, 24, 12). */
+    tp: doublePrecision("tp").notNull().default(0),
     deckVersionId: integer("deck_version_id").references(() => deckVersions.id, {
       onDelete: "set null",
     }),

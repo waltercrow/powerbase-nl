@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { tableWinner } from "./seating";
+import { tablePoints, tableWinner } from "./seating";
 
 /** Vencedor da mesa: o campeão declarado, se houver; senão quem tem mais VP, com pelo menos 2. */
 export function winnerOf(seats: { playerId: number; vp: number | null }[], championId?: number | null): number | null {
@@ -19,12 +19,14 @@ export async function recomputeDay(gameDayId: number) {
   const champ = new Map(clocks.map((c) => [`${c.round}-${c.tableNumber}`, c.championId]));
   const byTable = new Map<string, typeof seats>();
   for (const s of seats) byTable.set(`${s.round}-${s.tableNumber}`, [...(byTable.get(`${s.round}-${s.tableNumber}`) ?? []), s]);
-  const tot = new Map<number, { tables: number; vp: number; gw: number }>();
+  const tot = new Map<number, { tables: number; vp: number; gw: number; tp: number }>();
   for (const [key, table] of byTable) {
     if (table.some((s) => s.vp == null)) continue; // mesa ainda sem resultado
     const winner = winnerOf(table, champ.get(key));
+    const tps = tablePoints(table);
     for (const s of table) {
-      const t = tot.get(s.playerId) ?? { tables: 0, vp: 0, gw: 0 };
+      const t = tot.get(s.playerId) ?? { tables: 0, vp: 0, gw: 0, tp: 0 };
+      t.tp += tps.get(s.playerId) ?? 0;
       t.tables += 1;
       t.vp += s.vp ?? 0;
       if (winner === s.playerId) t.gw += 1;

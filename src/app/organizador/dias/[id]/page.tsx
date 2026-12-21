@@ -132,7 +132,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         </p>
         <table className="dy-results">
           <thead>
-            <tr><th>Jogador</th><th className="num">Mesas</th><th className="num">VP</th><th className="num">GW</th><th>Deck (o jogador informa)</th></tr>
+            <tr><th>Jogador</th><th className="num">Mesas</th><th className="num">VP</th><th className="num">GW</th><th className="num" title="Tournament Points, calculados pelas mesas">TP</th><th>Deck (o jogador informa)</th></tr>
           </thead>
           <tbody>
             {players.map((p) => {
@@ -143,6 +143,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
                   <td className="num" data-label="Mesas"><input className="small" name={`tables_${p.id}`} inputMode="numeric" defaultValue={r?.result.tables ?? ""} /></td>
                   <td className="num" data-label="VP"><input className="small" name={`vp_${p.id}`} inputMode="decimal" defaultValue={r ? String(r.result.vp).replace(".", ",") : ""} /></td>
                   <td className="num" data-label="GW"><input className="small" name={`gw_${p.id}`} inputMode="numeric" defaultValue={r?.result.gw ?? ""} /></td>
+                  <td className="num dim" data-label="TP">{r?.result.tp ? String(r.result.tp).replace(".", ",") : "—"}</td>
                   <td className="dy-deck">{r?.deckName ?? <span className="muted">{r ? "deck pendente" : ""}</span>}</td>
                 </tr>
               );

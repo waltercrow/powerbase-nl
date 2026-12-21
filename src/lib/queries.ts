@@ -17,6 +17,7 @@ export async function resultRowsForPeriod(period: Period): Promise<ResultRow[]> 
       tables: schema.results.tables,
       vp: schema.results.vp,
       gw: schema.results.gw,
+      tp: schema.results.tp,
       deckName: schema.decks.name,
     })
     .from(schema.results)
@@ -156,6 +157,7 @@ export async function datedResultRows(): Promise<(ResultRow & { date: string })[
       tables: schema.results.tables,
       vp: schema.results.vp,
       gw: schema.results.gw,
+      tp: schema.results.tp,
       deckName: schema.decks.name,
     })
     .from(schema.results)
