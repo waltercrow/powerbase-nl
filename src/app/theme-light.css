@@ -229,6 +229,11 @@
 .theme-light .ph-months b { color: #9e7618; }
 .theme-light .gr-sec h3 { color: #9e7618; }
 .theme-light .cv-ok { color: #2d974e; }
+.theme-light .cm-attach { border: 1px dashed #00000033; }
+.theme-light .cm-attach:hover { border-color: #00000066; }
+.theme-light .cm-votes button.on { color: #9e7618; }
+.theme-light .cm-votes button.on.down { color: #8f0011; }
+.theme-light .ss-msgs b { color: #9e7618; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

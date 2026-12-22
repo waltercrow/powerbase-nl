@@ -35,6 +35,10 @@ export async function resetTestData(formData: FormData) {
   await db.delete(schema.availability);
   await db.delete(schema.learnProgress);
   await db.delete(schema.auditLog);
+  await db.delete(schema.postVotes);
+  await db.delete(schema.posts);
+  await db.delete(schema.chatThreads);
+  await db.delete(schema.uploads);
   await db.update(schema.players).set({ featuredAward: null, yearGoal: null }).where(ne(schema.players.id, 0));
   if (removeIds.length) await db.delete(schema.players).where(inArray(schema.players.id, removeIds));
   await logAction(
