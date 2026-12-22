@@ -4,6 +4,8 @@ import { computeMyStats, type Line } from "@/lib/myStats";
 import { loadMyStats } from "@/lib/myStatsData";
 import { parsePeriod } from "@/lib/period";
 import { TEST_SEASON } from "@/lib/season";
+import { bloodStreaks, winMethodCounts } from "@/lib/streaks";
+import { WIN_METHODS } from "@/lib/winMethods";
 
 export const metadata = { title: "Minhas estatísticas · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -37,6 +39,9 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
   const period = parsePeriod(sp.periodo);
   const { days, tables, names } = await loadMyStats(player.id, period);
   const s = computeMyStats(days, tables, (id) => names.get(id) ?? "?");
+  const streaks = bloodStreaks(tables);
+  const how = winMethodCounts(tables);
+  const won = tables.filter((t) => t.won).length;
   const thisYear = new Date().getFullYear();
   const seasons = Array.from({ length: Math.max(1, Math.max(thisYear, TEST_SEASON + 1) - TEST_SEASON + 1) }, (_, i) => String(TEST_SEASON + i)).reverse();
   const ok = s.insights.filter((i) => i.kind === "ok");
@@ -81,6 +86,42 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
               {warn.length ? <ul>{warn.map((i) => <li key={i.text}>{i.text}</li>)}</ul> : <p className="faint">Nada travando por enquanto.</p>}
             </section>
           </div>
+
+          <section className="panel ms-blood">
+            <h3>Sede de sangue <small>sequências nas mesas da tela Jogar</small></h3>
+            <div className="ms-blood-grid">
+              <div>
+                <span>Vitórias seguidas</span>
+                <strong>{streaks.wins.best}</strong>
+                <small>{streaks.wins.current > 0 ? `atual: ${streaks.wins.current}` : "sem sequência agora"}</small>
+              </div>
+              <div>
+                <span>Mesas seguidas sem ser eliminado</span>
+                <strong>{streaks.survived.best}</strong>
+                <small>{streaks.survived.current > 0 ? `atual: ${streaks.survived.current}` : "sem sequência agora"}</small>
+              </div>
+            </div>
+          </section>
+
+          <section className="panel ms-how">
+            <h3>Como você vence <small>{won} {won === 1 ? "mesa vencida" : "mesas vencidas"} na tela Jogar</small></h3>
+            {won === 0 ? (
+              <p className="faint">Aparece quando você vencer uma mesa. Ao encerrar, marque na tela da mesa se foi por bleed, combate, voto ou tempo.</p>
+            ) : (
+              <ul className="mk-meta ms-bars">
+                {[...WIN_METHODS.map((m) => ({ key: m.key, label: m.label })), { key: "", label: "Não marcado" }]
+                  .filter((m) => how.get(m.key))
+                  .map((m) => (
+                    <li key={m.key || "none"}>
+                      <b>{m.label}</b>
+                      <div className="bar"><i style={{ width: pct((how.get(m.key) ?? 0) / won) }} /></div>
+                      <span className="dim">{how.get(m.key)} {how.get(m.key) === 1 ? "mesa" : "mesas"}</span>
+                      <span>{pct((how.get(m.key) ?? 0) / won)}</span>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </section>
 
           <section className="panel ms-time">
             <h3>Seu tempo de mesa <small>só mesas com relógio</small></h3>

@@ -2034,3 +2034,26 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
   .cp-year { grid-template-columns: repeat(4, 1fr); }
   .cp-grid, .cp-grid.two { grid-template-columns: 1fr; }
 }
+
+/* ---------- Mesa: como venceu e cartas na mesa ---------- */
+.mz-how { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.mz-how > span { color: var(--dim); font-size: 14px; margin-right: 4px; }
+.mz-how .chip { cursor: pointer; color: var(--text); }
+.mz-how .chip.on { border-color: #e8c77a; color: #e8c77a; background: #e8c77a1a; }
+.mz-decks { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.mz-decks h4 { margin: 0 0 8px; font-family: var(--font-gothic), serif; font-weight: 500; color: #e8c77a; }
+.mz-decks ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.mz-decks li { display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: baseline; }
+.mz-decks li span { color: var(--dim); }
+.mz-decks li small { color: var(--faint); }
+.ms-blood-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ms-blood-grid > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.ms-blood-grid span { color: var(--dim); font-size: 13px; }
+.ms-blood-grid strong { font-size: 28px; color: #ff8a98; font-variant-numeric: tabular-nums; }
+.ms-blood-grid small { color: var(--faint); }
+.pf-crest { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.pf-crest .pf-feat { margin-left: 0; text-decoration: none; }
+.pf-crest .pf-feat.deck { padding-left: 10px; color: var(--text); border-color: #ffffff33; background: #ffffff0d; }
+.pf-crest .pf-feat.deck::before { content: "Deck · "; color: var(--dim); margin-right: 2px; }
+.mc-crest { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; display: grid; gap: 6px; }
+.mc-crest legend { padding: 0 4px; }

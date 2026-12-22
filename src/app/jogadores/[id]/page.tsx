@@ -108,11 +108,14 @@ export default async function PlayerPage({
     played.filter((p) => p.deck.isMain).sort((a, b) => b.version.version - a.version.version)[0] ??
     played[0] ??
     shelf[0];
-  const featuredName = player.featuredAward?.startsWith("auto:")
-    ? achievements(allRows, player.id).find((a) => `auto:${a.key}` === player.featuredAward && a.earnedOn)?.name
-    : player.featuredAward
-      ? awardByKey.get(player.featuredAward)?.name
-      : undefined;
+  // Brasão: até 3 conquistas escolhidas pelo jogador e o deck principal.
+  const autoAwards = achievements(allRows, player.id);
+  const crest = (player.featuredAward ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map((k) => (k.startsWith("auto:") ? autoAwards.find((a) => `auto:${a.key}` === k && a.earnedOn)?.name : awardByKey.get(k)?.name))
+    .filter((n): n is string => Boolean(n));
+  const crestDeck = [...played, ...shelf].find((p) => p.deck.isMain);
   const historyVisible = player.showHistory || viewer?.id === player.id || Boolean(viewer?.isOrganizer);
   const listVisible = !selected?.deck.isPrivate || canSeePrivate;
   const info = selected && listVisible ? await cryptInfo(selected.version.cards.map((c) => c.id)) : new Map();
@@ -149,8 +152,19 @@ export default async function PlayerPage({
           {player.bio && <p className="pf-bio">“{player.bio}”</p>}
           <p>
             {player.veknId ? `VEKN ${player.veknId}` : "Convidado"} · no playgroup desde {firstYear}
-            {featuredName && <span className="pf-feat"><i className="seal" />{featuredName}</span>}
           </p>
+          {(crest.length > 0 || crestDeck) && (
+            <p className="pf-crest" aria-label="Brasão">
+              {crest.map((n) => (
+                <span key={n} className="pf-feat"><i className="seal" />{n}</span>
+              ))}
+              {crestDeck && (
+                <Link className="pf-feat deck" href={link({ deck: String(crestDeck.version.id) })}>
+                  {crestDeck.deck.name}
+                </Link>
+              )}
+            </p>
+          )}
         </div>
         <dl className="pf-stats">
           <div>

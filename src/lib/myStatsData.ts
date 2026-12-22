@@ -65,6 +65,8 @@ export async function loadMyStats(playerId: number, period: Period) {
     tables.push({
       gameDayId: mine.gameDayId,
       date: day.date,
+      round: mine.round,
+      winMethod: clock?.winMethod ?? null,
       seat: mine.seat,
       size: ts.length,
       vp: mine.vp ?? 0,

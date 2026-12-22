@@ -214,6 +214,10 @@
 .theme-light .cp-winner a { color: #9e7618; }
 .theme-light .cp-pos { color: #9e7618; }
 .theme-light .cp-spoils h4 { color: #9e7618; }
+.theme-light .mz-how .chip.on { color: #9e7618; }
+.theme-light .mz-decks h4 { color: #9e7618; }
+.theme-light .ms-blood-grid strong { color: #8f0011; }
+.theme-light .pf-crest .pf-feat.deck { border-color: #00000033; background: #0000000d; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

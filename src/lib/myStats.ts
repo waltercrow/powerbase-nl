@@ -5,6 +5,10 @@ export type MyDay = { gameDayId: number; date: string; tables: number; vp: numbe
 export type MyTable = {
   gameDayId: number;
   date: string;
+  /** Partida da noite (para pôr as mesas do mesmo dia em ordem). */
+  round?: number;
+  /** Como o campeão venceu esta mesa (bleed, combate, voto, tempo, outro). */
+  winMethod?: string | null;
   seat: number;
   size: number;
   vp: number;

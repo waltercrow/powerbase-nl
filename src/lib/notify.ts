@@ -34,7 +34,7 @@ export async function clearDayNotifications(gameDayId: number, date: string) {
   const db = await getDb();
   const d = shortDate(date);
   const n = schema.notifications;
-  await db.delete(n).where(or(like(n.href, `/mesa/${gameDayId}/%`), eq(n.href, `/organizador/dias/${gameDayId}`), eq(n.href, `/torneios/${gameDayId}`)));
+  await db.delete(n).where(or(like(n.href, `/mesa/${gameDayId}/%`), eq(n.href, `/organizador/dias/${gameDayId}`), eq(n.href, `/torneios/${gameDayId}`), eq(n.href, `/meus-jogos?lembrete=${date}`)));
   // Os avisos que só citam a data ficam se ainda houver outro dia de jogo nessa data.
   const others = await db.select({ id: schema.gameDays.id }).from(schema.gameDays).where(eq(schema.gameDays.date, date));
   if (others.some((o) => o.id !== gameDayId)) return;
