@@ -108,7 +108,7 @@ export default async function LeaderboardPage({
       </div>
 
       {tab === "panteao" ? (
-        <Pantheon year={pantheonYear} />
+        <Pantheon year={pantheonYear} showChampionships={Boolean(me?.isOrganizer)} />
       ) : tab === "jogadores" ? (
         standings.length === 0 ? (
           <div className="lb-empty">Nenhum resultado nesse período.</div>

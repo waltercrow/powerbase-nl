@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { KINDS, championshipYears, seasonView, type ChampionshipView } from "@/lib/championships";
 import { MONTHS, MONTHS_SHORT, capitalize, shortDate, todayIso } from "@/lib/dates";
@@ -39,6 +40,8 @@ export default async function CampeonatosPage({ searchParams }: { searchParams: 
   const raw = (await searchParams).ano;
   const year = /^\d{4}$/.test(raw ?? "") ? Number(raw) : (years.includes(thisYear) ? thisYear : (years.find((y) => y > thisYear) ?? years.at(-1) ?? thisYear));
   const [list, photos, me] = await Promise.all([seasonView(year), photoVersions(), currentPlayer()]);
+  // Fora do site por enquanto: só o organizador vê, como prévia, até decidir como divulgar.
+  if (!me?.isOrganizer) notFound();
   const running = list.filter((c) => c.kind === "pontos");
   const events = list.filter((c) => c.kind !== "pontos").sort((a, b) => (a.month ?? 0) - (b.month ?? 0));
   const curMonth = year === thisYear ? Number(today.slice(5, 7)) : year < thisYear ? 13 : 0;
@@ -47,6 +50,7 @@ export default async function CampeonatosPage({ searchParams }: { searchParams: 
 
   return (
     <>
+      <p className="notice">Prévia do organizador: esta página está fora do menu e só você vê.</p>
       <h1>Campeonatos {year}</h1>
       <p className="muted">
         Todos os jogos do ano somam pontos. Além deles, a temporada tem os torneios grandes e o campeonato do ano, cada um com os seus espólios.
