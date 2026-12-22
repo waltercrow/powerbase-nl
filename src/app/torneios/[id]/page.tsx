@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, capitalize, longDate, weekday } from "@/lib/dates";
 import { loadTournament } from "@/lib/tournamentData";
+import { championshipOfDay } from "@/lib/championships";
 
 export const metadata = { title: "Torneio · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
   const t = await loadTournament(Number((await params).id));
   if (!t) notFound();
   const { day, standings, people, rounds } = t;
+  const champ = await championshipOfDay(day.id);
   const prelim = rounds.filter((r) => r !== day.finalRound);
   const winner = standings.find((s) => s.winner);
   const finalists = standings.filter((s) => s.finalist);
@@ -35,6 +37,16 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
           {day.finalRound != null ? " · final jogada" : ""}
         </p>
       </div>
+
+      {champ && (champ.winnerPrize || champ.participantPrize) && (
+        <section className="card cp-spoils-card">
+          <h3>
+            Espólios do <Link href={`/campeonatos?ano=${champ.year}`}>{champ.name}</Link>
+          </h3>
+          {champ.winnerPrize && <p><small className="faint">Campeão:</small> {champ.winnerPrize}</p>}
+          {champ.participantPrize && <p><small className="faint">Quem participa:</small> {champ.participantPrize}</p>}
+        </section>
+      )}
 
       {winner && (
         <div className="card tn-winner">
