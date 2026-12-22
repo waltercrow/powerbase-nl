@@ -218,6 +218,15 @@
 .theme-light .mz-decks h4 { color: #9e7618; }
 .theme-light .ms-blood-grid strong { color: #8f0011; }
 .theme-light .pf-crest .pf-feat.deck { border-color: #00000033; background: #0000000d; }
+.theme-light .rating-spark .base { stroke: #00000026; }
+.theme-light .rating-spark path.up { stroke: #9e7618; }
+.theme-light .rating-spark path.down { stroke: #8f0011; }
+.theme-light .rating-spark circle.up { fill: #9e7618; }
+.theme-light .rating-spark circle.down { fill: #8f0011; }
+.theme-light .md-lineage { color: #9e7618; }
+.theme-light .dl-h2h strong { color: #9e7618; }
+.theme-light .ph-year h3 { color: #9e7618; }
+.theme-light .ph-months b { color: #9e7618; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

@@ -271,6 +271,7 @@ export default async function PlayerPage({
                   <div className="pf-deck-tools">
                     <span className="chip">Cripta {selected.version.cryptCount}</span>
                     <span className="chip">Biblioteca {selected.version.libraryCount}</span>
+                    {viewer && <Link className="btn-ghost" href={`/meus-decks/duelo?b=${selected.deck.id}`}>Duelo de decks</Link>}
                     {selected.deck.sourceUrl && listVisible && (
                       <a className="btn-ghost" href={selected.deck.sourceUrl} target="_blank" rel="noreferrer">
                         Abrir {SOURCE[selected.deck.source] ? `no ${SOURCE[selected.deck.source]}` : "na origem"} ↗

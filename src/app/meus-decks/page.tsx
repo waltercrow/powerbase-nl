@@ -10,6 +10,8 @@ import { HandTester } from "./HandTester";
 import { playerDecks, playerHistory } from "@/lib/queries";
 import { ARCHETYPES, deckDiff, deckLegality, deckNumbers, deckPerf, deckText, type DeckPlay } from "@/lib/deckStats";
 import { DeleteDeck } from "./DeleteDeck";
+import { RatingSpark } from "@/components/RatingSpark";
+import { loadDeckRatings } from "@/lib/deckStrengthData";
 import { ExportDeck } from "./ExportDeck";
 
 const SOURCE: Record<string, string> = { vdb: "VDB", amaranth: "Amaranth", vtesdecks: "VTES Decks", texto: "lista em texto" };
@@ -28,7 +30,7 @@ const ORDERS = [
 export default async function MeusDecksPage({ searchParams }: { searchParams: Promise<{ deck?: string; erro?: string; ok?: string; ordem?: string; aba?: string }> }) {
   const player = await requirePlayer();
   const sp = await searchParams;
-  const [decks, history] = await Promise.all([playerDecks(player.id), playerHistory(player.id)]);
+  const [decks, history, ratings] = await Promise.all([playerDecks(player.id), playerHistory(player.id), loadDeckRatings()]);
 
   const usage = (versionIds: number[]) => {
     const rows = history.filter((h) => h.deckVersionId && versionIds.includes(h.deckVersionId));
@@ -233,6 +235,27 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                 </details>
               </div>
 
+              {(() => {
+                const r = ratings.get(selected.deck.id);
+                return (
+                  <div className="md-strength">
+                    <div>
+                      <span className="label">Força do deck</span>
+                      <strong>{r ? Math.round(r.rating) : 1500}</strong>
+                      <small>
+                        {r
+                          ? `depois de ${r.tables} ${r.tables === 1 ? "mesa" : "mesas"}. Começa em 1500 e sobe quando o deck termina à frente de decks fortes.`
+                          : "Começa em 1500 e muda a cada mesa validada da tela Jogar em que você informar este deck."}
+                      </small>
+                    </div>
+                    {r && r.history.length > 0 && <RatingSpark points={r.history} />}
+                    {decks.length > 1 && (
+                      <Link className="btn-ghost" href={`/meus-decks/duelo?a=${selected.deck.id}`}>Duelo de decks</Link>
+                    )}
+                  </div>
+                );
+              })()}
+
               {perf && perf.days > 0 ? (
                 <div className="md-perf">
                   <div className="stat">
@@ -343,7 +366,16 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
 
               {selected.versions.length > 1 && (
                 <div className="md-versions">
-                  <p className="lib-title">Versões</p>
+                  <p className="lib-title">Linhagem do deck</p>
+                  {(() => {
+                    const played = selected.versions.map((v) => ({ v, p: deckPerf(plays([v.id])) })).filter((x) => x.p.tables >= 2);
+                    const best = played.sort((a, b) => b.p.winRate - a.p.winRate || b.p.avgVp - a.p.avgVp)[0];
+                    return best && played.length > 1 ? (
+                      <p className="md-lineage">
+                        A v{best.v.version} é a que mais venceu: {pct(best.p.winRate)} de vitória em {best.p.tables} mesas.
+                      </p>
+                    ) : null;
+                  })()}
                   <ol>
                     {selected.versions.map((v, i) => {
                       const p = deckPerf(plays([v.id]));
