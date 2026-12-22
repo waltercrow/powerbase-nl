@@ -416,3 +416,90 @@ export const eventSignups = pgTable(
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.playerId] })],
 );
+
+/** Imagens enviadas no Elysium, no Conclave e no Galeria da noite (JPEG reduzido no navegador, em base64). */
+export const uploads = pgTable("uploads", {
+  id: serial("id").primaryKey(),
+  playerId: integer("player_id").references(() => players.id, { onDelete: "set null" }),
+  data: text("data").notNull(),
+  width: integer("width").notNull().default(0),
+  height: integer("height").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Posts da comunidade. kind "mural" (Elysium, recados e combinados) ou "forum" (Conclave, com categoria e título).
+ * Resposta: parentId aponta para o post de cima.
+ */
+export const posts = pgTable(
+  "posts",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    category: text("category").notNull().default(""),
+    parentId: integer("parent_id"),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull(),
+    images: jsonb("images").$type<number[]>().notNull().default([]),
+    /** Fixado pelo organizador (combinados do grupo). */
+    pinned: boolean("pinned").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+  },
+  (t) => [index("posts_kind_idx").on(t.kind, t.createdAt), index("posts_parent_idx").on(t.parentId)],
+);
+
+/** Votos do Conclave (+1 ou -1 por jogador e post). */
+export const postVotes = pgTable(
+  "post_votes",
+  {
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    value: integer("value").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.playerId] })],
+);
+
+/** Sussurros: conversas (duas pessoas ou um grupo com nome). */
+export const chatThreads = pgTable("chat_threads", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().default(""),
+  createdBy: integer("created_by"),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const chatMembers = pgTable(
+  "chat_members",
+  {
+    threadId: integer("thread_id")
+      .notNull()
+      .references(() => chatThreads.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.threadId, t.playerId] }), index("chat_members_player_idx").on(t.playerId)],
+);
+
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: serial("id").primaryKey(),
+    threadId: integer("thread_id")
+      .notNull()
+      .references(() => chatThreads.id, { onDelete: "cascade" }),
+    playerId: integer("player_id").references(() => players.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("chat_messages_thread_idx").on(t.threadId, t.createdAt)],
+);

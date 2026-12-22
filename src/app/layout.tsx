@@ -17,6 +17,7 @@ import { purgeExpiredDeletions } from "@/lib/deletion";
 import { syncPlayerDecks } from "@/lib/deckSync";
 import { after } from "next/server";
 import { currentPlayer } from "@/lib/session";
+import { unreadWhispers } from "@/lib/communityData";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import "./theme-light.css";
@@ -44,11 +45,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/campeonatos", label: "Campeonatos" },
     { href: "/calendario", label: "Calendário" },
     { href: "/jogadores", label: "Jogadores" },
-    { href: "/aprender", label: "Aprender" },
   ];
   if (player) nav.splice(1, 0, { href: "/jogar", label: "Jogar" });
   if (isRetroSeason()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
   if (player) nav.splice(4, 0, { href: "/market-square", label: MARKET_NAME });
+  const whispers = player ? await unreadWhispers(player.id).catch(() => 0) : 0;
+  if (player) nav.splice(5, 0, { href: "/elysium", label: whispers ? `Elysium (${whispers})` : "Elysium" });
   // Telas pessoais ficam no menu da foto (e na gaveta do celular), para o cabeçalho caber inteiro.
   const mine: NavItem[] = player
     ? [
@@ -57,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/minhas-estatisticas", label: "Minhas estatísticas" },
         { href: "/minha-conta", label: "Minha conta" },
         { href: "/grimorio", label: "Grimório (buscar cartas)" },
+        { href: "/aprender", label: "Aprender a jogar" },
         { href: "/leaderboard?tour=1", label: "Fazer o tour do site" },
       ]
     : [];
@@ -90,10 +93,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ? [
         { href: "/leaderboard", place: "nav", title: "Leaderboard", text: "A classificação da temporada. O VP e as vitórias (GW) de cada dia de jogo somam aqui. Dá para ver por mês ou pelo ano inteiro." },
         { href: "/jogar", place: "nav", title: "Jogar", text: "A mesa do jogo: abra uma mesa, toque no + de cada lugar para sentar os jogadores e use o relógio. No fim, encerre e mande para o organizador validar." },
+        { href: "/campeonatos", place: "nav", title: "Campeonatos", text: "A temporada do playgroup: os pontos corridos do ano, os torneios grandes e o campeonato anual, com os espólios de cada um." },
+        { href: "/elysium", place: "nav", title: "Elysium", text: "A comunidade: o mural de recados, o Conclave (fórum com categorias e imagens) e os Sussurros, as conversas privadas." },
         { href: "/calendario", place: "nav", title: "Calendário", text: "Os próximos dias de jogo. Marque a sua disponibilidade para o organizador saber quantas mesas montar." },
         { href: "/market-square", place: "nav", title: MARKET_NAME, text: "Peça cartas emprestadas, ofereça as que você tem sobrando e veja a mesa e o lugar em que vai sentar no próximo jogo." },
         { href: "/jogadores", place: "nav", title: "Jogadores", text: "O perfil de cada um do grupo: decks, conquistas e histórico de jogos." },
-        { href: "/aprender", place: "nav", title: "Aprender", text: "O curso de V:TES do zero: como ler as cartas, as fases do turno, combate, regras e uma cola para imprimir." },
+        { href: "/aprender", place: "me", title: "Aprender", text: "O curso de V:TES do zero: como ler as cartas, as fases do turno, combate, regras e uma cola para imprimir." },
         ...(isRetroSeason() ? [{ href: "/retrospectiva", place: "nav" as const, title: "Retrospectiva", text: "O resumo do seu ano no playgroup, aberto na segunda quinzena de dezembro." }] : []),
         { href: "/meus-jogos", place: "me", title: "Meus jogos", text: "Os dias em que você jogou, com mesas e VP. Depois de cada jogo, informe aqui o deck que usou." },
         { href: "/meus-decks", place: "me", title: "Meus decks", text: "As suas listas de deck. Importe pelo link do VDB, Amaranth ou VTES Decks e use Simular partida para testar a mão antes de jogar." },
