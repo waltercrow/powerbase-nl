@@ -3,7 +3,7 @@ import { requirePlayer } from "@/lib/auth";
 import { computeMyStats, type Line } from "@/lib/myStats";
 import { loadMyStats } from "@/lib/myStatsData";
 import { parsePeriod } from "@/lib/period";
-import { FIRST_SEASON } from "@/lib/season";
+import { TEST_SEASON, isTestSeason } from "@/lib/season";
 
 export const metadata = { title: "Minhas estatísticas · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
   const { days, tables, names } = await loadMyStats(player.id, period);
   const s = computeMyStats(days, tables, (id) => names.get(id) ?? "?");
   const thisYear = new Date().getFullYear();
-  const seasons = Array.from({ length: Math.max(1, thisYear + 1 - FIRST_SEASON + 1) }, (_, i) => String(FIRST_SEASON + i)).reverse();
+  const seasons = Array.from({ length: Math.max(1, Math.max(thisYear, TEST_SEASON + 1) - TEST_SEASON + 1) }, (_, i) => String(TEST_SEASON + i)).reverse();
   const ok = s.insights.filter((i) => i.kind === "ok");
   const warn = s.insights.filter((i) => i.kind === "warn");
 
@@ -52,7 +52,7 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
       </div>
       <nav className="ms-periods" aria-label="Período">
         {seasons.map((y) => (
-          <Link key={y} href={`/minhas-estatisticas?periodo=${y}`} className={period.key === y ? "on" : undefined}>Temporada {y}</Link>
+          <Link key={y} href={`/minhas-estatisticas?periodo=${y}`} className={period.key === y ? "on" : undefined}>Temporada {y}{isTestSeason(y) ? " (teste)" : ""}</Link>
         ))}
         <Link href="/minhas-estatisticas?periodo=tudo" className={period.key === "tudo" ? "on" : undefined}>Todos os tempos</Link>
       </nav>

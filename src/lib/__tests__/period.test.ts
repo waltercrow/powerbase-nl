@@ -20,3 +20,13 @@ describe("parsePeriod", () => {
     expect(inPeriod("2027-08-01", p)).toBe(false);
   });
 });
+
+describe("off season de teste (2026)", () => {
+  it("em dezembro de 2026 o padrão é a temporada de teste, que não mistura com 2027", () => {
+    const p = parsePeriod(undefined, new Date("2026-12-27T12:00:00Z"));
+    expect(p).toMatchObject({ key: "2026", from: "2026-01-01", to: "2026-12-31" });
+    expect(p.label).toMatch(/teste/);
+    expect(parsePeriod("2027")).toMatchObject({ from: "2027-01-01", label: "Temporada 2027" });
+    expect(parsePeriod("tudo")).toMatchObject({ from: null, to: null });
+  });
+});

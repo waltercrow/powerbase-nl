@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { MONTHS, capitalize, longDate, shortDate, todayIso } from "@/lib/dates";
 import { parsePeriod } from "@/lib/period";
-import { FIRST_SEASON } from "@/lib/season";
+import { FIRST_SEASON, TEST_SEASON, isTestSeason, seasonLabel } from "@/lib/season";
 import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, photoVersions, resultRowsForPeriod } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { currentPlayer } from "@/lib/session";
@@ -34,8 +34,8 @@ export default async function LeaderboardPage({
   const photos = await photoVersions(standings.map((s) => s.playerId));
   const decks = computeDeckStandings(deckRows);
 
-  const thisYear = Math.max(Number(today.slice(0, 4)), FIRST_SEASON);
-  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1)])].filter((y) => Number(y) >= FIRST_SEASON).sort().reverse();
+  const thisYear = Math.max(Number(today.slice(0, 4)), TEST_SEASON);
+  const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1), String(FIRST_SEASON)])].filter((y) => Number(y) >= TEST_SEASON).sort().reverse();
   const season = period.key === "tudo" ? "tudo" : period.key.slice(0, 4);
   const month = period.key.length === 7 ? period.key.slice(5, 7) : "";
   const query = (aba: string) => `/leaderboard?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}${aba === "decks" ? "&aba=decks" : ""}`;
@@ -51,7 +51,8 @@ export default async function LeaderboardPage({
 
       <div className="lb-head">
         <div>
-          <h1>{month ? `${capitalize(MONTHS[Number(month) - 1])} · Temporada ${season}` : period.label}</h1>
+          <h1>{month ? `${capitalize(MONTHS[Number(month) - 1])} · ${seasonLabel(season)}` : period.label}</h1>
+          {isTestSeason(season) && <p className="lb-sub">Jogos de teste antes da temporada {FIRST_SEASON}. Este placar não soma em {FIRST_SEASON}; só aparece aqui e em Todos os tempos.</p>}
           {summary.lastDate && (
             <p className="lb-sub">
               Atualizado após o {summary.days}º dia de jogo · {longDate(summary.lastDate)}
