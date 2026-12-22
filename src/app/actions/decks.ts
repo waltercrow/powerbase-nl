@@ -1,6 +1,8 @@
 "use server";
 
 import { deckCutoff, versionBefore } from "@/lib/deckIntegrity";
+import { deckLegality } from "@/lib/deckStats";
+import { cryptInfo } from "@/lib/cardInfo";
 import { notify, notifyOrganizers } from "@/lib/notify";
 
 import { revalidatePath } from "next/cache";
@@ -363,6 +365,23 @@ export async function declareDeck(_prev: ActionState, formData: FormData): Promi
     .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
   if (clock?.startedAt && !player.isOrganizer) return { error: "A partida já começou: o deck ficou como estava. Se precisar, informe em Meus jogos." };
   if (!(await ownedVersion(deckVersionId, playerId))) return { error: "Escolha um dos decks do jogador." };
+  const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
+  if (day?.kind === "torneio") {
+    // Deck legal (regras 4.1 e 6.2): cripta 12+, biblioteca de 60 a 90, grupos vizinhos e nada banido.
+    const [v] = await db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions).where(eq(schema.deckVersions.id, deckVersionId));
+    const cards = v?.cards ?? [];
+    const errors = deckLegality(cards, await cryptInfo(cards.map((c) => c.id))).filter((i) => i.level === "erro");
+    if (errors.length) return { error: `Deck fora das regras da VEKN: ${errors.map((e) => e.text).join(" ")}` };
+    // Mesmo deck em todas as rodadas, salvo torneio multi-deck (regra 3.1.5).
+    if (!day.multiDeck) {
+      const earlier = await db
+        .select({ round: schema.tableSeats.round, versionId: schema.tableSeats.deckVersionId })
+        .from(schema.tableSeats)
+        .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.playerId, playerId)));
+      const first = earlier.filter((e) => e.versionId && e.round < round).sort((a, b) => a.round - b.round)[0];
+      if (first && first.versionId !== deckVersionId) return { error: "Neste torneio o deck fica o mesmo em todas as rodadas (regra 3.1.5). Declare o deck da 1ª rodada." };
+    }
+  }
   await db.update(schema.tableSeats).set({ deckVersionId, declaredAt: new Date() }).where(eq(schema.tableSeats.id, seat.id));
   revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
   return { message: "Deck declarado." };

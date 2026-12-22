@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { grantAward, revokeAward } from "@/app/actions/awards";
-import { deleteGameDay, saveResults, updateGameDay, updateTournament } from "@/app/actions/gamedays";
+import { deleteGameDay, saveResults, setAbsence, updateGameDay, updateTournament } from "@/app/actions/gamedays";
+import { VeknGuide } from "@/components/VeknGuide";
 import { remindDecks } from "@/app/actions/seating";
 import { reopenDay, validateDay } from "@/app/actions/validation";
 import { openTable } from "@/app/actions/clock";
@@ -129,6 +130,48 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
               <p className="error">Sem VEKN ID: {noVekn.map((s) => tour.people.get(s.playerId)?.name ?? "?").join(", ")}. A VEKN pede o ID de todos os jogadores.</p>
             ) : null;
           })()}
+          <VeknGuide date={day.date} />
+          <details className="card">
+            <summary>Ausências e desistências ({tour.absences.length})</summary>
+            <p className="faint">Quem não se senta até 15 minutos depois do início, ou sai do torneio, conta derrota na rodada: 0 VP, 0 TP e sem GW (regras 3.1.4 e 3.3).</p>
+            {tour.absences.length > 0 && (
+              <ul className="dy-abs">
+                {tour.absences.map((a) => (
+                  <li key={`${a.round}-${a.playerId}`}>
+                    {a.round}ª rodada · {tour.people.get(a.playerId)?.name ?? "?"} · {a.kind === "desistiu" ? "desistiu" : "ausente"}
+                    <form action={setAbsence}>
+                      <input type="hidden" name="gameDayId" value={day.id} />
+                      <input type="hidden" name="round" value={a.round} />
+                      <input type="hidden" name="playerId" value={a.playerId} />
+                      <input type="hidden" name="kind" value="" />
+                      <button type="submit" className="linklike">Tirar</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={setAbsence} className="row">
+              <input type="hidden" name="gameDayId" value={day.id} />
+              <label>Rodada
+                <select name="round" defaultValue={Math.max(1, ...tour.rounds)}>
+                  {Array.from({ length: Math.max(day.plannedRounds + 1, ...tour.rounds) }, (_, i) => i + 1).map((r) => <option key={r} value={r}>{r}ª</option>)}
+                </select>
+              </label>
+              <label>Jogador
+                <select name="playerId" required defaultValue="">
+                  <option value="" disabled>Escolha</option>
+                  {[...tour.people.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, p]) => <option key={id} value={id}>{p.name}</option>)}
+                </select>
+              </label>
+              <label>O que houve
+                <select name="kind" defaultValue="ausente">
+                  <option value="ausente">Ausente (atraso de 15 min)</option>
+                  <option value="desistiu">Desistiu do torneio</option>
+                </select>
+              </label>
+              <button type="submit" className="secondary">Marcar derrota</button>
+            </form>
+          </details>
           <details>
             <summary>Ajustes do torneio</summary>
             <ActionForm action={updateTournament} submitLabel="Salvar torneio">
@@ -137,7 +180,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
               <div className="row">
                 <label>Nome do torneio <input name="tournamentName" defaultValue={day.tournamentName} required maxLength={120} /></label>
                 <label>ID do evento na VEKN <input name="veknEventId" defaultValue={day.veknEventId} inputMode="numeric" placeholder="ex.: 12345" /></label>
-                <label>Rodadas preliminares <input name="plannedRounds" type="number" min={1} max={10} defaultValue={day.plannedRounds} /></label>
+                <label>Rodadas preliminares <input name="plannedRounds" type="number" min={2} max={10} defaultValue={day.plannedRounds} /></label>
                 <label>
                   Rodada final
                   <select name="finalRound" defaultValue={day.finalRound ?? ""}>
@@ -146,6 +189,11 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
                   </select>
                 </label>
               </div>
+              <div className="row">
+                <label>Prêmio do vencedor <textarea name="winnerPrize" defaultValue={day.winnerPrize} maxLength={300} /></label>
+                <label>Prêmio dos participantes <textarea name="participantPrize" defaultValue={day.participantPrize} maxLength={300} /></label>
+              </div>
+              <label><input type="checkbox" name="multiDeck" defaultChecked={day.multiDeck} /> Multi-deck: cada jogador pode trocar de deck entre as rodadas (anuncie antes, regra 3.1.5)</label>
               <label><input type="checkbox" name="seatingDraw" defaultChecked={day.seatingDraw} /> Sortear os lugares ao montar as mesas</label>
               <p className="faint">Desligado, você monta as mesas na ordem que quiser (hoje só temos um lugar para jogar). Ligado, o site embaralha os lugares a cada rodada.</p>
             </ActionForm>
@@ -378,9 +426,15 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             <div className="row">
               <label>Nome do torneio <input name="tournamentName" required maxLength={120} defaultValue={day.tournamentName} /></label>
               <label>ID do evento na VEKN (opcional) <input name="veknEventId" inputMode="numeric" defaultValue={day.veknEventId} /></label>
-              <label>Rodadas preliminares <input name="plannedRounds" type="number" min={1} max={10} defaultValue={day.plannedRounds} /></label>
+              <label>Rodadas preliminares <input name="plannedRounds" type="number" min={2} max={10} defaultValue={day.plannedRounds} /></label>
             </div>
+            <div className="row">
+              <label>Prêmio do vencedor <textarea name="winnerPrize" maxLength={300} /></label>
+              <label>Prêmio dos participantes <textarea name="participantPrize" maxLength={300} /></label>
+            </div>
+            <label><input type="checkbox" name="multiDeck" /> Multi-deck (anuncie antes, regra 3.1.5)</label>
             <p className="faint">O sorteio de lugares começa desligado. Dá para ligar depois nos ajustes do torneio.</p>
+            <VeknGuide date={day.date} />
           </ActionForm>
         </details>
       )}

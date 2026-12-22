@@ -3,7 +3,18 @@ import { tablePoints, tableWinner } from "./seating";
 /** Um lugar de mesa de um torneio, com o VP lançado (ou ainda sem). */
 export type TSeat = { round: number; tableNumber: number; seat: number; playerId: number; vp: number | null };
 
-export type TRoundLine = { round: number; tableNumber: number; seat: number; vp: number | null; tp: number; gw: boolean };
+export type TRoundLine = { round: number; tableNumber: number; seat: number; vp: number | null; tp: number; gw: boolean; absent?: "ausente" | "desistiu" };
+
+/** Ausência numa rodada: atraso de 15 minutos ou desistência. Vale como derrota (regras 3.1.4 e 3.3). */
+export type TAbsence = { round: number; playerId: number; kind: string };
+
+/** Número sorteado e fixo de cada jogador no torneio: desempata de forma imparcial e sempre igual (regra 3.1). */
+export function drawTiebreak(seed: number, playerId: number): number {
+  let h = (seed * 2654435761) ^ (playerId * 2246822519);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
+}
 
 export type TStanding = {
   playerId: number;
@@ -23,14 +34,15 @@ export type TStanding = {
 
 const key = (s: { round: number; tableNumber: number }) => `${s.round}-${s.tableNumber}`;
 
-function winnerOfTable(table: TSeat[], championId: number | null | undefined) {
-  if (championId != null && table.some((s) => s.playerId === championId)) return championId;
+// GW só pela conta de VP (regra 3.7.1): o destaque escolhido não conta.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function winnerOfTable(table: TSeat[], _championId: number | null | undefined) {
   return tableWinner(table);
 }
 
 /**
  * Classificação de um torneio pelas regras da VEKN.
- * Rodadas preliminares: GW, depois VP, depois TP (empate final pela ordem de nome, que o organizador desfaz no sorteio).
+ * Rodadas preliminares: GW, depois VP, depois TP; empate total por sorteio (um número fixo por jogador e torneio).
  * A final (finalRound) não soma nos totais: o vencedor da final é o 1º, os outros finalistas vêm pelo VP da final
  * e depois pela classificação das preliminares, e o resto segue a ordem das preliminares.
  */
@@ -39,6 +51,7 @@ export function tournamentStandings(
   champions: Map<string, number | null>,
   finalRound: number | null,
   nameOf: (id: number) => string = String,
+  opts: { absences?: TAbsence[]; seed?: number } = {},
 ): TStanding[] {
   const tables = new Map<string, TSeat[]>();
   for (const s of seats) tables.set(key(s), [...(tables.get(key(s)) ?? []), s]);
@@ -54,6 +67,7 @@ export function tournamentStandings(
   };
 
   let finalTable: TSeat[] | null = null;
+  const counted = new Set<string>();
   for (const [k, table] of tables) {
     const done = table.every((s) => s.vp != null);
     const winner = done ? winnerOfTable(table, champions.get(k)) : null;
@@ -70,15 +84,38 @@ export function tournamentStandings(
         continue;
       }
       if (!done) continue;
+      counted.add(`${s.playerId}:${s.round}`);
       st.rounds += 1;
       st.vp += s.vp ?? 0;
       st.tp += tp;
       if (winner === s.playerId) st.gw += 1;
     }
   }
+  // Ausência ou desistência: a rodada conta como jogada, com 0 VP, 0 TP e sem GW.
+  for (const a of opts.absences ?? []) {
+    if (finalRound != null && a.round === finalRound) continue;
+    const st = get(a.playerId);
+    const kind = a.kind === "desistiu" ? "desistiu" : "ausente";
+    const had = st.lines.find((l) => l.round === a.round);
+    if (had) {
+      // Estava sentado mas não jogou: a rodada vira derrota.
+      if (counted.has(`${a.playerId}:${a.round}`)) {
+        st.vp -= had.vp ?? 0;
+        st.tp -= had.tp;
+        if (had.gw) st.gw -= 1;
+      } else st.rounds += 1;
+      Object.assign(had, { vp: 0, tp: 0, gw: false, absent: kind });
+      continue;
+    }
+    st.lines.push({ round: a.round, tableNumber: 0, seat: 0, vp: 0, tp: 0, gw: false, absent: kind });
+    st.rounds += 1;
+  }
   for (const st of by.values()) st.lines.sort((a, b) => a.round - b.round);
 
-  const prelim = [...by.values()].sort((a, b) => b.gw - a.gw || b.vp - a.vp || b.tp - a.tp || nameOf(a.playerId).localeCompare(nameOf(b.playerId)));
+  // Empate total: sorteio imparcial (regra 3.1). Sem semente, vale a ordem do nome.
+  const tie = (a: TStanding, b: TStanding) =>
+    opts.seed != null ? drawTiebreak(opts.seed, a.playerId) - drawTiebreak(opts.seed, b.playerId) || a.playerId - b.playerId : nameOf(a.playerId).localeCompare(nameOf(b.playerId));
+  const prelim = [...by.values()].sort((a, b) => b.gw - a.gw || b.vp - a.vp || b.tp - a.tp || tie(a, b));
   prelim.forEach((st, i) => (st.seed = i + 1));
 
   let finalWinner: number | null = null;
@@ -140,7 +177,7 @@ export function tournamentCsv(
       s.rank, p?.name ?? "?", p?.veknId ?? "", s.gw, num(s.vp), num(s.tp), s.seed, s.finalist ? "sim" : "", num(s.finalVp),
       ...prelimRounds.flatMap((r) => {
         const l = s.lines.find((x) => x.round === r);
-        return l ? [l.tableNumber, l.seat, num(l.vp)] : ["", "", ""];
+        return l?.absent ? ["derrota", l.absent, 0] : l ? [l.tableNumber, l.seat, num(l.vp)] : ["", "", ""];
       }),
     ];
   });

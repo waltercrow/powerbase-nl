@@ -20,8 +20,15 @@ export async function createGameDay(_prev: ActionState, formData: FormData): Pro
   const kind = formData.get("kind") === "torneio" ? "torneio" : "jogo";
   const tournamentName = String(formData.get("tournamentName") ?? "").trim().slice(0, 120);
   if (kind === "torneio" && !tournamentName) return { error: "Dê um nome ao torneio." };
+  const winnerPrize = String(formData.get("winnerPrize") ?? "").trim().slice(0, 300);
+  const participantPrize = String(formData.get("participantPrize") ?? "").trim().slice(0, 300);
+  const multiDeck = formData.get("multiDeck") === "on";
+  const plannedRounds = Math.min(10, Math.max(2, Number(formData.get("plannedRounds")) || 3));
   const db = await getDb();
-  const [day] = await db.insert(schema.gameDays).values({ date, location, notes, kind, tournamentName }).returning();
+  const [day] = await db
+    .insert(schema.gameDays)
+    .values({ date, location, notes, kind, tournamentName, ...(kind === "torneio" ? { winnerPrize, participantPrize, multiDeck, plannedRounds } : {}) })
+    .returning();
   await logAction(
     me.id,
     "dia.criar",
@@ -55,14 +62,26 @@ export async function updateTournament(_prev: ActionState, formData: FormData): 
   if (kind === "torneio" && !tournamentName) return { error: "Dê um nome ao torneio." };
   const veknEventId = String(formData.get("veknEventId") ?? "").trim().slice(0, 20);
   if (veknEventId && !/^\d+$/.test(veknEventId)) return { error: "O ID do evento na VEKN tem só números." };
-  const plannedRounds = Math.min(10, Math.max(1, Number(formData.get("plannedRounds")) || 3));
+  // VEKN: pelo menos 3 rodadas contando a final (3.1), então no mínimo 2 preliminares.
+  const plannedRounds = Math.min(10, Math.max(2, Number(formData.get("plannedRounds")) || 3));
+  const winnerPrize = String(formData.get("winnerPrize") ?? "").trim().slice(0, 300);
+  const participantPrize = String(formData.get("participantPrize") ?? "").trim().slice(0, 300);
+  const multiDeck = formData.get("multiDeck") === "on";
   const fr = String(formData.get("finalRound") ?? "");
   const finalRound = fr ? Number(fr) : null;
   const seatingDraw = formData.get("seatingDraw") === "on";
   const db = await getDb();
   await db
     .update(schema.gameDays)
-    .set({ kind, tournamentName, veknEventId, plannedRounds, finalRound: Number.isInteger(finalRound) ? finalRound : null, seatingDraw })
+    .set({
+      kind,
+      tournamentName,
+      veknEventId,
+      plannedRounds,
+      finalRound: Number.isInteger(finalRound) ? finalRound : null,
+      seatingDraw,
+      ...(formData.has("winnerPrize") ? { winnerPrize, participantPrize, multiDeck } : {}),
+    })
     .where(eq(schema.gameDays.id, id));
   await logAction(
     me.id,
@@ -142,4 +161,26 @@ export async function saveResults(_prev: ActionState, formData: FormData): Promi
   revalidatePath(`/organizador/dias/${gameDayId}`);
   revalidatePath("/leaderboard");
   return { message: `Resultados salvos: ${upserts.length} jogador(es).` };
+}
+
+/** Torneio: marca quem faltou à rodada (15 minutos de atraso) ou desistiu do torneio. Conta como derrota na rodada (regras 3.1.4 e 3.3). */
+export async function setAbsence(formData: FormData) {
+  const me = await requireOrganizer();
+  const gameDayId = Number(formData.get("gameDayId"));
+  const round = Number(formData.get("round"));
+  const playerId = Number(formData.get("playerId"));
+  const kind = String(formData.get("kind") ?? "");
+  if (!gameDayId || !round || !playerId) return;
+  const db = await getDb();
+  const [player] = await db.select({ name: schema.players.name }).from(schema.players).where(eq(schema.players.id, playerId));
+  const where = and(eq(schema.tournamentAbsences.gameDayId, gameDayId), eq(schema.tournamentAbsences.round, round), eq(schema.tournamentAbsences.playerId, playerId));
+  if (kind === "ausente" || kind === "desistiu") {
+    await db.insert(schema.tournamentAbsences).values({ gameDayId, round, playerId, kind }).onConflictDoUpdate({ target: [schema.tournamentAbsences.gameDayId, schema.tournamentAbsences.round, schema.tournamentAbsences.playerId], set: { kind } });
+    await logAction(me.id, "torneio.ausencia", `marcou ${player?.name ?? "?"} como ${kind === "ausente" ? "ausente" : "desistente"} na ${round}ª rodada (derrota)`, gameDayId);
+  } else {
+    await db.delete(schema.tournamentAbsences).where(where);
+    await logAction(me.id, "torneio.ausencia", `tirou a ausência de ${player?.name ?? "?"} na ${round}ª rodada`, gameDayId);
+  }
+  revalidatePath(`/organizador/dias/${gameDayId}`);
+  revalidatePath(`/torneios/${gameDayId}`);
 }

@@ -1,8 +1,12 @@
 import { tablePoints, tableWinner } from "./seating";
 
 /** Vencedor da mesa: o campeão declarado, se houver; senão quem tem mais VP, com pelo menos 2. */
-export function winnerOf(seats: { playerId: number; vp: number | null }[], championId?: number | null): number | null {
-  if (championId != null && seats.some((s) => s.playerId === championId)) return championId;
+/**
+ * Quem leva o GW da mesa: pela regra da VEKN (3.7.1), só quem tem pelo menos 2 VP e mais VP que todos.
+ * O destaque escolhido ao encerrar (championId) não muda o GW: fica só como destaque da mesa.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function winnerOf(seats: { playerId: number; vp: number | null }[], _championId?: number | null): number | null {
   return tableWinner(seats);
 }
 

@@ -66,6 +66,11 @@ export const gameDays = pgTable("game_days", {
   finalRound: integer("final_round"),
   /** Torneio: o site sorteia os lugares. Desligado, o organizador monta as mesas à mão. */
   seatingDraw: boolean("seating_draw").notNull().default(false),
+  /** Torneio multi-deck (regra 3.1.5): cada jogador pode trocar de deck entre as rodadas. Desligado, o deck fica travado. */
+  multiDeck: boolean("multi_deck").notNull().default(false),
+  /** Torneio: premiação do vencedor e dos participantes, escrita ao criar. */
+  winnerPrize: text("winner_prize").notNull().default(""),
+  participantPrize: text("participant_prize").notNull().default(""),
   /** Convocação: vagas do torneio (vazio: sem limite). Quem se inscreve depois de lotar fica na lista de espera. */
   signupLimit: integer("signup_limit"),
   /** Quando o organizador validou o dia. Antes disso o resultado é só parcial e não entra no placar oficial. */
@@ -239,8 +244,10 @@ export const tableSeats = pgTable(
     roll: integer("roll"),
     /** Hora em que o jogador foi eliminado da mesa (vazio: ainda na mesa). */
     outAt: timestamp("out_at", { withTimezone: true }),
-    /** Quem ganhou o VP pela eliminação: o predador no momento em que o jogador saiu. */
+    /** Quem ganhou o VP pela eliminação: o predador no momento em que o jogador saiu (ou quem a carta mandou). */
     oustedBy: integer("ousted_by"),
+    /** Saiu com Withdraw: leva ½ VP e ninguém ganha VP pela saída dele. */
+    withdrew: boolean("withdrew").notNull().default(false),
     /** Deck declarado na mesa antes de começar: a versão exata daquele momento. */
     deckVersionId: integer("deck_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
     declaredAt: timestamp("declared_at", { withTimezone: true }),
@@ -600,3 +607,21 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   auth: text("auth").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Torneio: quem faltou a uma rodada (atraso de 15 minutos) ou desistiu do torneio. Conta como derrota na rodada (regras 3.1.4 e 3.3). */
+export const tournamentAbsences = pgTable(
+  "tournament_absences",
+  {
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** "ausente" (não chegou a tempo) ou "desistiu" (saiu do torneio). */
+    kind: text("kind").notNull().default("ausente"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.playerId] })],
+);

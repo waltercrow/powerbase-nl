@@ -2282,3 +2282,10 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .dd-ok { color: #8fd19e; }
 .dd-form { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 .dd-form select { max-width: 260px; }
+.mz-vpto { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 14px; }
+.mz-vpto select { width: 100%; }
+.vg h4 { margin: 12px 0 4px; }
+.vg ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.dy-abs { list-style: none; padding: 0; display: grid; gap: 4px; }
+.dy-abs li { display: flex; gap: 10px; align-items: center; }
+.tn-prize { margin: 6px 0 0; white-space: pre-line; }

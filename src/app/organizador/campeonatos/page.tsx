@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { copySeason, deleteChampionship, saveChampionship } from "@/app/actions/championships";
 import { ActionForm } from "@/components/ActionForm";
+import { VeknGuide } from "@/components/VeknGuide";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { KINDS, championshipYears, championshipsOf, type Championship } from "@/lib/championships";
@@ -148,6 +149,7 @@ export default async function OrgCampeonatosPage({ searchParams }: { searchParam
           <input type="hidden" name="year" value={year} />
           <Fields days={days} />
         </ActionForm>
+        <VeknGuide />
       </section>
     </>
   );
