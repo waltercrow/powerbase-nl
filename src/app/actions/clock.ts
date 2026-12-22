@@ -7,7 +7,8 @@ import { requirePlayer } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { shortDate, todayIso } from "@/lib/dates";
-import { clearDayNotifications, notify, notifyOrganizers } from "@/lib/notify";
+import { notify, notifyOrganizers } from "@/lib/notify";
+import { purgeGameDay } from "@/lib/purgeDay";
 import { recomputeDay } from "@/lib/results";
 import { currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
@@ -272,7 +273,7 @@ export async function deleteTable(formData: FormData) {
 /**
  * O organizador cancela uma mesa em qualquer estado (por exemplo, uma mesa de teste):
  * apaga os lugares e o relógio, tira a mesa do placar e apaga os avisos dela para todo mundo.
- * Se o dia foi aberto pela tela Jogar e ficou sem nenhuma mesa, o dia também some.
+ * Se o dia ficou sem nenhuma mesa e já passou (ou foi aberto pela tela Jogar), o dia também some de tudo.
  */
 export async function cancelTable(formData: FormData) {
   const t = await loadTable(formData);
@@ -309,9 +310,8 @@ export async function cancelTable(formData: FormData) {
 
   let dayGone = false;
   const results = await db.select({ id: schema.results.id }).from(schema.results).where(eq(schema.results.gameDayId, gameDayId));
-  if (!rest.length && !clocks.length && !results.length && t.day.notes === "Aberto pela tela Jogar") {
-    await db.delete(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
-    await clearDayNotifications(gameDayId, t.day.date);
+  if (!rest.length && !clocks.length && !results.length && (t.day.notes === "Aberto pela tela Jogar" || t.day.date <= todayIso())) {
+    await purgeGameDay(gameDayId);
     dayGone = true;
   }
 
