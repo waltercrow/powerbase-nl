@@ -358,8 +358,9 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               <h3>Aparência e app</h3>
               <form action={setDisplay} className="mc-display">
                 <div className="mc-seg" role="radiogroup" aria-label="Tema">
-                  <label><input type="radio" name="theme" value="escuro" defaultChecked={theme !== "claro"} /> Escuro</label>
+                  <label><input type="radio" name="theme" value="escuro" defaultChecked={theme !== "claro" && theme !== "auto"} /> Escuro</label>
                   <label><input type="radio" name="theme" value="claro" defaultChecked={theme === "claro"} /> Claro</label>
+                  <label title="Segue o tema do celular ou do computador"><input type="radio" name="theme" value="auto" defaultChecked={theme === "auto"} /> Dia e noite</label>
                 </div>
                 <div className="mc-seg" role="radiogroup" aria-label="Tamanho do texto">
                   <label><input type="radio" name="text" value="normal" defaultChecked={textSize !== "grande"} /> Texto normal</label>

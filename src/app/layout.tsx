@@ -56,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/meus-decks", label: "Meus decks" },
         { href: "/minhas-estatisticas", label: "Minhas estatísticas" },
         { href: "/minha-conta", label: "Minha conta" },
+        { href: "/grimorio", label: "Grimório (buscar cartas)" },
         { href: "/leaderboard?tour=1", label: "Fazer o tour do site" },
       ]
     : [];
@@ -103,7 +104,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ]
     : [];
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${gothic.variable} ${book.variable} ${displayClass}`}>
+    <html lang="pt-BR" suppressHydrationWarning className={`${sans.variable} ${gothic.variable} ${book.variable} ${displayClass}`}>
+      {theme === "auto" && (
+        <head>
+          {/* Dia e noite: segue o tema do aparelho, antes de pintar a página. */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "(function(){var m=matchMedia('(prefers-color-scheme: light)');function a(){document.documentElement.classList.toggle('theme-light',m.matches)}a();m.addEventListener('change',a)})()",
+            }}
+          />
+        </head>
+      )}
       <body>
         <header className="top">
           <Link href="/leaderboard" className="top-brand">
@@ -113,6 +125,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </Link>
           <TopNav items={nav} organizer={organizer} />
           <div className="top-user">
+            {player && (
+              <Link href="/grimorio" className="top-search" aria-label="Grimório: buscar cartas" title="Grimório: buscar cartas">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><path fill="currentColor" d="M10 4a6 6 0 1 0 3.47 10.89l4.82 4.82 1.41-1.41-4.82-4.82A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" /></svg>
+              </Link>
+            )}
             {player && (
               <Dropdown
                 align="right"

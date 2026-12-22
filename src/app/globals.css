@@ -2110,3 +2110,39 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .ph-months b { color: #e8c77a; font-weight: 600; }
 .ph-months span { font-size: 13px; color: var(--dim); }
 .ph-months a { color: var(--text); text-decoration: none; }
+
+/* ---------- Grimório ---------- */
+.gr-search { display: flex; gap: 8px; margin: 14px 0; }
+.gr-search input { flex: 1; font-size: 16px; padding: 10px 12px; }
+.gr-list { list-style: none; padding: 0; columns: 3 220px; }
+.gr-list li { padding: 4px 0; }
+.gr-card { display: grid; grid-template-columns: 300px 1fr; gap: 24px; margin-top: 16px; align-items: start; }
+.gr-card img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px #0008; }
+.gr-card h2 { margin: 0; font-family: var(--font-gothic), serif; font-weight: 500; font-size: 30px; }
+.gr-text { white-space: pre-line; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.gr-sec { margin-top: 16px; }
+.gr-sec h3 { margin: 0 0 6px; font-size: 15px; color: #e8c77a; font-weight: 600; }
+.gr-sec ul { margin: 0; padding-left: 18px; }
+.gr-sec li { padding: 2px 0; }
+.top-search { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ffffff22; color: var(--dim); }
+.top-search:hover { color: var(--text); border-color: #ffffff44; }
+@media (max-width: 760px) { .gr-card { grid-template-columns: 1fr; } .gr-card img { max-width: 260px; } }
+
+/* ---------- Telão do Elysium ---------- */
+.tv-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.tv-head h1 { margin: 0; }
+.tv-table h2 { margin: 0 0 6px; font-size: 16px; color: var(--dim); font-weight: 500; }
+.tv-partial { margin-top: 24px; }
+.tv-partial h2 { font-family: var(--font-gothic), serif; font-weight: 500; }
+.tv-empty { text-align: center; padding: 60px 0; }
+.tv-wait { font-size: 20px; text-align: center; padding: 40px 0; }
+:fullscreen .tv { padding: 24px 32px; }
+:fullscreen header.top { display: none; }
+.cv h3 { margin: 0 0 8px; }
+.cv form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cv-ok { color: #7ed69a; }
+.cv-list { columns: 3 180px; margin: 10px 0 0; padding-left: 22px; }
+.cv-list a { text-decoration: none; }
+.cv h4 { margin: 12px 0 0; color: var(--dim); font-weight: 500; }
+.cv-limit { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.cv.compact { margin: 10px 0; padding: 10px 12px; }
