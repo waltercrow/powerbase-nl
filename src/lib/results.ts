@@ -1,15 +1,10 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { tablePoints, tableWinner } from "./seating";
+import { tallyTables } from "./tally";
 
-/** Vencedor da mesa: o campeão declarado, se houver; senão quem tem mais VP, com pelo menos 2. */
-export function winnerOf(seats: { playerId: number; vp: number | null }[], championId?: number | null): number | null {
-  if (championId != null && seats.some((s) => s.playerId === championId)) return championId;
-  return tableWinner(seats);
-}
+export { winnerOf } from "./tally";
 
-/** Refaz os totais do dia (mesas, VP e GW) a partir das mesas com VP lançado. O deck informado fica como está. */
 /** Dia validado: os resultados estão no placar oficial e as mesas ficam congeladas até o organizador reabrir. */
 export async function isDayValidated(gameDayId: number): Promise<boolean> {
   const db = await getDb();
@@ -19,33 +14,34 @@ export async function isDayValidated(gameDayId: number): Promise<boolean> {
 
 export const LOCKED = "Este dia já foi validado e está no placar oficial. Para corrigir, use \"Reabrir para correção\" na seção Validar.";
 
+/** Refaz os totais do dia (mesas, VP, GW e TP) a partir das mesas validadas. O deck informado fica como está. */
 export async function recomputeDay(gameDayId: number) {
   const db = await getDb();
   const [seats, clocks] = await Promise.all([
     db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, gameDayId)),
     db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, gameDayId)),
   ]);
-  const champ = new Map(clocks.map((c) => [`${c.round}-${c.tableNumber}`, c.championId]));
-  const byTable = new Map<string, typeof seats>();
-  for (const s of seats) byTable.set(`${s.round}-${s.tableNumber}`, [...(byTable.get(`${s.round}-${s.tableNumber}`) ?? []), s]);
-  const tot = new Map<number, { tables: number; vp: number; gw: number; tp: number }>();
-  for (const [key, table] of byTable) {
-    if (table.some((s) => s.vp == null)) continue; // mesa ainda sem resultado
-    const winner = winnerOf(table, champ.get(key));
-    const tps = tablePoints(table);
-    for (const s of table) {
-      const t = tot.get(s.playerId) ?? { tables: 0, vp: 0, gw: 0, tp: 0 };
-      t.tp += tps.get(s.playerId) ?? 0;
-      t.tables += 1;
-      t.vp += s.vp ?? 0;
-      if (winner === s.playerId) t.gw += 1;
-      tot.set(s.playerId, t);
-    }
-  }
+  // Só as mesas validadas pelo organizador contam no placar oficial.
+  const tot = tallyTables(seats, clocks, true);
   for (const [playerId, t] of tot) {
     await db
       .insert(schema.results)
       .values({ gameDayId, playerId, ...t })
       .onConflictDoUpdate({ target: [schema.results.gameDayId, schema.results.playerId], set: { ...t, updatedAt: new Date() } });
   }
+  // Quem sentou em mesa neste dia mas não tem mesa validada sai do placar do dia.
+  const gone = [...new Set(seats.map((s) => s.playerId))].filter((id) => !tot.has(id));
+  if (gone.length) await db.delete(schema.results).where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, gone)));
 }
+
+/** Mesas validadas de uma partida (ou de uma mesa só): não dá para apagar nem refazer o sorteio delas. */
+export async function validatedTables(gameDayId: number, round: number, tableNumber?: number): Promise<number> {
+  const db = await getDb();
+  const rows = await db
+    .select({ n: schema.tableClocks.tableNumber, v: schema.tableClocks.validatedAt })
+    .from(schema.tableClocks)
+    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round)));
+  return rows.filter((r) => r.v && (tableNumber == null || r.n === tableNumber)).length;
+}
+
+export const TABLE_LOCKED = "Esta mesa já foi validada e está no placar oficial. Para corrigir, reabra a mesa na tela dela.";

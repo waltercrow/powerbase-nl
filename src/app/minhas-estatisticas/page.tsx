@@ -82,6 +82,39 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
             </section>
           </div>
 
+          <section className="panel ms-time">
+            <h3>Seu tempo de mesa <small>só mesas com relógio</small></h3>
+            {s.timing.clocked === 0 ? (
+              <p className="faint">Aparece quando você jogar mesas usando o relógio da tela Jogar. O site guarda a hora de cada eliminação e monta o diagnóstico daqui.</p>
+            ) : (
+              <>
+                <div className="ms-kpis ms-kpis-sm">
+                  <div><small>Mesas com relógio</small><b>{s.timing.clocked}</b><span>{s.timing.avgTable != null ? `~${Math.round(s.timing.avgTable)} min cada` : ""}</span></div>
+                  <div><small>Chegou até o fim</small><b>{s.timing.survivedRate != null ? pct(s.timing.survivedRate) : "—"}</b><span>{s.timing.ousted} eliminações</span></div>
+                  <div><small>Quando sai</small><b>{s.timing.avgOut != null ? `${Math.round(s.timing.avgOut)} min` : "—"}</b><span>de jogo, em média</span></div>
+                  <div><small>Primeiro VP</small><b>{s.timing.avgFirstVp != null ? `${Math.round(s.timing.avgFirstVp)} min` : "—"}</b><span>de jogo, em média</span></div>
+                  <div><small>Do 1º VP ao GW</small><b>{s.timing.avgClose != null ? `${Math.round(s.timing.avgClose)} min` : "—"}</b><span>nas mesas que venceu</span></div>
+                </div>
+                {s.timing.ousted > 0 && (
+                  <div className="ms-phases" aria-label="Em que parte da partida você foi eliminado">
+                    {(["early", "mid", "late"] as const).map((k) =>
+                      s.timing.phases[k] ? (
+                        <span key={k} className={k} style={{ flex: s.timing.phases[k] }}>
+                          {k === "early" ? "Começo" : k === "mid" ? "Meio" : "Fim"} · {s.timing.phases[k]}
+                        </span>
+                      ) : null,
+                    )}
+                  </div>
+                )}
+                {s.timing.notes.length > 0 ? (
+                  <ul className="ms-tnotes">{s.timing.notes.map((n) => <li key={n.text} className={n.kind}>{n.text}</li>)}</ul>
+                ) : (
+                  <p className="faint">Com 3 mesas ou mais com relógio, o diagnóstico aparece aqui.</p>
+                )}
+              </>
+            )}
+          </section>
+
           <div className="ms-grid2">
             <section className="panel">
               <h3>Meu meta <small>seus decks</small></h3>

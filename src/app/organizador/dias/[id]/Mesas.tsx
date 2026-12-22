@@ -20,8 +20,11 @@ export function Mesas({
   rounds,
   winners,
   tournament,
+  allowDraw = true,
 }: {
   dayId: number;
+  /** Sorteio desligado nas configurações (e fora de torneio): as mesas são montadas na tela Jogar. */
+  allowDraw?: boolean;
   players: { id: number; name: string }[];
   preselect: number[];
   rounds: RoundRow[];
@@ -31,7 +34,7 @@ export function Mesas({
 }) {
   const nameOf = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const nextRound = (rounds.at(-1)?.round ?? 0) + 1;
-  const [building, setBuilding] = useState(rounds.length === 0);
+  const [building, setBuilding] = useState(rounds.length === 0 && allowDraw);
   const [selected, setSelected] = useState<Set<number>>(new Set(preselect));
   const [single, setSingle] = useState(false);
   const [draft, setDraft] = useState<DraftTable[] | null>(null);
@@ -205,7 +208,7 @@ export function Mesas({
         </section>
       ))}
 
-      {!building ? (
+      {!allowDraw ? null : !building ? (
         <button type="button" onClick={() => setAsking(true)}>
           {tournament ? `+ Montar a ${nextRound}ª rodada` : `+ Sortear a ${nextRound}ª partida`}
         </button>

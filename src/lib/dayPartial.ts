@@ -1,12 +1,16 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { winnerOf } from "./results";
+import { tallyTables, winnerOf } from "./tally";
 
 export type PartialTable = {
   round: number;
   tableNumber: number;
   state: "aguardando" | "jogando" | "encerrada";
+  /** Encerrada e mandada para o organizador validar. */
+  submitted: boolean;
+  /** Validada: está no placar oficial. */
+  validated: boolean;
   winnerId: number | null;
   players: { playerId: number; name: string; seat: number; vp: number; out: boolean }[];
 };
@@ -39,12 +43,17 @@ export async function loadDayPartial(gameDayId: number) {
         round,
         tableNumber,
         state,
+        submitted: Boolean(clock?.submittedAt),
+        validated: Boolean(clock?.validatedAt),
         winnerId: closed ? winnerOf(ts, clock?.championId) : null,
         players: ts.map((s) => ({ playerId: s.playerId, name: nameOf.get(s.playerId) ?? "?", seat: s.seat, vp: closed ? (s.vp ?? 0) : (liveVp.get(s.playerId) ?? 0), out: s.outAt != null })),
       };
     })
     .sort((a, b) => a.round - b.round || a.tableNumber - b.tableNumber);
-  const standings: PartialRow[] = results
+  // Parcial: todas as mesas encerradas, validadas ou não. Dia sem mesas: os totais lançados à mão.
+  const tally = tallyTables(seats, clocks);
+  const rows = tally.size ? [...tally].map(([playerId, t]) => ({ playerId, ...t })) : results;
+  const standings: PartialRow[] = rows
     .map((r) => ({ playerId: r.playerId, name: nameOf.get(r.playerId) ?? "?", tables: r.tables, vp: r.vp, gw: r.gw, tp: r.tp }))
     .sort((a, b) => b.gw - a.gw || b.vp - a.vp || b.tp - a.tp || a.name.localeCompare(b.name));
   const openTables = tables.filter((t) => t.state !== "encerrada").length;

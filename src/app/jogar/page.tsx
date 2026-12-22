@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { openTable } from "@/app/actions/clock";
+import { Avatar } from "@/components/Avatar";
+import { requirePlayer } from "@/lib/auth";
+import { shortDate } from "@/lib/dates";
+import { loadJogar, type TableCard } from "@/lib/jogar";
+
+export const metadata = { title: "Jogar · Powerbase NL" };
+export const dynamic = "force-dynamic";
+
+const STATE: Record<TableCard["state"], string> = { montando: "Montando", jogando: "Em jogo", encerrada: "Encerrada", validada: "Validada" };
+
+function Card({ t, me, showDate }: { t: TableCard; me: number; showDate?: boolean }) {
+  const mine = t.players.some((p) => p.playerId === me);
+  return (
+    <Link href={`/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`} className={`jg-card${mine ? " mine" : ""}`}>
+      <div className="jg-felt">
+        <span className="jg-title">Mesa {t.tableNumber}</span>
+        <span className="jg-sub">{showDate ? `${shortDate(t.date)} · ` : ""}{t.round}ª partida</span>
+      </div>
+      <div className="jg-faces">
+        {t.players.length === 0 ? (
+          <span className="faint">Ninguém sentado ainda</span>
+        ) : (
+          t.players.map((p) => (
+            <span key={p.playerId} className={`jg-face${p.out ? " out" : ""}${p.playerId === me ? " me" : ""}`} title={p.name}>
+              <Avatar playerId={p.playerId} name={p.name} version={p.photo} size={34} />
+            </span>
+          ))
+        )}
+      </div>
+      <em className={`pc-state ${t.state === "validada" ? "validada" : t.state}`}>
+        {t.state === "encerrada" && t.submitted ? "Aguarda validação" : STATE[t.state]}
+      </em>
+    </Link>
+  );
+}
+
+/** Jogar: abrir uma mesa, ver as mesas de hoje e (para o organizador) as que aguardam validação. */
+export default async function JogarPage() {
+  const me = await requirePlayer();
+  const { todays, open, pending, todayDays } = await loadJogar(me.isOrganizer);
+  const live = todays.filter((t) => t.state === "montando" || t.state === "jogando");
+  const done = todays.filter((t) => t.state === "encerrada" || t.state === "validada");
+  return (
+    <div className="jg">
+      <header className="jg-head">
+        <div>
+          <h1>Jogar</h1>
+          <p className="muted">
+            Abra uma mesa, toque no + de cada lugar para sentar os jogadores e comece o relógio. No fim, encerre a mesa e mande para o organizador validar.
+          </p>
+        </div>
+        <form action={openTable}>
+          <button type="submit" className="jg-new">+ Abrir uma mesa</button>
+        </form>
+      </header>
+      {todayDays[0] ? (
+        <p className="faint jg-day">
+          Hoje: {todayDays.map((d) => d.kind === "torneio" ? d.tournamentName : d.location || "dia de jogo").join(", ")}.{" "}
+          {todayDays[0] && <Link href={`/mesa/${todayDays[0].id}`}>Parcial do dia →</Link>}
+        </p>
+      ) : (
+        <p className="faint jg-day">Ainda não há dia de jogo hoje. Ao abrir a primeira mesa, o dia é criado e o organizador recebe o aviso.</p>
+      )}
+
+      {pending.length > 0 && (
+        <section className="jg-sec">
+          <h2>Aguardando a sua validação</h2>
+          <div className="jg-grid">{pending.map((t) => <Card key={`${t.gameDayId}-${t.round}-${t.tableNumber}`} t={t} me={me.id} showDate />)}</div>
+        </section>
+      )}
+
+      <section className="jg-sec">
+        <h2>Mesas de hoje</h2>
+        {live.length === 0 && done.length === 0 ? (
+          <p className="faint">Nenhuma mesa aberta hoje.</p>
+        ) : (
+          <div className="jg-grid">
+            {[...live, ...done].map((t) => <Card key={`${t.gameDayId}-${t.round}-${t.tableNumber}`} t={t} me={me.id} />)}
+          </div>
+        )}
+      </section>
+
+      {open.length > 0 && (
+        <section className="jg-sec">
+          <h2>Ficaram em andamento</h2>
+          <div className="jg-grid">{open.map((t) => <Card key={`${t.gameDayId}-${t.round}-${t.tableNumber}`} t={t} me={me.id} showDate />)}</div>
+        </section>
+      )}
+    </div>
+  );
+}

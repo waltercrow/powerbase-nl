@@ -1,0 +1,33 @@
+import { saveSettings } from "@/app/actions/settings";
+import { ActionForm } from "@/components/ActionForm";
+import { requireOrganizer } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+
+export const metadata = { title: "Configurações · Powerbase NL" };
+export const dynamic = "force-dynamic";
+
+/** Configurações gerais do playgroup: o que aparece nas telas de todo mundo. */
+export default async function ConfiguracoesPage() {
+  await requireOrganizer();
+  const settings = await getSettings();
+  return (
+    <>
+      <h1>Configurações</h1>
+      <p className="muted">Ajustes que valem para o playgroup inteiro.</p>
+      <section className="card cfg">
+        <ActionForm action={saveSettings} submitLabel="Salvar configurações">
+          <label className="cfg-toggle">
+            <input type="checkbox" name="seatingDraw" defaultChecked={settings.seatingDraw === "1"} />
+            <span>
+              <b>Sorteio de lugares na mesa</b>
+              <small>
+                Ligado, a tela da mesa ganha o botão &quot;Sortear lugares&quot; e o organizador sorteia as partidas do dia com o d30.
+                Desligado, cada mesa é montada à mão: quem senta em cada lugar é escolhido no + do assento.
+              </small>
+            </span>
+          </label>
+        </ActionForm>
+      </section>
+    </>
+  );
+}

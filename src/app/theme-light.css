@@ -187,6 +187,28 @@
 .theme-light .ms .bar { background: #0000000d; }
 .theme-light .ms-ins.ok h3 { color: #309551; }
 .theme-light .ms-ins.warn h3 { color: #9e0013; }
+.theme-light .mz-rail { box-shadow: 0 24px 50px #000b, inset 0 2px 0 #00000022, inset 0 -4px 10px #000a, 0 0 0 1px #0008; }
+.theme-light .mz-felt { background: radial-gradient(#00000007 1px, transparent 1.2px) 0 0 / 5px 5px,
+    radial-gradient(ellipse at 50% 42%, #b0203a 0%, #8a1527 40%, #5e0c19 80%, #45070f 100%); box-shadow: inset 0 0 50px #000a, inset 0 0 0 2px #fbfbfb66; }
+.theme-light .mz-table .mz-ring-fg { stroke: #7e5a10; }
+.theme-light .mz-table.warn .mz-ring-fg { stroke: #ca830c; }
+.theme-light .mz-table.over .mz-ring-fg { stroke: #ae0015; }
+.theme-light .mz-table.ended .mz-ring-fg { stroke: #00000040; }
+.theme-light .mz-table .mz-status { color: #60400acc; }
+.theme-light .mz-table .mz-time { color: #523200; }
+.theme-light .mz-table .mz-sub { color: #60400aaa; }
+.theme-light .mz-table .mz-face .avatar { background: #f1edef; }
+.theme-light .mz-table .mz-seat b { background: #f8f5f6e6; border: 1px solid #0000001f; }
+.theme-light .mz-table .mz-seat small { color: #492f1c; }
+.theme-light .mz-seat.empty { color: #7e5a10; }
+.theme-light .mz-plus { background: #f8f5f6cc; }
+.theme-light .mz-seat.empty small { color: #7e5a10cc; }
+.theme-light .mz-flag.ok { color: #309551; }
+.theme-light .jg-title { color: #523200; }
+.theme-light .jg-sub { color: #60400abb; }
+.theme-light .ms-phases span { color: #292929; }
+.theme-light .ms-tnotes li.ok::marker { color: #309551; }
+.theme-light .ms-tnotes li.warn::marker { color: #ae0015; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {
@@ -229,3 +251,18 @@
 .theme-light .mz-ring-bg { stroke: #0000000f; }
 .theme-light .mz-table.warn .mz-time { color: #b06a00; }
 .theme-light .mz-table.over .mz-time { color: #b3132b; }
+
+/* A mesa de feltro fica igual nos dois temas: texto claro sobre o feltro vermelho. */
+.theme-light .mz-table .mz-ring-fg { stroke: #f0d49a; }
+.theme-light .mz-table.warn .mz-ring-fg { stroke: #f0b450; }
+.theme-light .mz-table.over .mz-ring-fg { stroke: #ff6b7d; }
+.theme-light .mz-table.ended .mz-ring-fg { stroke: #ffffff40; }
+.theme-light .mz-table .mz-status { color: #f6dfb8cc; }
+.theme-light .mz-table .mz-time { color: #fff3e0; }
+.theme-light .mz-table .mz-sub { color: #f6dfb8aa; }
+.theme-light .mz-felt { box-shadow: inset 0 0 50px #000a, inset 0 0 0 2px #00000066; }
+.theme-light .mz-rail { box-shadow: 0 18px 36px #0005, inset 0 2px 0 #ffffff22, inset 0 -4px 10px #000a, 0 0 0 1px #0008; }
+.theme-light .mz-table .mz-seat small { color: #3a2a20; text-shadow: none; }
+.theme-light .jg-title { color: #fff3e0; }
+.theme-light .jg-sub { color: #f6dfb8bb; }
+.theme-light .ms-phases span { color: #fff; }

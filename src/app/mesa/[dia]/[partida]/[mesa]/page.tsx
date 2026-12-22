@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, shortDate, weekday } from "@/lib/dates";
 import { photoVersions } from "@/lib/queries";
+import { seatingDrawOn } from "@/lib/settings";
 import { TableClock } from "./TableClock";
 
 export const metadata = { title: "Mesa · Powerbase NL" };
@@ -26,15 +27,24 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
     .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
     .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
   const seats = roundSeats.filter((s) => s.tableNumber === tableNumber).sort((a, b) => a.seat - b.seat);
-  if (!seats.length) notFound();
-  const tableNumbers = [...new Set(roundSeats.map((s) => s.tableNumber))].sort((a, b) => a - b);
-  const [clock] = await db
+  const roundClocks = await db
     .select()
     .from(schema.tableClocks)
-    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
-  const photos = await photoVersions(seats.map((s) => s.playerId));
-  const canControl = player.isOrganizer || seats.some((s) => s.playerId === player.id);
-  const back = player.isOrganizer ? `/organizador/dias/${gameDayId}#mesas` : "/market-square";
+    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round)));
+  const clock = roundClocks.find((c) => c.tableNumber === tableNumber);
+  if (!seats.length && !clock) notFound();
+  const tableNumbers = [...new Set([...roundSeats.map((s) => s.tableNumber), ...roundClocks.map((c) => c.tableNumber)])].sort((a, b) => a - b);
+  const everyone = await db
+    .select({ id: schema.players.id, name: schema.players.name })
+    .from(schema.players)
+    .where(eq(schema.players.active, true))
+    .orderBy(asc(schema.players.name));
+  const photos = await photoVersions(everyone.map((p) => p.id));
+  // Quem já está em outra mesa desta partida aparece marcado na lista de quem pode sentar.
+  const busy = new Map(roundSeats.filter((s) => s.tableNumber !== tableNumber).map((s) => [s.playerId, s.tableNumber]));
+  const canControl = player.isOrganizer || seats.some((s) => s.playerId === player.id) || clock?.createdBy === player.id;
+  const back = "/jogar";
+  const drawOn = await seatingDrawOn();
 
   return (
     <div className="mz">
@@ -43,7 +53,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         <div>
           <h1>Mesa {tableNumber}</h1>
           <p className="muted">
-            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida · {seats.length} jogadores · <Link href={`/mesa/${gameDayId}`}>{day.validatedAt ? "Resultado do dia" : "Parcial do dia"}</Link>
+            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida{seats.length ? ` · ${seats.length} jogadores` : ""} · <Link href={`/mesa/${gameDayId}`}>Parcial do dia</Link>
           </p>
         </div>
         {tableNumbers.length > 1 && (
@@ -71,6 +81,11 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         championId={clock?.championId ?? null}
         endedAt={clock?.endedAt?.getTime() ?? null}
         isOrganizer={player.isOrganizer}
+        drawOn={drawOn}
+        canDelete={player.isOrganizer || clock?.createdBy === player.id}
+        submittedAt={clock?.submittedAt?.getTime() ?? null}
+        validatedAt={clock?.validatedAt?.getTime() ?? null}
+        roster={everyone.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id), busy: busy.get(p.id) ?? null }))}
         seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, photo: photos.get(s.playerId) }))}
       />
     </div>

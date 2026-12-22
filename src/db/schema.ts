@@ -261,6 +261,14 @@ export const tableClocks = pgTable(
     championId: integer("champion_id"),
     /** Quando a mesa foi encerrada. */
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** Quem abriu a mesa pela tela Jogar (vazio: mesa do sorteio do organizador). */
+    createdBy: integer("created_by"),
+    /** Um jogador encerrou e mandou para o organizador validar. */
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    submittedBy: integer("submitted_by"),
+    /** O organizador validou: a mesa entra no placar oficial e fica congelada. */
+    validatedAt: timestamp("validated_at", { withTimezone: true }),
+    validatedBy: integer("validated_by"),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
 );
@@ -357,3 +365,10 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_at_idx").on(t.at), index("audit_log_day_idx").on(t.gameDayId)],
 );
+
+/** Configurações gerais do playgroup (chave e valor). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -45,8 +45,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/jogadores", label: "Jogadores" },
     { href: "/aprender", label: "Aprender" },
   ];
+  if (player) nav.splice(1, 0, { href: "/jogar", label: "Jogar" });
   if (isRetroSeason()) nav.push({ href: "/retrospectiva", label: "Retrospectiva" });
-  if (player) nav.splice(3, 0, { href: "/market-square", label: MARKET_NAME });
+  if (player) nav.splice(4, 0, { href: "/market-square", label: MARKET_NAME });
   // Telas pessoais ficam no menu da foto (e na gaveta do celular), para o cabeçalho caber inteiro.
   const mine: NavItem[] = player
     ? [
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const organizer: NavItem[] = player?.isOrganizer
     ? [
         { href: "/organizador/dias", label: "Dias de jogo, mesas e resultados" },
+        { href: "/organizador/configuracoes", label: "Configurações" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
         { href: "/organizador/registro", label: "Registro de ações" },
@@ -83,6 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const tour: TourStep[] = player
     ? [
         { href: "/leaderboard", place: "nav", title: "Leaderboard", text: "A classificação da temporada. O VP e as vitórias (GW) de cada dia de jogo somam aqui. Dá para ver por mês ou pelo ano inteiro." },
+        { href: "/jogar", place: "nav", title: "Jogar", text: "A mesa do jogo: abra uma mesa, toque no + de cada lugar para sentar os jogadores e use o relógio. No fim, encerre e mande para o organizador validar." },
         { href: "/calendario", place: "nav", title: "Calendário", text: "Os próximos dias de jogo. Marque a sua disponibilidade para o organizador saber quantas mesas montar." },
         { href: "/market-square", place: "nav", title: MARKET_NAME, text: "Peça cartas emprestadas, ofereça as que você tem sobrando e veja a mesa e o lugar em que vai sentar no próximo jogo." },
         { href: "/jogadores", place: "nav", title: "Jogadores", text: "O perfil de cada um do grupo: decks, conquistas e histórico de jogos." },

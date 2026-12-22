@@ -8,7 +8,7 @@ import { shortDate } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 import { parseDecimal } from "@/lib/ranking";
 import { logAction } from "@/lib/audit";
-import { LOCKED, isDayValidated, recomputeDay, winnerOf } from "@/lib/results";
+import { TABLE_LOCKED, recomputeDay, validatedTables, winnerOf } from "@/lib/results";
 import { tableVpError } from "@/lib/seating";
 import type { ActionState } from "./state";
 
@@ -33,7 +33,7 @@ export async function publishRound(_prev: ActionState, formData: FormData): Prom
     return { error: "Não consegui ler o sorteio. Sorteie de novo." };
   }
   if (!gameDayId || !round || !Array.isArray(tables) || !tables.length) return { error: "Sorteie as mesas antes de publicar." };
-  if (await isDayValidated(gameDayId)) return { error: LOCKED };
+  if (await validatedTables(gameDayId, round)) return { error: "Esta partida já tem mesa validada no placar oficial. Reabra a mesa antes de sortear de novo." };
   const ids = tables.flatMap((t) => t.seats.map((s) => Number(s.playerId)));
   if (new Set(ids).size !== ids.length) return { error: "Um jogador ficou em dois lugares. Sorteie de novo." };
   if (tables.some((t) => t.seats.length < 3 || t.seats.length > 6)) return { error: "Cada mesa precisa ter de 3 a 6 jogadores." };
@@ -66,7 +66,7 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
   const tableNumber = Number(formData.get("tableNumber"));
-  if (await isDayValidated(gameDayId)) return { error: LOCKED };
+  if (await validatedTables(gameDayId, round, tableNumber)) return { error: TABLE_LOCKED };
   const db = await getDb();
   const seats = await db
     .select()
@@ -83,12 +83,14 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const champRaw = String(formData.get("champion") ?? "");
   const championId = champRaw && seats.some((s) => s.playerId === Number(champRaw)) ? Number(champRaw) : null;
   for (const [i, s] of seats.entries()) await db.update(schema.tableSeats).set({ vp: vps[i] }).where(eq(schema.tableSeats.id, s.id));
-  if (formData.has("champion")) {
-    await db
-      .insert(schema.tableClocks)
-      .values({ gameDayId, round, tableNumber, championId })
-      .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set: { championId } });
-  }
+  // VP lançado pelo organizador já vale como mesa encerrada e validada.
+  const now = new Date();
+  const set = { endedAt: now, validatedAt: now, validatedBy: me.id, ...(formData.has("champion") ? { championId } : {}) };
+  await db
+    .insert(schema.tableClocks)
+    .values({ gameDayId, round, tableNumber, ...set })
+    .onConflictDoUpdate({ target: [schema.tableClocks.gameDayId, schema.tableClocks.round, schema.tableClocks.tableNumber], set });
+  await db.update(schema.gameDays).set({ validatedAt: now, validatedBy: me.id }).where(and(eq(schema.gameDays.id, gameDayId), isNull(schema.gameDays.validatedAt)));
   await recomputeDay(gameDayId);
   paths(gameDayId);
   const [clock] = await db
@@ -108,7 +110,7 @@ export async function deleteRound(formData: FormData) {
   const me = await requireOrganizer();
   const gameDayId = Number(formData.get("gameDayId"));
   const round = Number(formData.get("round"));
-  if (await isDayValidated(gameDayId)) return;
+  if (await validatedTables(gameDayId, round)) return;
   const db = await getDb();
   const seats = await db.select().from(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
   await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
