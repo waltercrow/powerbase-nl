@@ -584,3 +584,14 @@ export const predictions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.year, t.playerId] })],
 );
+
+/** Chamado: os aparelhos em que o jogador ligou os avisos no celular (Web Push). */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  playerId: integer("player_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
