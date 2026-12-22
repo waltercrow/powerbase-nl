@@ -71,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : 0;
   const organizer: NavItem[] = player?.isOrganizer
     ? [
-        { href: "/organizador/dias", label: "Resultados dos dias de jogo" },
+        { href: "/organizador/dias", label: "Dias de jogo, mesas e resultados" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
         { href: "/organizador/registro", label: "Registro de ações" },
