@@ -1,5 +1,6 @@
 "use server";
 
+import { deckCutoff, versionBefore } from "@/lib/deckIntegrity";
 import { notify, notifyOrganizers } from "@/lib/notify";
 
 import { revalidatePath } from "next/cache";
@@ -100,6 +101,20 @@ export async function setResultDeck(_prev: ActionState, formData: FormData): Pro
       .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
       .where(and(eq(schema.deckVersions.id, deckVersionId), eq(schema.decks.playerId, result.playerId)));
     if (!owned) return { error: "Esse deck não é do jogador." };
+    // Integridade: versão criada depois de a mesa começar só vale com aprovação do organizador.
+    if (!player.isOrganizer && !(await versionBefore(deckVersionId, await deckCutoff(result.gameDayId, result.playerId)))) {
+      const pending = and(eq(schema.deckChangeRequests.resultId, resultId), eq(schema.deckChangeRequests.status, "pendente"));
+      const [open] = await db.select().from(schema.deckChangeRequests).where(pending);
+      const reason = LATE_REASON;
+      if (open) await db.update(schema.deckChangeRequests).set({ toVersionId: deckVersionId, reason, createdAt: new Date() }).where(eq(schema.deckChangeRequests.id, open.id));
+      else {
+        await db.insert(schema.deckChangeRequests).values({ resultId, playerId: player.id, fromVersionId: null, toVersionId: deckVersionId, reason });
+        await notifyOrganizers(`${player.name} informou um deck editado depois da mesa. Confira antes de aprovar.`, "/organizador/pedidos");
+      }
+      revalidatePath("/meus-jogos");
+      revalidatePath("/organizador/pedidos");
+      return { message: "Essa versão do deck é de depois da mesa começar, então foi para o organizador aprovar." };
+    }
   }
   await db.update(schema.results).set({ deckVersionId }).where(eq(schema.results.id, resultId));
   revalidatePath("/meus-jogos");
@@ -117,15 +132,21 @@ export async function fillMissingDecks(formData: FormData) {
     .from(schema.deckVersions)
     .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
     .where(and(eq(schema.deckVersions.id, deckVersionId), eq(schema.decks.playerId, player.id)));
+  let late = 0;
   if (owned) {
-    await db
-      .update(schema.results)
-      .set({ deckVersionId })
+    const open = await db
+      .select({ id: schema.results.id, gameDayId: schema.results.gameDayId })
+      .from(schema.results)
       .where(and(eq(schema.results.playerId, player.id), isNull(schema.results.deckVersionId)));
+    for (const r of open) {
+      // Só preenche os dias em que essa versão já existia antes da mesa; os outros ficam para escolher um a um.
+      if (await versionBefore(deckVersionId, await deckCutoff(r.gameDayId, player.id))) await db.update(schema.results).set({ deckVersionId }).where(eq(schema.results.id, r.id));
+      else late++;
+    }
     revalidatePath("/meus-jogos");
     revalidatePath("/leaderboard");
   }
-  redirect("/meus-jogos?ok=preenchidos");
+  redirect(late ? `/meus-jogos?ok=preenchidos&depois=${late}` : "/meus-jogos?ok=preenchidos");
 }
 
 async function ownedVersion(versionId: number, playerId: number) {
@@ -317,4 +338,32 @@ export async function duplicateDeck(formData: FormData) {
   });
   revalidatePath("/meus-decks");
   redirect(`/meus-decks?deck=${copy.id}&ok=duplicado`);
+}
+
+const LATE_REASON = "Versão do deck criada depois de a mesa começar.";
+
+/** Declara na mesa, antes de o relógio começar, o deck que vai jogar (o organizador pode declarar por qualquer um). */
+export async function declareDeck(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const gameDayId = Number(formData.get("gameDayId"));
+  const round = Number(formData.get("round"));
+  const tableNumber = Number(formData.get("tableNumber"));
+  const playerId = Number(formData.get("playerId")) || player.id;
+  const deckVersionId = Number(formData.get("deckVersionId"));
+  if (playerId !== player.id && !player.isOrganizer) return { error: "Só o organizador declara pelos outros." };
+  const db = await getDb();
+  const [seat] = await db
+    .select()
+    .from(schema.tableSeats)
+    .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber), eq(schema.tableSeats.playerId, playerId)));
+  if (!seat) return { error: "Esse jogador não está nesta mesa." };
+  const [clock] = await db
+    .select()
+    .from(schema.tableClocks)
+    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
+  if (clock?.startedAt && !player.isOrganizer) return { error: "A partida já começou: o deck ficou como estava. Se precisar, informe em Meus jogos." };
+  if (!(await ownedVersion(deckVersionId, playerId))) return { error: "Escolha um dos decks do jogador." };
+  await db.update(schema.tableSeats).set({ deckVersionId, declaredAt: new Date() }).where(eq(schema.tableSeats.id, seat.id));
+  revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
+  return { message: "Deck declarado." };
 }

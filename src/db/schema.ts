@@ -241,6 +241,9 @@ export const tableSeats = pgTable(
     outAt: timestamp("out_at", { withTimezone: true }),
     /** Quem ganhou o VP pela eliminação: o predador no momento em que o jogador saiu. */
     oustedBy: integer("ousted_by"),
+    /** Deck declarado na mesa antes de começar: a versão exata daquele momento. */
+    deckVersionId: integer("deck_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
+    declaredAt: timestamp("declared_at", { withTimezone: true }),
   },
   (t) => [index("table_seats_day_idx").on(t.gameDayId)],
 );
