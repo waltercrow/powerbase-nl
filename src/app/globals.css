@@ -1996,3 +1996,41 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
   .jg-felt { grid-row: span 2; height: 64px; border-width: 4px; }
   .jg-title { font-size: 15px; }
 }
+
+/* ---------- Campeonatos ---------- */
+.cp-years { display: flex; gap: 6px; margin: 10px 0 16px; flex-wrap: wrap; }
+.cp-years a { text-decoration: none; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--dim); }
+.cp-years a.on { color: var(--text); border-color: var(--accent); background: #a3122a22; }
+.cp-year { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.cp-year li { min-height: 64px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); }
+.cp-year li small { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--faint); }
+.cp-year li.past { opacity: .6; }
+.cp-year li.now { border-color: var(--accent); }
+.cp-year li b { font-size: 12px; font-weight: 600; line-height: 1.2; color: #e8c77a; }
+.cp-year li b.anual { color: #ff8a98; }
+.cp-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.cp-events .cp-card { margin: 0; }
+.cp-card h2 { margin: 4px 0 6px; font-family: var(--font-gothic), serif; font-weight: 500; }
+.cp-anual { border-color: #c4182f88; background: linear-gradient(180deg, #a3122a1a, var(--panel) 60%); }
+.cp-running { border-color: #e8c77a55; }
+.cp-status { color: var(--dim); font-size: 14px; }
+.cp-winner { display: flex; gap: 10px; align-items: center; }
+.cp-winner small, .cp-spoils small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.cp-winner a { color: #e8c77a; font-weight: 600; text-decoration: none; }
+.cp-top { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.cp-top li { display: grid; grid-template-columns: 32px 28px 1fr auto; gap: 10px; align-items: center; }
+.cp-top a { text-decoration: none; }
+.cp-pos { color: #e8c77a; font-weight: 600; }
+.cp-spoils { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cp-spoils h4 { margin: 0 0 6px; font-family: var(--font-gothic), serif; font-weight: 500; color: #e8c77a; }
+.cp-spoils p { margin: 6px 0; white-space: pre-line; }
+.cp-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; }
+.cp-grid.two { grid-template-columns: 1fr 1fr; }
+.cp-grid textarea { min-height: 70px; }
+.cp-edit label input:not([type=checkbox]):not(.small), .cp-edit label select { width: 100%; }
+.cp-edit h2 { margin: 0 0 6px; }
+.cp-del summary { cursor: pointer; color: var(--faint); font-size: 14px; margin-top: 8px; }
+@media (max-width: 760px) {
+  .cp-year { grid-template-columns: repeat(4, 1fr); }
+  .cp-grid, .cp-grid.two { grid-template-columns: 1fr; }
+}

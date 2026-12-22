@@ -372,3 +372,28 @@ export const appSettings = pgTable("app_settings", {
   value: text("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Campeonatos e torneios da temporada (nome, mês e espólios editáveis pelo organizador).
+ * kind: "pontos" (pontos corridos do ano inteiro), "torneio" (torneio grande de um mês) ou "anual" (o campeonato grande do ano).
+ */
+export const championships = pgTable(
+  "championships",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    kind: text("kind").notNull().default("torneio"),
+    name: text("name").notNull(),
+    /** Mês do evento (1 a 12). Vazio para os pontos corridos, que valem o ano inteiro. */
+    month: integer("month"),
+    description: text("description").notNull().default(""),
+    /** Espólios: o que o campeão leva e o que quem participa leva. Sem valores em dinheiro. */
+    winnerPrize: text("winner_prize").notNull().default(""),
+    participantPrize: text("participant_prize").notNull().default(""),
+    /** Dia de jogo em que o evento aconteceu (para mostrar o resultado). */
+    gameDayId: integer("game_day_id").references(() => gameDays.id, { onDelete: "set null" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("championships_year_idx").on(t.year)],
+);

@@ -209,6 +209,11 @@
 .theme-light .ms-phases span { color: #292929; }
 .theme-light .ms-tnotes li.ok::marker { color: #309551; }
 .theme-light .ms-tnotes li.warn::marker { color: #ae0015; }
+.theme-light .cp-year li b { color: #9e7618; }
+.theme-light .cp-year li b.anual { color: #8f0011; }
+.theme-light .cp-winner a { color: #9e7618; }
+.theme-light .cp-pos { color: #9e7618; }
+.theme-light .cp-spoils h4 { color: #9e7618; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

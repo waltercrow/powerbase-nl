@@ -41,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const photoVersion = player ? (await photoVersions([player.id])).get(player.id) : undefined;
   const nav: NavItem[] = [
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/campeonatos", label: "Campeonatos" },
     { href: "/calendario", label: "Calendário" },
     { href: "/jogadores", label: "Jogadores" },
     { href: "/aprender", label: "Aprender" },
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const organizer: NavItem[] = player?.isOrganizer
     ? [
         { href: "/organizador/dias", label: "Dias de jogo, mesas e resultados" },
+        { href: "/organizador/campeonatos", label: "Campeonatos e espólios" },
         { href: "/organizador/configuracoes", label: "Configurações" },
         { href: "/organizador/jogadores", label: "Cadastro de jogadores" },
         { href: "/organizador/conquistas", label: "Conquistas" },
