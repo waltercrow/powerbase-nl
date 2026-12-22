@@ -97,6 +97,9 @@ export default async function LeaderboardPage({
           <Link href={query("decks")} className={tab === "decks" ? "on" : undefined}>Decks</Link>
           <Link href={query("panteao")} className={tab === "panteao" ? "on" : undefined}>Panteão e deck do mês</Link>
         </nav>
+        {tab === "jogadores" && season !== "tudo" && me && (
+          <a className="btn-ghost" href={`/cartao/temporada/${season}`} target="_blank" rel="noreferrer">Cartão de caçada</a>
+        )}
         {tab !== "panteao" && (
           <a className="btn-ghost" href={`/leaderboard/csv?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}&aba=${tab}`} download>
             Exportar CSV

@@ -35,6 +35,11 @@ export default async function ParcialPage({ params }: { params: Promise<{ dia: s
       ) : (
         <DayPartial data={data} meId={player.id} />
       )}
+      {data.standings.length > 0 && (
+        <p className="pc-org">
+          <a className="btn-ghost" href={`/cartao/noite/${gameDayId}`} target="_blank" rel="noreferrer">Cartão de caçada da noite (imagem para o WhatsApp)</a>
+        </p>
+      )}
       {player.isOrganizer && !day.validatedAt && (
         <p className="pc-org"><Link className="btn-ghost" href={`/organizador/dias/${gameDayId}#validar`}>Conferir e validar o dia</Link></p>
       )}

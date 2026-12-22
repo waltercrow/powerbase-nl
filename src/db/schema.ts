@@ -66,6 +66,8 @@ export const gameDays = pgTable("game_days", {
   finalRound: integer("final_round"),
   /** Torneio: o site sorteia os lugares. Desligado, o organizador monta as mesas à mão. */
   seatingDraw: boolean("seating_draw").notNull().default(false),
+  /** Convocação: vagas do torneio (vazio: sem limite). Quem se inscreve depois de lotar fica na lista de espera. */
+  signupLimit: integer("signup_limit"),
   /** Quando o organizador validou o dia. Antes disso o resultado é só parcial e não entra no placar oficial. */
   validatedAt: timestamp("validated_at", { withTimezone: true }),
   validatedBy: integer("validated_by"),
@@ -398,4 +400,19 @@ export const championships = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("championships_year_idx").on(t.year)],
+);
+
+/** Convocação: inscrição dos jogadores num torneio pelo site. */
+export const eventSignups = pgTable(
+  "event_signups",
+  {
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gameDayId, t.playerId] })],
 );

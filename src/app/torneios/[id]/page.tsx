@@ -4,6 +4,8 @@ import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, capitalize, longDate, weekday } from "@/lib/dates";
 import { loadTournament } from "@/lib/tournamentData";
 import { championshipOfDay } from "@/lib/championships";
+import { Convocation } from "@/components/Convocation";
+import { todayIso } from "@/lib/dates";
 
 export const metadata = { title: "Torneio · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -37,6 +39,8 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
           {day.finalRound != null ? " · final jogada" : ""}
         </p>
       </div>
+
+      {rounds.length === 0 && <Convocation day={day} me={me} today={todayIso()} />}
 
       {champ && (champ.winnerPrize || champ.participantPrize) && (
         <section className="card cp-spoils-card">

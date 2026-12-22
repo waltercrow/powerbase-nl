@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Convocation } from "@/components/Convocation";
 import { headers } from "next/headers";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { cancelClosedDate, closeDate, toggleAvailability, updateClosedDate } from "@/app/actions/calendar";
@@ -135,6 +136,7 @@ export default async function CalendarioPage({ searchParams }: { searchParams: P
               ) : (
                 <p className="faint">Data ainda não fechada.</p>
               )}
+              {selDay?.kind === "torneio" && <Convocation day={selDay} me={me} today={today} back={`/calendario?dia=${selDay.date}`} compact />}
 
               {selected >= today &&
                 (me ? (

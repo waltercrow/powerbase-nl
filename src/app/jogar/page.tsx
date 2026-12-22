@@ -58,7 +58,8 @@ export default async function JogarPage() {
       {todayDays[0] ? (
         <p className="faint jg-day">
           Hoje: {todayDays.map((d) => d.kind === "torneio" ? d.tournamentName : d.location || "dia de jogo").join(", ")}.{" "}
-          {todayDays[0] && <Link href={`/mesa/${todayDays[0].id}`}>Parcial do dia →</Link>}
+          {todayDays[0] && <Link href={`/mesa/${todayDays[0].id}`}>Parcial do dia →</Link>}{" "}
+          {todayDays[0] && <Link href={`/telao?dia=${todayDays[0].id}`}>Telão do Elysium (para a TV) →</Link>}
         </p>
       ) : (
         <p className="faint jg-day">Ainda não há dia de jogo hoje. Ao abrir a primeira mesa, o dia é criado e o organizador recebe o aviso.</p>
