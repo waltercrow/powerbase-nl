@@ -5,6 +5,8 @@ import { grantAward, revokeAward } from "@/app/actions/awards";
 import { deleteGameDay, saveResults, updateGameDay, updateTournament } from "@/app/actions/gamedays";
 import { remindDecks } from "@/app/actions/seating";
 import { reopenDay, validateDay } from "@/app/actions/validation";
+import { openTable } from "@/app/actions/clock";
+import { seatingDrawOn } from "@/lib/settings";
 import { DayPartial } from "@/components/DayPartial";
 import { loadDayPartial } from "@/lib/dayPartial";
 import { ActionForm } from "@/components/ActionForm";
@@ -54,6 +56,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
     db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, day.id)),
   ]);
   const awardByKey = await awardCatalog();
+  const drawOn = await seatingDrawOn();
   const partial = await loadDayPartial(day.id);
   const log = await auditRows({ gameDayId: day.id, limit: 100 });
   const isTournament = day.kind === "torneio";
@@ -102,7 +105,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       <p className="dy-sub">{day.location || "Local a definir"}{day.notes ? ` · ${day.notes}` : ""}</p>
       <nav className="dy-steps" aria-label="Etapas do dia">
         <a href="#mesas"><b>1</b> Mesas</a>
-        <a href="#validar"><b>2</b> Parcial e validação</a>
+        <a href="#validar"><b>2</b> Validação</a>
         <a href="#resultados"><b>3</b> Resultados</a>
         <a href="#conquistas"><b>4</b> Conquistas e destaques</a>
       </nav>
@@ -162,9 +165,18 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         <p className="muted">
           {isTournament
             ? "Monte as mesas de cada rodada e lance o VP. A classificação do torneio sai das mesas."
-            : "Sorteie os lugares de cada partida e lance o VP de cada mesa. O site calcula quem venceu a mesa e soma os resultados do dia."}
+            : drawOn
+              ? "Sorteie os lugares de cada partida, ou abra uma mesa e monte à mão. O site calcula quem venceu a mesa e soma os resultados do dia."
+              : "As mesas são montadas na tela Jogar: qualquer jogador abre a mesa e senta cada um no seu lugar. Daqui você acompanha e corrige o VP."}
         </p>
+        {!isTournament && (
+          <form action={openTable} className="dy-buttons">
+            <input type="hidden" name="gameDayId" value={day.id} />
+            <button type="submit">Abrir uma mesa neste dia</button>
+          </form>
+        )}
         <Mesas
+          allowDraw={drawOn || isTournament}
           key={rounds.length}
           dayId={day.id}
           players={players.map((p) => ({ id: p.id, name: p.name }))}
@@ -176,10 +188,26 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       </section>
 
       <section className="card dy-sec" id="validar">
-        <h2>Parcial e validação</h2>
+        <h2>Validação</h2>
         <p className="muted">
-          Conforme cada mesa elimina jogadores e encerra, a soma do dia aparece aqui e na tela da parcial, que os jogadores também veem. Nada entra no placar oficial até você validar.
+          Cada mesa entra no placar oficial quando você valida. Os jogadores encerram a mesa e mandam para cá; você confere e valida na tela da mesa.
         </p>
+        {partial && partial.tables.some((t) => t.state === "encerrada" && !t.validated) && (
+          <ul className="dy-queue">
+            {partial.tables
+              .filter((t) => t.state === "encerrada" && !t.validated)
+              .map((t) => (
+                <li key={`${t.round}-${t.tableNumber}`}>
+                  <span>
+                    <b>{t.round}ª partida, mesa {t.tableNumber}</b>
+                    <small>{t.players.map((p) => `${p.name.split(" ")[0]} ${String(p.vp).replace(".", ",")}`).join(" · ")}</small>
+                  </span>
+                  <em className="pc-state encerrada">{t.submitted ? "Enviada" : "Encerrada"}</em>
+                  <Link className="btn-ghost" href={`/mesa/${day.id}/${t.round}/${t.tableNumber}`}>Conferir e validar</Link>
+                </li>
+              ))}
+          </ul>
+        )}
         {partial && (partial.tables.length > 0 || partial.standings.length > 0) ? (
           <DayPartial data={partial} />
         ) : (
@@ -188,7 +216,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         <div className="dy-buttons">
           <Link className="btn-ghost" href={`/mesa/${day.id}`}>Abrir a parcial (tela para os jogadores)</Link>
         </div>
-        {day.validatedAt ? (
+        {day.validatedAt && !partial?.tables.some((t) => !t.validated) ? (
           <div className="pc-valid">
             <p>
               <b>Validado em {day.validatedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.</b> Os resultados estão no placar oficial e as mesas ficaram congeladas.
@@ -205,12 +233,12 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             </details>
           </div>
         ) : (
-          <ActionForm action={validateDay} submitLabel="Validar e publicar no placar oficial">
+          <ActionForm action={validateDay} submitLabel="Validar todas as mesas encerradas">
             <input type="hidden" name="gameDayId" value={day.id} />
             <p className="faint">
               {partial?.openTables
                 ? `Ainda ${partial.openTables === 1 ? "há 1 mesa" : `há ${partial.openTables} mesas`} sem resultado. Encerre todas antes de validar.`
-                : "Confira a soma acima. Ao validar, o dia entra no leaderboard, nas páginas dos jogadores e na retrospectiva, e cada jogador recebe o aviso no sininho."}
+                : "Atalho para validar de uma vez tudo o que falta. Ao validar, as mesas entram no leaderboard, nas páginas dos jogadores e na retrospectiva, e cada jogador recebe o aviso no sininho."}
             </p>
           </ActionForm>
         )}
@@ -235,8 +263,8 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         </section>
       )}
 
-      <section className="card dy-sec" id="resultados">
-      <h2>Resultados</h2>
+      <details className="card dy-sec" id="resultados" open={!rounds.length}>
+      <summary><h2>{rounds.length ? "Ajustar totais à mão" : "Resultados"}</h2></summary>
 
       <ActionForm action={saveResults} submitLabel="Salvar resultados">
         <input type="hidden" name="gameDayId" value={day.id} />
@@ -266,7 +294,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
           </tbody>
         </table>
       </ActionForm>
-      </section>
+      </details>
 
       {(["conquista", "destaque"] as const).map((kind) => {
         const list = awards.filter((a) => awardByKey.get(a.award.award)?.kind === kind);

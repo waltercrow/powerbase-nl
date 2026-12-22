@@ -54,8 +54,14 @@ export async function loadMyStats(playerId: number, period: Period) {
     const ts = seats.filter((s) => s.gameDayId === mine.gameDayId && s.round === mine.round && s.tableNumber === mine.tableNumber);
     if (ts.some((s) => s.vp == null)) continue;
     const clock = clocks.find((c) => c.gameDayId === mine.gameDayId && c.round === mine.round && c.tableNumber === mine.tableNumber);
+    if (!clock?.validatedAt) continue; // só mesas do placar oficial
     const day = dayOf.get(mine.gameDayId)!;
-    const minutesAlive = mine.outAt && clock?.startedAt ? Math.max(0, Math.round((mine.outAt.getTime() - clock.startedAt.getTime()) / 60000)) : null;
+    // Minutos de jogo num instante: desde o começo do relógio, descontando as pausas.
+    const at = (d: Date | null | undefined) => (d && clock?.startedAt ? Math.max(0, Math.round((d.getTime() - clock.startedAt.getTime() - (clock.pausedMs ?? 0)) / 60000)) : null);
+    const minutesAlive = at(mine.outAt);
+    const myOusts = ts.filter((s) => s.oustedBy === playerId && s.outAt).map((s) => s.outAt!.getTime());
+    const firstVpMin = myOusts.length ? at(new Date(Math.min(...myOusts))) : null;
+    const tableMin = at(clock?.endedAt);
     tables.push({
       gameDayId: mine.gameDayId,
       date: day.date,
@@ -64,6 +70,8 @@ export async function loadMyStats(playerId: number, period: Period) {
       vp: mine.vp ?? 0,
       won: winnerOf(ts, clock?.championId) === playerId,
       minutesAlive,
+      firstVpMin,
+      tableMin,
       ousted: mine.outAt != null,
       oustedBy: mine.oustedBy,
       ousts: ts.filter((s) => s.oustedBy === playerId).map((s) => s.playerId),

@@ -24,7 +24,7 @@ export default async function ParcialPage({ params }: { params: Promise<{ dia: s
       <div className="mz-head">
         <Link href={back} className="mz-back">← Voltar</Link>
         <div>
-          <h1>{day.validatedAt ? "Resultado do dia" : "Parcial do dia"}</h1>
+          <h1>Parcial do dia</h1>
           <p className="muted">
             {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)}{day.location ? ` · ${day.location}` : ""}
           </p>

@@ -9,15 +9,21 @@ const STATE = { aguardando: "Aguardando", jogando: "Em jogo", encerrada: "Encerr
 /** Parcial do dia: mesas e a soma das mesas encerradas. Só entra no placar oficial depois da validação. */
 export function DayPartial({ data, meId, links = true }: { data: Data; meId?: number; links?: boolean }) {
   const { day, tables, standings, openTables } = data;
-  const validated = Boolean(day.validatedAt);
+  const closed = tables.filter((t) => t.state === "encerrada");
+  const validated = closed.length > 0 ? closed.every((t) => t.validated) && openTables === 0 : Boolean(day.validatedAt);
+  const waiting = closed.filter((t) => !t.validated).length;
   const rounds = [...new Set(tables.map((t) => t.round))];
   return (
     <div className="pc">
       <p className={`pc-status ${validated ? "ok" : ""}`}>
         {validated ? (
-          <><b>Oficial.</b> Validado pelo organizador e já somado no placar.</>
+          <><b>Oficial.</b> Todas as mesas foram validadas pelo organizador e já somam no placar.</>
         ) : (
-          <><b>Parcial.</b> {openTables ? `${openTables} ${openTables === 1 ? "mesa ainda em andamento" : "mesas ainda em andamento"}. ` : "Todas as mesas encerradas. "}Os números só entram no placar oficial quando o organizador validar o dia.</>
+          <>
+            <b>Parcial.</b> {openTables ? `${openTables} ${openTables === 1 ? "mesa ainda em andamento" : "mesas ainda em andamento"}. ` : ""}
+            {waiting ? `${waiting} ${waiting === 1 ? "mesa encerrada aguarda" : "mesas encerradas aguardam"} a validação do organizador. ` : ""}
+            Cada mesa entra no placar oficial quando o organizador valida.
+          </>
         )}
       </p>
 
@@ -30,7 +36,7 @@ export function DayPartial({ data, meId, links = true }: { data: Data; meId?: nu
                 <>
                   <span className="pc-thead">
                     <b>Mesa {t.tableNumber}</b>
-                    <em className={`pc-state ${t.state}`}>{STATE[t.state]}</em>
+                    <em className={`pc-state ${t.validated ? "validada" : t.state}`}>{t.validated ? "Validada" : t.state === "encerrada" ? (t.submitted ? "Aguarda validação" : "Encerrada") : STATE[t.state]}</em>
                   </span>
                   <ol>
                     {t.players.map((p) => (

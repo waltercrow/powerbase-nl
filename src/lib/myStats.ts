@@ -13,6 +13,10 @@ export type MyTable = {
   minutesAlive: number | null;
   ousted: boolean;
   oustedBy: number | null;
+  /** Minutos de jogo até o meu primeiro VP (vazio: sem VP por eliminação, ou mesa sem relógio). */
+  firstVpMin?: number | null;
+  /** Duração da mesa em minutos (vazio: mesa sem relógio). */
+  tableMin?: number | null;
   /** Quem eu eliminei nesta mesa. */
   ousts: number[];
   deckId: number | null;
@@ -39,6 +43,60 @@ function add(m: Map<string, { label: string; tables: number; gw: number; vp: num
   g.gw += gw;
   g.vp += vp;
   m.set(key, g);
+}
+
+export type Timing = {
+  clocked: number;
+  ousted: number;
+  avgOut: number | null;
+  survivedRate: number | null;
+  phases: { early: number; mid: number; late: number };
+  avgFirstVp: number | null;
+  avgClose: number | null;
+  avgTable: number | null;
+  notes: Insight[];
+};
+
+const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/**
+ * Diagnóstico de tempo de mesa: quando o jogador costuma sair, quanto demora para o primeiro VP
+ * e quanto leva do primeiro VP até fechar a mesa. Só mesas que usaram o relógio.
+ */
+export function computeTiming(tables: MyTable[]): Timing {
+  const clocked = tables.filter((t) => t.tableMin != null && t.tableMin > 0);
+  const outs = clocked.filter((t) => t.ousted && t.minutesAlive != null);
+  const phases = { early: 0, mid: 0, late: 0 };
+  for (const t of outs) {
+    const f = t.minutesAlive! / t.tableMin!;
+    if (f < 1 / 3) phases.early++;
+    else if (f < 2 / 3) phases.mid++;
+    else phases.late++;
+  }
+  const firstVps = clocked.filter((t) => t.firstVpMin != null).map((t) => t.firstVpMin!);
+  const closes = clocked.filter((t) => t.won && t.firstVpMin != null).map((t) => Math.max(0, t.tableMin! - t.firstVpMin!));
+  const avgOut = avg(outs.map((t) => t.minutesAlive!));
+  const avgTable = avg(clocked.map((t) => t.tableMin!));
+  const survivedRate = clocked.length ? clocked.filter((t) => !t.ousted).length / clocked.length : null;
+  const avgFirstVp = avg(firstVps);
+  const avgClose = avg(closes);
+  const notes: Insight[] = [];
+  const m = (x: number) => `${Math.round(x)} min`;
+  if (clocked.length >= MIN) {
+    if (outs.length >= 2 && phases.early / outs.length >= 0.5)
+      notes.push({ kind: "warn", text: `Metade ou mais das suas eliminações acontece no primeiro terço da partida (média de ${m(avgOut!)} na mesa). O deck está chegando exposto: vale mais defesa, intercept ou pool no começo.` });
+    else if (outs.length >= 2 && phases.late / outs.length >= 0.5)
+      notes.push({ kind: "ok", text: `Quando você sai, costuma ser no fim (último terço da partida). O deck aguenta a pressão; falta converter em VP antes.` });
+    if (survivedRate != null && survivedRate >= 0.6) notes.push({ kind: "ok", text: `Você chega até o fim em ${pct(survivedRate)} das mesas com relógio.` });
+    if (avgFirstVp != null && avgTable != null && firstVps.length >= 2) {
+      if (avgFirstVp <= avgTable / 3) notes.push({ kind: "ok", text: `Você pega o primeiro VP cedo: ${m(avgFirstVp)} de jogo, em média. Começo agressivo funcionando.` });
+      else if (avgFirstVp >= (avgTable * 2) / 3) notes.push({ kind: "warn", text: `O primeiro VP demora: ${m(avgFirstVp)} de jogo, em média. O deck arranca devagar; a presa tem tempo de se montar.` });
+    }
+    if (avgClose != null && closes.length >= 2)
+      notes.push({ kind: avgClose <= 30 ? "ok" : "warn", text: avgClose <= 30 ? `Depois do primeiro VP, você fecha a mesa rápido: ${m(avgClose)} até o GW.` : `Do primeiro VP até o GW você leva ${m(avgClose)}. Vale pensar em como acelerar o fim da partida.` });
+    if (firstVps.length === 0 && clocked.length >= MIN) notes.push({ kind: "warn", text: "Nas mesas com relógio você ainda não eliminou ninguém. O VP tem vindo só do tempo esgotado." });
+  }
+  return { clocked: clocked.length, ousted: outs.length, avgOut, survivedRate, phases, avgFirstVp, avgClose, avgTable, notes };
 }
 
 export function computeMyStats(days: MyDay[], tables: MyTable[], nameOf: (id: number) => string) {
@@ -115,5 +173,5 @@ export function computeMyStats(days: MyDay[], tables: MyTable[], nameOf: (id: nu
     else if (diff <= -0.15) insights.push({ kind: "warn", text: `Fase difícil: nos últimos ${form.days} dias você venceu ${pct(form.winRate)} das mesas, abaixo da sua média.` });
   }
 
-  return { total: { ...total, winRate, avgVp }, decks, versus, seats, nemesis, prey, form, insights };
+  return { total: { ...total, winRate, avgVp }, decks, versus, seats, nemesis, prey, form, insights, timing: computeTiming(tables) };
 }
