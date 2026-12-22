@@ -3,7 +3,7 @@ import { requirePlayer } from "@/lib/auth";
 import { computeMyStats, type Line } from "@/lib/myStats";
 import { loadMyStats } from "@/lib/myStatsData";
 import { parsePeriod } from "@/lib/period";
-import { TEST_SEASON, isTestSeason } from "@/lib/season";
+import { TEST_SEASON } from "@/lib/season";
 
 export const metadata = { title: "Minhas estatísticas · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export default async function MinhasEstatisticasPage({ searchParams }: { searchP
       </div>
       <nav className="ms-periods" aria-label="Período">
         {seasons.map((y) => (
-          <Link key={y} href={`/minhas-estatisticas?periodo=${y}`} className={period.key === y ? "on" : undefined}>Temporada {y}{isTestSeason(y) ? " (teste)" : ""}</Link>
+          <Link key={y} href={`/minhas-estatisticas?periodo=${y}`} className={period.key === y ? "on" : undefined}>Temporada {y}</Link>
         ))}
         <Link href="/minhas-estatisticas?periodo=tudo" className={period.key === "tudo" ? "on" : undefined}>Todos os tempos</Link>
       </nav>
