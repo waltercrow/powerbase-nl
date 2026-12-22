@@ -18,7 +18,8 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
   const t = await loadTournament(Number((await params).id));
   if (!t) notFound();
   const { day, standings, people, rounds } = t;
-  const champ = await championshipOfDay(day.id);
+  // Campeonatos estão fora do site por enquanto: os espólios só aparecem para o organizador.
+  const champ = me.isOrganizer ? await championshipOfDay(day.id) : null;
   const prelim = rounds.filter((r) => r !== day.finalRound);
   const winner = standings.find((s) => s.winner);
   const finalists = standings.filter((s) => s.finalist);

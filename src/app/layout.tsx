@@ -42,7 +42,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const photoVersion = player ? (await photoVersions([player.id])).get(player.id) : undefined;
   const nav: NavItem[] = [
     { href: "/leaderboard", label: "Leaderboard" },
-    { href: "/campeonatos", label: "Campeonatos" },
     { href: "/calendario", label: "Calendário" },
     { href: "/jogadores", label: "Jogadores" },
   ];
@@ -93,7 +92,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ? [
         { href: "/leaderboard", place: "nav", title: "Leaderboard", text: "A classificação da temporada. O VP e as vitórias (GW) de cada dia de jogo somam aqui. Dá para ver por mês ou pelo ano inteiro." },
         { href: "/jogar", place: "nav", title: "Jogar", text: "A mesa do jogo: abra uma mesa, toque no + de cada lugar para sentar os jogadores e use o relógio. No fim, encerre e mande para o organizador validar." },
-        { href: "/campeonatos", place: "nav", title: "Campeonatos", text: "A temporada do playgroup: os pontos corridos do ano, os torneios grandes e o campeonato anual, com os espólios de cada um." },
         { href: "/elysium", place: "nav", title: "Elysium", text: "A comunidade: o mural de recados, o Conclave (fórum com categorias e imagens) e os Sussurros, as conversas privadas." },
         { href: "/calendario", place: "nav", title: "Calendário", text: "Os próximos dias de jogo. Marque a sua disponibilidade para o organizador saber quantas mesas montar." },
         { href: "/market-square", place: "nav", title: MARKET_NAME, text: "Peça cartas emprestadas, ofereça as que você tem sobrando e veja a mesa e o lugar em que vai sentar no próximo jogo." },

@@ -8,7 +8,7 @@ import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { FIRST_SEASON } from "@/lib/season";
 
 /** Panteão (campeões de cada temporada) e Deck do mês (o deck que mais venceu em cada mês do ano). */
-export async function Pantheon({ year }: { year: number }) {
+export async function Pantheon({ year, showChampionships = false }: { year: number; showChampionships?: boolean }) {
   const today = todayIso();
   const [rows, deckRows] = await Promise.all([datedResultRows(), deckRowsForPeriod(parsePeriod("tudo"))]);
   const years = [...new Set(rows.map((r) => Number(r.date.slice(0, 4))))].filter((y) => y >= FIRST_SEASON).sort((a, b) => b - a);
@@ -16,7 +16,7 @@ export async function Pantheon({ year }: { year: number }) {
     years.map(async (y) => {
       const st = computeStandings(rows.filter((r) => r.date.startsWith(String(y))));
       const deck = computeDeckStandings(deckRows.filter((d) => String(d.date).startsWith(String(y))))[0];
-      const champs = (await seasonView(y)).filter((c) => c.kind !== "pontos" && c.winner);
+      const champs = showChampionships ? (await seasonView(y)).filter((c) => c.kind !== "pontos" && c.winner) : [];
       return { y, top: st[0], deck, champs, done: today > `${y}-12-31` };
     }),
   );
