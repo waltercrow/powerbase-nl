@@ -16,6 +16,8 @@ import { initials } from "@/lib/initials";
 import { achievements } from "@/lib/profile";
 import { datedResultRows, missingDeckCount, photoVersions, playerAwardRows, playerDecks } from "@/lib/queries";
 import { InstallApp } from "./InstallApp";
+import { PushToggle } from "./PushToggle";
+import { pushPublicKey } from "@/lib/push";
 import { PhotoUpload } from "./PhotoUpload";
 import { cookies, headers } from "next/headers";
 import { signToken } from "@/lib/session";
@@ -375,6 +377,12 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
                 <strong>Instalar como app</strong>
                 <InstallApp />
               </div>
+              {pushPublicKey() && (
+                <div className="mc-install" id="chamado">
+                  <strong>Avisos no celular</strong>
+                  <PushToggle publicKey={pushPublicKey()!} />
+                </div>
+              )}
             </section>
 
             <section className="panel" id="calendario">

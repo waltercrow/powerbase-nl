@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, like, or } from "drizzle-orm";
 import { shortDate } from "@/lib/dates";
 import { getDb, schema } from "@/db";
+import { sendPush } from "@/lib/push";
 
 /** Cria um aviso no sininho de cada jogador da lista. */
 export async function notify(playerIds: number[], text: string, href = "") {
@@ -9,6 +10,7 @@ export async function notify(playerIds: number[], text: string, href = "") {
   if (!ids.length) return;
   const db = await getDb();
   await db.insert(schema.notifications).values(ids.map((playerId) => ({ playerId, text, href })));
+  await sendPush(ids, text, href);
 }
 
 export async function notifyOrganizers(text: string, href = "") {
