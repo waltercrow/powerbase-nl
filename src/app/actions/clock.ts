@@ -13,6 +13,7 @@ import { recomputeDay } from "@/lib/results";
 import { currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
+import { MAX_SEATS, MIN_SEATS } from "@/lib/tableSize";
 
 const DURATIONS = [60, 90, 105, 120, 150];
 
@@ -102,7 +103,7 @@ export async function tableClock(formData: FormData) {
   const base = t.key;
   const target = t.target;
   if (clock?.endedAt || t.locked) return t.done();
-  if (op === "start" && t.seats.length < 3) return t.done();
+  if (op === "start" && t.seats.length < 2) return t.done();
 
   const OPS: Record<string, string> = { start: "começou o relógio", pause: "pausou o relógio", resume: "continuou o relógio", reset: "zerou o relógio" };
   if (OPS[op] || op === "duration")
@@ -164,7 +165,7 @@ export async function undoElimination(formData: FormData) {
  */
 export async function declareChampion(formData: FormData) {
   const t = await loadTable(formData);
-  if (!t || t.locked || t.seats.length < 3) return;
+  if (!t || t.locked || t.seats.length < 2) return;
   const raw = String(formData.get("championId") ?? "");
   const championId = raw && t.seats.some((s) => s.playerId === Number(raw)) ? Number(raw) : null;
   const now = new Date();
@@ -236,11 +237,12 @@ export async function seatPlayer(formData: FormData) {
   if (!t || t.locked || t.clock?.startedAt || t.clock?.endedAt) return;
   const seat = Number(formData.get("seat"));
   const playerId = Number(formData.get("playerId"));
-  if (!Number.isInteger(seat) || seat < 1 || seat > 6 || !t.names.has(playerId)) return;
+  const max = t.clock?.seatCount ?? 6;
+  if (!Number.isInteger(seat) || seat < 1 || seat > max || !t.names.has(playerId)) return;
   if (t.seats.some((s) => s.playerId === playerId)) return t.done();
   const taken = t.seats.find((s) => s.seat === seat);
   if (taken) await t.db.delete(schema.tableSeats).where(eq(schema.tableSeats.id, taken.id));
-  else if (t.seats.length >= 6) return;
+  else if (t.seats.length >= max) return;
   await t.db.insert(schema.tableSeats).values({ ...t.key, seat, playerId });
   if (playerId !== t.player.id) await notify([playerId], `Você está na mesa ${t.tableNumber} de ${shortDate(t.day.date)}, no ${seat}º lugar.`, `/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`);
   await t.log("mesa.sentar", `colocou ${t.names.get(playerId)} no ${seat}º lugar`);
@@ -364,8 +366,33 @@ export async function openTable(formData: FormData) {
   const lastDone = lastTables.length > 0 && lastTables.every(([r, n]) => clocks.some((c) => c.round === r && c.tableNumber === n && c.endedAt));
   const round = last === 0 ? 1 : lastDone ? last + 1 : last;
   const tableNumber = lastDone || last === 0 ? 1 : Math.max(...lastTables.map(([, n]) => n)) + 1;
-  await db.insert(schema.tableClocks).values({ gameDayId: day.id, round, tableNumber, createdBy: player.id }).onConflictDoNothing();
-  await logAction(player.id, "mesa.abrir", `${round}ª partida, mesa ${tableNumber}: abriu a mesa`, day.id);
+  // Quantos jogadores e quem senta, escolhidos ao abrir a mesa.
+  const rawCount = Number(formData.get("seatCount"));
+  const seatCount = Number.isInteger(rawCount) && rawCount >= MIN_SEATS && rawCount <= MAX_SEATS ? rawCount : null;
+  const busy = new Set(
+    seats
+      .filter((s) => !clocks.some((c) => c.round === s.round && c.tableNumber === s.tableNumber && c.endedAt))
+      .map((s) => s.playerId),
+  );
+  const picked = [...new Set(formData.getAll("players").map(Number))].filter((id) => Number.isInteger(id) && id > 0 && !busy.has(id));
+  const active = picked.length
+    ? await db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(and(inArray(schema.players.id, picked), eq(schema.players.active, true)))
+    : [];
+  const ordered = picked.filter((id) => active.some((p) => p.id === id)).slice(0, seatCount ?? 6);
+  const order = ordered.length > 1 && (await seatingDrawOn()) ? shuffle(ordered) : ordered;
+  await db.insert(schema.tableClocks).values({ gameDayId: day.id, round, tableNumber, createdBy: player.id, seatCount }).onConflictDoNothing();
+  if (order.length) {
+    await db.insert(schema.tableSeats).values(order.map((playerId, i) => ({ gameDayId: day.id, round, tableNumber, seat: i + 1, playerId })));
+    for (const [i, id] of order.entries())
+      if (id !== player.id) await notify([id], `Você está na mesa ${tableNumber} de ${shortDate(day.date)}, no ${i + 1}º lugar.`, `/mesa/${day.id}/${round}/${tableNumber}`);
+  }
+  const names = new Map(active.map((p) => [p.id, p.name.split(" ")[0]]));
+  await logAction(
+    player.id,
+    "mesa.abrir",
+    `${round}ª partida, mesa ${tableNumber}: abriu a mesa${seatCount ? ` de ${seatCount} jogadores` : ""}${order.length ? ` com ${order.map((id) => names.get(id)).join(", ")}` : ""}`,
+    day.id,
+  );
   revalidatePath("/jogar");
   revalidatePath(`/organizador/dias/${day.id}`);
   redirect(`/mesa/${day.id}/${round}/${tableNumber}`);

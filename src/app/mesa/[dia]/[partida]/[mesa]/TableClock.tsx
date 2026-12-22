@@ -19,6 +19,8 @@ type Props = {
   championId: number | null;
   endedAt: number | null;
   seats: Seat[];
+  /** Lugares escolhidos ao abrir a mesa (2 a 8). */
+  seatCount?: number | null;
   /** Versão menor, para ver duas ou três mesas na mesma tela. */
   compact?: boolean;
   /** Sorteio de lugares ligado nas configurações. */
@@ -63,7 +65,7 @@ function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
   return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
 }
 
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
@@ -211,7 +213,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
     : ended
       ? "Encerrada · duração"
       : setup
-        ? n < 3
+        ? n < 2
           ? "Montando a mesa"
           : "Pronto para começar"
         : over
@@ -222,7 +224,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               : "Em jogo"
             : "Pausado";
   // Lugares em volta da mesa: 5 (ou 6, quando os 5 estão ocupados) enquanto monta; depois, só os ocupados.
-  const slots = setup && canControl && !compact ? Array.from({ length: Math.min(6, Math.max(5, n + (n >= 5 ? 1 : 0))) }, (_, i) => i + 1) : seats.map((s) => s.seat);
+  const slots = setup && canControl && !compact ? Array.from({ length: seatCount ? Math.max(seatCount, n) : Math.min(6, Math.max(5, n + (n >= 5 ? 1 : 0))) }, (_, i) => i + 1) : seats.map((s) => s.seat);
   const seatAt = new Map(seats.map((s) => [s.seat, s]));
 
   const openEnd = () => {
@@ -411,7 +413,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
         <div className="mz-controls">
           {clock.startedAt == null ? (
             <>
-              <button type="button" disabled={pending || n < 3} onClick={() => clockOp("start")}>
+              <button type="button" disabled={pending || n < 2} onClick={() => clockOp("start")}>
                 Começar a partida
               </button>
               {!compact && drawOn && setup && n >= 2 && (
@@ -465,7 +467,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       )}
       {canControl && setup && !compact && (
         <p className="mz-hint">
-          {n < 3 ? "Toque no + de cada lugar para sentar os jogadores, na ordem da mesa. A partida começa com 3 a 6 jogadores." : "Toque num jogador para trocar ou tirar da mesa."}
+          {n < 2 ? "Toque no + de cada lugar para sentar os jogadores, na ordem da mesa. A partida começa com 2 jogadores ou mais." : "Toque num jogador para trocar ou tirar da mesa."}
           {canDelete && !isOrganizer && (
             <>
               {" "}
