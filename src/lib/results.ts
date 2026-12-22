@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { applyDeclaredDecks } from "./deckIntegrity";
 import { tallyTables } from "./tally";
 
 export { winnerOf } from "./tally";
@@ -32,6 +33,7 @@ export async function recomputeDay(gameDayId: number) {
   // Quem sentou em mesa neste dia mas não tem mesa validada sai do placar do dia.
   const gone = [...new Set(seats.map((s) => s.playerId))].filter((id) => !tot.has(id));
   if (gone.length) await db.delete(schema.results).where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, gone)));
+  await applyDeclaredDecks(gameDayId);
 }
 
 /** Mesas validadas de uma partida (ou de uma mesa só): não dá para apagar nem refazer o sorteio delas. */

@@ -9,9 +9,9 @@ const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1,
 
 const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
 
-export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string; depois?: string }> }) {
   const player = await requirePlayer();
-  const { ok } = await searchParams;
+  const { ok, depois } = await searchParams;
   const [history, decks, requests] = await Promise.all([
     playerHistory(player.id),
     playerDecks(player.id),
@@ -40,7 +40,12 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      {ok === "preenchidos" && <p className="ok">Pronto, todos os dias estão com deck.</p>}
+      {ok === "preenchidos" && !depois && <p className="ok">Pronto, todos os dias estão com deck.</p>}
+      {ok === "preenchidos" && depois && (
+        <p className="ok">
+          Pronto. {depois === "1" ? "1 dia ficou" : `${depois} dias ficaram`} sem deck porque essa versão é de depois da mesa: escolha o deck desse dia abaixo, e o organizador confere.
+        </p>
+      )}
 
       {decks.length === 0 ? (
         <Link href="/meus-decks" className="notice">

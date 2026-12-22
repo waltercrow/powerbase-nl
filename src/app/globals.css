@@ -2272,3 +2272,13 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .jg-pick em { font-style: normal; color: #e8c77a; font-size: 12px; }
 .jg-pick.on { border-color: #e8c77a; background: #e8c77a14; }
 .jg-pick:disabled { opacity: .45; }
+
+/* ---------- Deck declarado na mesa ---------- */
+.dd { margin-top: 16px; }
+.dd h3 { margin: 0 0 4px; }
+.dd-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.dd-list li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.dd-list li > strong { min-width: 110px; }
+.dd-ok { color: #8fd19e; }
+.dd-form { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.dd-form select { max-width: 260px; }
