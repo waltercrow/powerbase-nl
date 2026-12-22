@@ -1,6 +1,5 @@
 "use client";
 
-import { TEST_SEASON } from "@/lib/season";
 import { useRouter } from "next/navigation";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -19,7 +18,7 @@ export function Filters({ seasons, season, month, minimum, tab }: { seasons: str
         <select value={season} onChange={(e) => go(e.target.value, "", minimum)}>
           {seasons.map((y) => (
             <option key={y} value={y}>
-              {y === String(TEST_SEASON) ? `${y} (teste)` : y}
+              {y}
             </option>
           ))}
           <option value="tudo">Todos os tempos</option>
