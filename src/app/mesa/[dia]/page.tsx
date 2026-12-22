@@ -5,6 +5,8 @@ import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, shortDate, weekday } from "@/lib/dates";
 import { loadDayPartial } from "@/lib/dayPartial";
 import { Refresher } from "./[partida]/Refresher";
+import { DayGallery } from "@/components/DayGallery";
+import { retroContribOpen } from "@/lib/settings";
 
 export const metadata = { title: "Parcial do dia · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ export default async function ParcialPage({ params }: { params: Promise<{ dia: s
       ) : (
         <DayPartial data={data} meId={player.id} />
       )}
+      {(await retroContribOpen(player)) && <DayGallery gameDayId={gameDayId} me={player} />}
       {data.standings.length > 0 && (
         <p className="pc-org">
           <a className="btn-ghost" href={`/cartao/noite/${gameDayId}`} target="_blank" rel="noreferrer">Cartão de caçada da noite (imagem para o WhatsApp)</a>

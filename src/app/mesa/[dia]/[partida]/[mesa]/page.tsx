@@ -7,6 +7,8 @@ import { WEEKDAYS, shortDate, weekday } from "@/lib/dates";
 import { photoVersions } from "@/lib/queries";
 import { seatingDrawOn } from "@/lib/settings";
 import { TableClock } from "./TableClock";
+import { HuntDiary } from "@/components/HuntDiary";
+import { retroContribOpen } from "@/lib/settings";
 
 export const metadata = { title: "Mesa · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -101,6 +103,9 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         roster={everyone.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id), busy: busy.get(p.id) ?? null }))}
         seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, photo: photos.get(s.playerId) }))}
       />
+      {clock?.endedAt && seats.some((s) => s.playerId === player.id) && (await retroContribOpen(player)) && (
+        <HuntDiary gameDayId={gameDayId} round={round} tableNumber={tableNumber} playerId={player.id} />
+      )}
     </div>
   );
 }

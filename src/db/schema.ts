@@ -503,3 +503,84 @@ export const chatMessages = pgTable(
   },
   (t) => [index("chat_messages_thread_idx").on(t.threadId, t.createdAt)],
 );
+
+/* ---------- Bloco da retrospectiva ---------- */
+
+/** Galeria da noite: fotos de um dia de jogo. */
+export const dayPhotos = pgTable(
+  "day_photos",
+  {
+    id: serial("id").primaryKey(),
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    uploadId: integer("upload_id")
+      .notNull()
+      .references(() => uploads.id, { onDelete: "cascade" }),
+    playerId: integer("player_id").references(() => players.id, { onDelete: "set null" }),
+    caption: text("caption").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("day_photos_day_idx").on(t.gameDayId)],
+);
+
+/** Diário de caçada: uma frase de cada jogador sobre a mesa que jogou. */
+export const tableNotes = pgTable(
+  "table_notes",
+  {
+    gameDayId: integer("game_day_id")
+      .notNull()
+      .references(() => gameDays.id, { onDelete: "cascade" }),
+    round: integer("round").notNull(),
+    tableNumber: integer("table_number").notNull(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber, t.playerId] })],
+);
+
+/** Momentos da temporada: lances marcados pelo organizador. */
+export const moments = pgTable("moments", {
+  id: serial("id").primaryKey(),
+  year: integer("year").notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  title: text("title").notNull(),
+  text: text("text").notNull().default(""),
+  uploadId: integer("upload_id").references(() => uploads.id, { onDelete: "set null" }),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Prêmios do Sabá e Cartas malditas: um voto por jogador em cada categoria do ano. */
+export const retroVotes = pgTable(
+  "retro_votes",
+  {
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    voterId: integer("voter_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** Id do jogador ou do deck, ou o nome da carta (Cartas malditas). */
+    choice: text("choice").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.year, t.category, t.voterId] })],
+);
+
+/** Cápsula do tempo: a previsão de cada jogador para a temporada, aberta na retrospectiva. */
+export const predictions = pgTable(
+  "predictions",
+  {
+    year: integer("year").notNull(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.year, t.playerId] })],
+);

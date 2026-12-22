@@ -18,6 +18,7 @@ import { syncPlayerDecks } from "@/lib/deckSync";
 import { after } from "next/server";
 import { currentPlayer } from "@/lib/session";
 import { unreadWhispers } from "@/lib/communityData";
+import { retroContribOpen } from "@/lib/settings";
 import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import "./theme-light.css";
@@ -59,6 +60,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/minha-conta", label: "Minha conta" },
         { href: "/grimorio", label: "Grimório (buscar cartas)" },
         { href: "/aprender", label: "Aprender a jogar" },
+        // Bloco da retrospectiva: aparece para os jogadores quando o organizador abre nas configurações.
+        ...(!player.isOrganizer && (await retroContribOpen(player))
+          ? [
+              { href: "/retrospectiva/votacao", label: "Prêmios do Sabá (votação)" },
+              { href: "/retrospectiva/capsula", label: "Cápsula do tempo" },
+            ]
+          : []),
         { href: "/leaderboard?tour=1", label: "Fazer o tour do site" },
       ]
     : [];
@@ -86,6 +94,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/organizador/zerar", label: "Apagar dados de teste" },
         { href: "/organizador/pedidos", label: pendingChanges ? `Trocas de deck (${pendingChanges})` : "Trocas de deck" },
         ...(isRetroSeason() ? [] : [{ href: "/retrospectiva", label: "Prévia da retrospectiva" }]),
+        { href: "/retrospectiva/votacao", label: "Prêmios do Sabá (votação)" },
+        { href: "/retrospectiva/capsula", label: "Cápsula do tempo" },
       ]
     : [];
   const tour: TourStep[] = player
