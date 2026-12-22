@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { logAction } from "@/lib/audit";
-import { clearDayNotifications } from "@/lib/notify";
+import { purgeGameDay } from "@/lib/purgeDay";
 import { requireOrganizer } from "@/lib/auth";
 import { parseDecimal, validateResult } from "@/lib/ranking";
 import { LOCKED, isDayValidated } from "@/lib/results";
@@ -81,13 +81,8 @@ export async function deleteGameDay(formData: FormData) {
   const me = await requireOrganizer();
   const id = Number(formData.get("id"));
   if (formData.get("confirm") !== "on") redirect(`/organizador/dias/${id}`);
-  const db = await getDb();
-  const [gone] = await db.delete(schema.gameDays).where(eq(schema.gameDays.id, id)).returning();
-  if (gone) {
-    await clearDayNotifications(gone.id, gone.date);
-    await logAction(me.id, "dia.apagar", `apagou o dia de jogo de ${gone.date.split("-").reverse().join("/")} e os avisos dele`);
-    for (const p of ["/leaderboard", "/jogadores", "/jogar", "/meus-jogos", "/minhas-estatisticas", "/retrospectiva"]) revalidatePath(p);
-  }
+  const gone = await purgeGameDay(id);
+  if (gone) await logAction(me.id, "dia.apagar", `apagou o dia de jogo de ${gone.date.split("-").reverse().join("/")} de tudo: placar, calendário e avisos`);
   redirect("/organizador/dias");
 }
 

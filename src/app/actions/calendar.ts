@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { purgeGameDay } from "@/lib/purgeDay";
 import { redirect } from "next/navigation";
 import { and, count, eq, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -101,7 +102,6 @@ export async function cancelClosedDate(formData: FormData) {
   if (!day) redirect("/calendario");
   const [{ n }] = await db.select({ n: count() }).from(schema.results).where(eq(schema.results.gameDayId, id));
   if (n > 0) back(day.date, "&erro=resultados");
-  await db.delete(schema.gameDays).where(eq(schema.gameDays.id, id));
-  revalidatePath("/", "layout");
+  await purgeGameDay(id);
   back(day.date);
 }
