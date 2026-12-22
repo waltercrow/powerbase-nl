@@ -92,6 +92,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
           pausedMs: clock?.pausedMs ?? 0,
         }}
         championId={clock?.championId ?? null}
+        seatCount={clock?.seatCount ?? null}
         endedAt={clock?.endedAt?.getTime() ?? null}
         isOrganizer={player.isOrganizer}
         drawOn={drawOn}

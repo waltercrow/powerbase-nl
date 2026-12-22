@@ -265,6 +265,8 @@ export const tableClocks = pgTable(
     endedAt: timestamp("ended_at", { withTimezone: true }),
     /** Quem abriu a mesa pela tela Jogar (vazio: mesa do sorteio do organizador). */
     createdBy: integer("created_by"),
+    /** Quantos lugares a mesa tem, escolhido ao abrir (2 a 8). Vazio: 5, ou 6 quando os 5 ocupam. */
+    seatCount: integer("seat_count"),
     /** Um jogador encerrou e mandou para o organizador validar. */
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     submittedBy: integer("submitted_by"),

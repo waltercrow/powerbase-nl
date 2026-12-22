@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { openTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
 import { requirePlayer } from "@/lib/auth";
 import { shortDate } from "@/lib/dates";
 import { loadJogar, type TableCard } from "@/lib/jogar";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { photoVersions } from "@/lib/queries";
+import { OpenTable } from "./OpenTable";
 
 export const metadata = { title: "Jogar · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -41,6 +44,12 @@ export default async function JogarPage() {
   const me = await requirePlayer();
   const { todays, open, pending, todayDays } = await loadJogar(me.isOrganizer);
   const live = todays.filter((t) => t.state === "montando" || t.state === "jogando");
+  const db = await getDb();
+  const [roster, photos] = await Promise.all([
+    db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(eq(schema.players.active, true)).orderBy(schema.players.name),
+    photoVersions(),
+  ]);
+  const busy = new Set(live.flatMap((t) => t.players.filter((p) => !p.out).map((p) => p.playerId)));
   const done = todays.filter((t) => t.state === "encerrada" || t.state === "validada");
   return (
     <div className="jg">
@@ -48,12 +57,10 @@ export default async function JogarPage() {
         <div>
           <h1>Jogar</h1>
           <p className="muted">
-            Abra uma mesa, toque no + de cada lugar para sentar os jogadores e comece o relógio. No fim, encerre a mesa e mande para o organizador validar.
+            Abra uma mesa, escolha quantos jogam (de 2 a 8) e quem senta, e comece o relógio. No fim, encerre a mesa e mande para o organizador validar.
           </p>
         </div>
-        <form action={openTable}>
-          <button type="submit" className="jg-new">+ Abrir uma mesa</button>
-        </form>
+        <OpenTable me={me.id} players={roster.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id) ?? null, busy: busy.has(p.id) }))} />
       </header>
       {todayDays[0] ? (
         <p className="faint jg-day">

@@ -183,6 +183,13 @@
       "when": 1797970309695,
       "tag": "0025_chamado",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797972555150,
+      "tag": "0026_lugares_da_mesa",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "table_clocks" ADD COLUMN "seat_count" integer;
