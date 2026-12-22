@@ -234,6 +234,8 @@
 .theme-light .cm-votes button.on { color: #9e7618; }
 .theme-light .cm-votes button.on.down { color: #8f0011; }
 .theme-light .ss-msgs b { color: #9e7618; }
+.theme-light .rb-grid strong { color: #9e7618; }
+.theme-light .rb-places span { color: #9e7618; }
 
 /* Ajustes à mão do tema claro */
 .theme-light {

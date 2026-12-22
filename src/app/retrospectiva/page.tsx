@@ -9,6 +9,8 @@ import { deckRowsForPeriod } from "@/lib/queries";
 import { parsePeriod } from "@/lib/period";
 import { isRetroOpen } from "@/lib/retro";
 import { currentPlayer } from "@/lib/session";
+import { loadRetroBlock } from "@/lib/retroData";
+import { RetroBlock } from "./RetroBlock";
 
 const vp1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -19,7 +21,8 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
   const open = isRetroOpen(year, today);
   if (!open && !me?.isOrganizer) notFound();
 
-  const [allRows, days, awards, deckRows, photos] = await Promise.all([
+  const [block, allRows, days, awards, deckRows, photos] = await Promise.all([
+    loadRetroBlock(Number(year)),
     datedResultRows(),
     pastGameDayDates(today),
     allAwardRows(),
@@ -72,7 +75,7 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
         </p>
         {me && standings.some((s) => s.playerId === me.id) && (
           <Link href={`/retrospectiva/wrapped?ano=${year}`} className="rt-cta">
-            Ver o seu ano na Jyhad →
+            Retrato: o seu ano na Jyhad →
           </Link>
         )}
       </header>
@@ -158,6 +161,7 @@ export default async function RetrospectivaPage({ searchParams }: { searchParams
           )}
         </>
       )}
+      <RetroBlock data={block} year={Number(year)} isOrganizer={Boolean(me?.isOrganizer)} />
     </div>
   );
 }

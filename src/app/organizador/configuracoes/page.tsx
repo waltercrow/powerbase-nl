@@ -26,6 +26,16 @@ export default async function ConfiguracoesPage() {
               </small>
             </span>
           </label>
+          <label className="cfg-toggle">
+            <input type="checkbox" name="retroPlayers" defaultChecked={settings.retroPlayers === "1"} />
+            <span>
+              <b>Bloco da retrospectiva aberto aos jogadores</b>
+              <small>
+                Ligado, os jogadores mandam fotos para a Galeria da noite, escrevem o Diário de caçada na mesa, votam nos Prêmios do Sabá e nas Cartas malditas e
+                escrevem a Cápsula do tempo. Desligado, só você vê e usa. A retrospectiva em si continua abrindo para todos em 16 de dezembro.
+              </small>
+            </span>
+          </label>
         </ActionForm>
       </section>
     </>

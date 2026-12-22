@@ -5,6 +5,8 @@ import { getDb, schema } from "@/db";
 export const SETTINGS = {
   /** Sorteio de lugares na mesa (d30 e embaralhar). Desligado, as mesas são montadas à mão e o sorteio some das telas. */
   seatingDraw: { default: "0" },
+  /** Bloco da retrospectiva aberto aos jogadores (fotos, diário de caçada, votação e cápsula do tempo). Desligado, só o organizador vê e usa. */
+  retroPlayers: { default: "0" },
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 
@@ -18,4 +20,10 @@ export async function getSettings(): Promise<Record<SettingKey, string>> {
 
 export async function seatingDrawOn(): Promise<boolean> {
   return (await getSettings()).seatingDraw === "1";
+}
+
+/** Se o jogador pode ver e mandar coisas para o bloco da retrospectiva. */
+export async function retroContribOpen(me: { isOrganizer: boolean } | null): Promise<boolean> {
+  if (!me) return false;
+  return me.isOrganizer || (await getSettings()).retroPlayers === "1";
 }
