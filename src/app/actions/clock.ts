@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { shortDate, todayIso } from "@/lib/dates";
-import { notify, notifyOrganizers } from "@/lib/notify";
+import { clearDayNotifications, notify, notifyOrganizers } from "@/lib/notify";
 import { recomputeDay } from "@/lib/results";
 import { currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
@@ -267,6 +267,58 @@ export async function deleteTable(formData: FormData) {
   await t.log("mesa.apagar", "apagou a mesa antes de começar");
   t.done();
   redirect("/jogar");
+}
+
+/**
+ * O organizador cancela uma mesa em qualquer estado (por exemplo, uma mesa de teste):
+ * apaga os lugares e o relógio, tira a mesa do placar e apaga os avisos dela para todo mundo.
+ * Se o dia foi aberto pela tela Jogar e ficou sem nenhuma mesa, o dia também some.
+ */
+export async function cancelTable(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || !t.player.isOrganizer) return;
+  const { db, gameDayId, round, tableNumber } = t;
+  const playerIds = t.seats.map((s) => s.playerId);
+  const date = shortDate(t.day.date);
+  await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber)));
+  await db.delete(schema.tableClocks).where(t.clockWhere);
+
+  // Avisos que apontam para a mesa (sentar, sortear, enviar para validação) e o de mesa validada.
+  await db.delete(schema.notifications).where(eq(schema.notifications.href, `/mesa/${gameDayId}/${round}/${tableNumber}`));
+  if (playerIds.length)
+    await db
+      .delete(schema.notifications)
+      .where(and(inArray(schema.notifications.playerId, playerIds), like(schema.notifications.text, `A mesa ${tableNumber} de ${date} foi validada%`)));
+
+  // Tira a mesa do placar: refaz o dia só com as mesas validadas que sobraram.
+  const [rest, clocks] = await Promise.all([
+    db.select().from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, gameDayId)),
+    db.select().from(schema.tableClocks).where(eq(schema.tableClocks.gameDayId, gameDayId)),
+  ]);
+  const stillPlaying = new Set(rest.map((s) => s.playerId));
+  const gone = playerIds.filter((id) => !stillPlaying.has(id));
+  if (gone.length) {
+    await db.delete(schema.results).where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, gone)));
+    await db.delete(schema.notifications).where(and(inArray(schema.notifications.playerId, gone), eq(schema.notifications.text, `Informe o deck que você jogou em ${date}.`)));
+  }
+  await recomputeDay(gameDayId);
+  if (!clocks.some((c) => c.validatedAt) && t.day.validatedAt)
+    await db.update(schema.gameDays).set({ validatedAt: null, validatedBy: null }).where(eq(schema.gameDays.id, gameDayId));
+
+  await t.log("mesa.cancelar", `cancelou a mesa${playerIds.length ? ` (${playerIds.map((id) => t.names.get(id)?.split(" ")[0]).join(", ")})` : ""} e apagou os avisos dela`);
+
+  let dayGone = false;
+  const results = await db.select({ id: schema.results.id }).from(schema.results).where(eq(schema.results.gameDayId, gameDayId));
+  if (!rest.length && !clocks.length && !results.length && t.day.notes === "Aberto pela tela Jogar") {
+    await db.delete(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
+    await clearDayNotifications(gameDayId, t.day.date);
+    dayGone = true;
+  }
+
+  t.done();
+  for (const p of ["/leaderboard", "/jogadores", "/market-square", "/meus-jogos", "/minhas-estatisticas", "/retrospectiva", "/organizador/dias"]) revalidatePath(p);
+  revalidatePath("/jogadores/[id]", "page");
+  redirect(dayGone ? "/jogar" : `/organizador/dias/${gameDayId}`);
 }
 
 /**

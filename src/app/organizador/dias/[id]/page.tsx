@@ -395,7 +395,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
         <summary>Apagar este dia de jogo</summary>
         <form action={deleteGameDay}>
           <input type="hidden" name="id" value={day.id} />
-          <p className="muted">Apaga o dia com as mesas, os resultados, as conquistas e os destaques dele. Não dá para desfazer.</p>
+          <p className="muted">Apaga o dia com as mesas, os resultados, as conquistas e os destaques dele, e tira os avisos dele do sininho de todo mundo. Não dá para desfazer.</p>
           <label><input type="checkbox" name="confirm" /> Confirmo que quero apagar este dia e tudo o que foi lançado nele</label>
           <button className="danger" type="submit">Apagar dia de jogo</button>
         </form>

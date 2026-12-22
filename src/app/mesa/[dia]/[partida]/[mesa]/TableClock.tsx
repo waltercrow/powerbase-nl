@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
+import { cancelTable, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
 import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
 
@@ -426,7 +426,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       {canControl && setup && !compact && (
         <p className="mz-hint">
           {n < 3 ? "Toque no + de cada lugar para sentar os jogadores, na ordem da mesa. A partida começa com 3 a 6 jogadores." : "Toque num jogador para trocar ou tirar da mesa."}
-          {canDelete && (
+          {canDelete && !isOrganizer && (
             <>
               {" "}
               <button type="button" className="linklike danger" disabled={pending} onClick={() => window.confirm("Apagar esta mesa?") && send(deleteTable)}>
@@ -477,6 +477,22 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             O 1º jogador começa. No primeiro turno, transfere 1 de pool; o 2º, 2; o 3º, 3; do 4º em diante, 4. Quem elimina a presa ganha 1 VP; o último na mesa ganha mais 1.
           </p>
         </section>
+      )}
+
+      {isOrganizer && !compact && (
+        <p className="mz-hint mz-cancel">
+          Foi uma mesa de teste ou aberta por engano?{" "}
+          <button
+            type="button"
+            className="linklike danger"
+            disabled={pending}
+            onClick={() =>
+              window.confirm("Cancelar esta mesa? Ela sai do placar e os avisos dela somem para todos os jogadores. Não dá para desfazer.") && send(cancelTable)
+            }
+          >
+            Cancelar mesa
+          </button>
+        </p>
       )}
 
       {slot != null && (
