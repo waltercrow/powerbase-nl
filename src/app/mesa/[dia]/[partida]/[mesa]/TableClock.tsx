@@ -8,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 
-type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; photo?: number };
+type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; photo?: number };
 type Props = {
   ids: { gameDayId: number; round: number; tableNumber: number };
   me: number;
@@ -19,6 +19,10 @@ type Props = {
   championId: number | null;
   endedAt: number | null;
   seats: Seat[];
+  /** Torneio da VEKN: rodada de no mínimo 2 horas. */
+  isTournament?: boolean;
+  /** O organizador jogou nesta mesa e há outro organizador: quem valida é o outro. */
+  needsOtherOrganizer?: boolean;
   /** Lugares escolhidos ao abrir a mesa (2 a 8). */
   seatCount?: number | null;
   /** Versão menor, para ver duas ou três mesas na mesma tela. */
@@ -65,10 +69,11 @@ function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
   return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
 }
 
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, isTournament = false, needsOtherOrganizer = false, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
+  const [vpTo, setVpTo] = useState<string>("");
   /** Lugar vazio (ou ocupado, para trocar) escolhido para sentar alguém, antes de a partida começar. */
   const [slot, setSlot] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -278,7 +283,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 {(vp > 0 || ended) && <span className="mz-chip">{fmtVp(vp)}</span>}
               </span>
               <b>{s.playerId === me ? "Você" : first(s.name)}</b>
-              <small>{[championId === s.playerId ? "Campeão" : "", s.outAt != null ? `fora ${hhmm(s.outAt)}` : ""].filter(Boolean).join(" · ")}</small>
+              <small>{[championId === s.playerId ? "Destaque" : "", s.outAt != null ? `fora ${hhmm(s.outAt)}` : ""].filter(Boolean).join(" · ")}</small>
             </>
           );
           if (canControl && setup && !compact)
@@ -307,7 +312,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             {fmt(ended ? clockElapsed(clock, endedAt) : clock.startedAt == null ? total : left)}
           </span>
           <span className="mz-sub">
-            {ended ? `Campeão: ${championId ? nameOf(championId) : "pela conta de VP"}` : setup ? `${n} ${n === 1 ? "jogador sentado" : "jogadores sentados"}` : `${alive.length} de ${n} na mesa`}
+            {ended ? `Vitória pela conta de VP${championId ? ` · destaque: ${nameOf(championId)}` : ""}` : setup ? `${n} ${n === 1 ? "jogador sentado" : "jogadores sentados"}` : `${alive.length} de ${n} na mesa`}
           </span>
         </div>
       </div>
@@ -324,7 +329,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           <p>O tempo acabou: a partida termina agora. Cada jogador que ainda está na mesa ganha ½ VP.</p>
           {canControl && (
             <button type="button" onClick={openEnd}>
-              Declarar campeão
+              Escolher destaque
             </button>
           )}
         </div>
@@ -333,7 +338,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
         <div className={`mz-done${validated ? " ok" : ""}`}>
           <p>
             Mesa encerrada às {hhmm(endedAt)}.{" "}
-            {championId ? <>Campeão: <b>{seats.find((s) => s.playerId === championId)?.name}</b>.</> : "Sem campeão declarado: vale a conta de VP."}
+            {championId ? <>Destaque: <b>{seats.find((s) => s.playerId === championId)?.name}</b>. A vitória (GW) sai da conta de VP.</> : "A vitória (GW) sai da conta de VP: pelo menos 2 VP e mais que todos."}
           </p>
           {validated ? (
             <p className="mz-flag ok">Validada pelo organizador às {hhmm(validatedAt)}. Já está no placar oficial.</p>
@@ -379,11 +384,12 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           )}
           {!compact && (
             <div className="mz-done-actions">
-              {isOrganizer && !validated && (
+              {isOrganizer && !validated && !needsOtherOrganizer && (
                 <button type="button" disabled={pending} onClick={() => send(validateTable)}>
                   Validar e publicar no placar
                 </button>
               )}
+              {isOrganizer && !validated && needsOtherOrganizer && <p className="faint">Você jogou nesta mesa: quem valida é o outro organizador.</p>}
               {!isOrganizer && canControl && !validated && submittedAt == null && (
                 <button type="button" disabled={pending} onClick={() => send(submitTable)}>
                   Enviar para validação
@@ -391,7 +397,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               )}
               {isOrganizer && !validated && (
                 <button type="button" className="secondary" disabled={pending} onClick={openEnd}>
-                  Trocar campeão
+                  Trocar destaque
                 </button>
               )}
               {isOrganizer && (
@@ -425,7 +431,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 <label className="mz-dur">
                   Duração
                   <select value={clock.durationMin} disabled={pending} onChange={(e) => send(tableClock, { op: "duration", minutes: e.target.value })}>
-                    {DURATIONS.map((d) => (
+                    {DURATIONS.filter((d) => !isTournament || d >= 120).map((d) => (
                       <option key={d} value={d}>
                         {d % 60 === 0 ? `${d / 60}h` : `${Math.floor(d / 60)}h${String(d % 60).padStart(2, "0")}`}
                       </option>
@@ -493,7 +499,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                     <b>
                       {s.name}
                       {s.playerId === me ? " (você)" : ""}
-                      {championId === s.playerId ? " · campeão" : ""}
+                      {championId === s.playerId ? " · destaque" : ""}
                     </b>
                     <small>
                       {s.outAt != null
@@ -583,16 +589,29 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 <h3 id="mz-pick-title">Eliminar {picked.name}?</h3>
                 <p>
                   Sai agora, às {hhmm(now)}
-                  {clock.startedAt != null ? `, com ${atMin(now)} de jogo` : ""}. {pickedPred != null && <>O predador, <b>{nameOf(pickedPred)}</b>, ganha 1 VP.</>}
+                  {clock.startedAt != null ? `, com ${atMin(now)} de jogo` : ""}.
                 </p>
+                <label className="mz-vpto">
+                  Quem leva o VP
+                  <select value={vpTo} onChange={(e) => setVpTo(e.target.value)}>
+                    <option value="">{pickedPred != null ? `O predador, ${nameOf(pickedPred)}` : "O predador"}</option>
+                    {alive.filter((s) => s.playerId !== picked.playerId && s.playerId !== pickedPred).map((s) => (
+                      <option key={s.playerId} value={s.playerId}>{s.name} (por uma carta)</option>
+                    ))}
+                    <option value="ninguem">Ninguém</option>
+                  </select>
+                </label>
                 {lastOne && (
                   <p>
-                    Só resta <b>{lastOne.name}</b> na mesa: mais 1 VP e o título de campeão.
+                    Só resta <b>{lastOne.name}</b> na mesa: ganha mais 1 VP.
                   </p>
                 )}
                 <div className="mz-sheet-actions">
-                  <button type="button" disabled={pending} onClick={() => send(eliminatePlayer, { playerId: String(picked.playerId) })}>
+                  <button type="button" disabled={pending} onClick={() => { send(eliminatePlayer, { playerId: String(picked.playerId), by: vpTo }); setVpTo(""); }}>
                     Eliminar
+                  </button>
+                  <button type="button" className="secondary" disabled={pending} title="Sai com ½ VP, e ninguém ganha VP pela saída" onClick={() => { send(eliminatePlayer, { playerId: String(picked.playerId), withdraw: "1" }); setVpTo(""); }}>
+                    Saiu com Withdraw (½ VP)
                   </button>
                   <button type="button" className="secondary" onClick={() => setPick(null)}>
                     Cancelar
@@ -601,9 +620,10 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               </>
             ) : (
               <>
-                <h3 id="mz-pick-title">{picked.name} foi eliminado</h3>
+                <h3 id="mz-pick-title">{picked.name} {picked.withdrew ? "saiu com Withdraw" : "foi eliminado"}</h3>
                 <p>
-                  Saiu às {hhmm(picked.outAt)}, com {atMin(picked.outAt)} de jogo. O VP foi para {nameOf(picked.oustedBy)}.
+                  Saiu às {hhmm(picked.outAt)}, com {atMin(picked.outAt)} de jogo.{" "}
+                  {picked.withdrew ? "Levou ½ VP, e ninguém ganhou VP pela saída." : picked.oustedBy != null ? `O VP foi para ${nameOf(picked.oustedBy)}.` : "Ninguém levou o VP."}
                 </p>
                 <div className="mz-sheet-actions">
                   <button type="button" className="secondary" disabled={pending} onClick={() => send(undoElimination, { playerId: String(picked.playerId) })}>
@@ -622,9 +642,9 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       {ending && (
         <div className="mz-modal" role="dialog" aria-modal="true" aria-labelledby="mz-end-title" onClick={(e) => e.target === e.currentTarget && setEnding(false)}>
           <div className="mz-sheet">
-            <h3 id="mz-end-title">{ended ? "Trocar o campeão" : "Encerrar a mesa"}</h3>
+            <h3 id="mz-end-title">{ended ? "Trocar o destaque" : "Encerrar a mesa"}</h3>
             <p className="muted">
-              {ended ? "O VP fica como está." : alive.length > 1 ? `Quem ainda está na mesa ganha ½ VP: ${alive.map((s) => first(s.name)).join(", ")}.` : "A mesa fecha com o VP de cada um."} Escolha o campeão:
+              {ended ? "O VP fica como está." : alive.length > 1 ? `Quem ainda está na mesa ganha ½ VP: ${alive.map((s) => first(s.name)).join(", ")}.` : "A mesa fecha com o VP de cada um."} A vitória (GW) sai da conta: pelo menos 2 VP e mais que todos. Se quiser, escolha um destaque da mesa:
             </p>
             <div className="mz-champs">
               {seats.map((s) => (
@@ -636,18 +656,20 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               ))}
               <label className={champ === "" ? "on" : undefined}>
                 <input type="radio" name="champ" value="" checked={champ === ""} onChange={() => setChamp("")} />
-                <span>Sem campeão declarado</span>
-                <small>vale quem tem mais VP, com pelo menos 2</small>
+                <span>Sem destaque</span>
+                <small>a vitória continua pela conta de VP</small>
               </label>
             </div>
             <div className="mz-sheet-actions">
               {isOrganizer ? (
                 <>
-                  <button type="button" disabled={pending} onClick={() => send(declareChampion, { championId: champ, validate: "1" })}>
-                    Declarar campeão e validar
-                  </button>
+                  {!needsOtherOrganizer && (
+                    <button type="button" disabled={pending} onClick={() => send(declareChampion, { championId: champ, validate: "1" })}>
+                      Encerrar e validar
+                    </button>
+                  )}
                   <button type="button" className="secondary" disabled={pending} onClick={() => send(declareChampion, { championId: champ })}>
-                    {ended ? "Só trocar o campeão" : "Só encerrar"}
+                    {ended ? "Só trocar o destaque" : "Só encerrar"}
                   </button>
                 </>
               ) : (

@@ -57,7 +57,20 @@ async function loadTable(formData: FormData) {
 type Table = NonNullable<Awaited<ReturnType<typeof loadTable>>>;
 
 const live = (seats: Table["seats"]): LiveSeat[] =>
-  seats.map((s) => ({ seat: s.seat, playerId: s.playerId, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy }));
+  seats.map((s) => ({ seat: s.seat, playerId: s.playerId, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew }));
+
+/**
+ * Validação cruzada: mesa em que um organizador jogou é validada por outro organizador.
+ * Só quando não há outro organizador ativo ele mesmo pode validar.
+ */
+async function crossCheck(t: Table): Promise<boolean> {
+  if (!t.seats.some((s) => s.playerId === t.player.id)) return true;
+  const others = await t.db
+    .select({ id: schema.players.id })
+    .from(schema.players)
+    .where(and(eq(schema.players.isOrganizer, true), eq(schema.players.active, true)));
+  return !others.some((o) => o.id !== t.player.id);
+}
 
 /** Fecha a mesa: grava o VP final de cada lugar, o campeão e para o relógio. Ainda não entra no placar: falta validar. */
 async function closeTable(t: Table, seats: LiveSeat[], championId: number | null, now: Date) {
@@ -122,6 +135,8 @@ export async function tableClock(formData: FormData) {
   } else if (op === "duration") {
     const min = Number(formData.get("minutes"));
     if (!DURATIONS.includes(min)) return;
+    // Torneio: rodada de no mínimo 2 horas (regra 3.1.1).
+    if (t.day.kind === "torneio" && min < 120) return t.done();
     await db.insert(schema.tableClocks).values({ ...base, durationMin: min }).onConflictDoUpdate({ target, set: { durationMin: min } });
   }
   t.done();
@@ -135,11 +150,19 @@ export async function eliminatePlayer(formData: FormData) {
   const seat = t.seats.find((s) => s.playerId === playerId);
   if (!seat || seat.outAt) return t.done();
   const seats = live(t.seats);
-  const predator = currentPredator(seats, playerId);
+  // Withdraw (regra 3.7.2): sai com ½ VP e ninguém ganha VP pela saída.
+  const withdrew = formData.get("withdraw") === "1";
+  // O VP vai para o predador, salvo quando uma carta manda para outro jogador (regra 3.7.2).
+  const raw = String(formData.get("by") ?? "");
+  const chosen = raw && seats.some((s) => s.playerId === Number(raw) && s.outAt == null && s.playerId !== playerId) ? Number(raw) : null;
+  const predator = withdrew ? null : raw === "ninguem" ? null : (chosen ?? currentPredator(seats, playerId));
   const now = new Date();
-  await t.db.update(schema.tableSeats).set({ outAt: now, oustedBy: predator }).where(eq(schema.tableSeats.id, seat.id));
-  await t.log("mesa.eliminar", `eliminou ${t.names.get(playerId)} (VP para ${predator ? t.names.get(predator) : "ninguém"})`);
-  const after = seats.map((s) => (s.playerId === playerId ? { ...s, outAt: now.getTime(), oustedBy: predator } : s));
+  await t.db.update(schema.tableSeats).set({ outAt: now, oustedBy: predator, withdrew }).where(eq(schema.tableSeats.id, seat.id));
+  await t.log(
+    withdrew ? "mesa.withdraw" : "mesa.eliminar",
+    withdrew ? `${t.names.get(playerId)} saiu com Withdraw (½ VP)` : `eliminou ${t.names.get(playerId)} (VP para ${predator ? t.names.get(predator) : "ninguém"})`,
+  );
+  const after = seats.map((s) => (s.playerId === playerId ? { ...s, outAt: now.getTime(), oustedBy: predator, withdrew } : s));
   const alive = after.filter((s) => s.outAt == null);
   if (alive.length === 1) {
     await closeTable(t, after, alive[0].playerId, now);
@@ -154,7 +177,7 @@ export async function undoElimination(formData: FormData) {
   if (!t || t.clock?.endedAt || t.locked) return;
   const seat = t.seats.find((s) => s.playerId === Number(formData.get("playerId")));
   if (!seat) return;
-  await t.db.update(schema.tableSeats).set({ outAt: null, oustedBy: null }).where(eq(schema.tableSeats.id, seat.id));
+  await t.db.update(schema.tableSeats).set({ outAt: null, oustedBy: null, withdrew: false }).where(eq(schema.tableSeats.id, seat.id));
   await t.log("mesa.desfazer", `desfez a eliminação de ${t.names.get(seat.playerId)}`);
   t.done();
 }
@@ -176,7 +199,7 @@ export async function declareChampion(formData: FormData) {
     await t.db.update(schema.tableClocks).set({ championId }).where(t.clockWhere);
     await t.log("mesa.campeao", championId ? `declarou ${t.names.get(championId)} campeão` : "tirou o campeão declarado");
   }
-  if (formData.get("validate") === "1" && t.player.isOrganizer) {
+  if (formData.get("validate") === "1" && t.player.isOrganizer && (await crossCheck(t))) {
     await publishTable(t, now);
     await t.log("mesa.validar", "validou a mesa e publicou no placar oficial");
   }
@@ -211,6 +234,7 @@ export async function setWinMethod(formData: FormData) {
 export async function validateTable(formData: FormData) {
   const t = await loadTable(formData);
   if (!t || !t.player.isOrganizer || t.locked || !t.clock?.endedAt) return;
+  if (!(await crossCheck(t))) return t.done();
   await publishTable(t, new Date());
   await t.log("mesa.validar", "validou a mesa e publicou no placar oficial");
   t.done();
@@ -368,7 +392,9 @@ export async function openTable(formData: FormData) {
   const tableNumber = lastDone || last === 0 ? 1 : Math.max(...lastTables.map(([, n]) => n)) + 1;
   // Quantos jogadores e quem senta, escolhidos ao abrir a mesa.
   const rawCount = Number(formData.get("seatCount"));
-  const seatCount = Number.isInteger(rawCount) && rawCount >= MIN_SEATS && rawCount <= MAX_SEATS ? rawCount : null;
+  let seatCount = Number.isInteger(rawCount) && rawCount >= MIN_SEATS && rawCount <= MAX_SEATS ? rawCount : null;
+  // Torneio da VEKN: só mesas de 4 ou 5 (regra 3.1.2).
+  if (day.kind === "torneio" && seatCount != null && seatCount !== 4 && seatCount !== 5) seatCount = 5;
   const busy = new Set(
     seats
       .filter((s) => !clocks.some((c) => c.round === s.round && c.tableNumber === s.tableNumber && c.endedAt))

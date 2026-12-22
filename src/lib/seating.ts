@@ -105,7 +105,7 @@ export function clockRemaining(c: ClockState, now: number): number {
 }
 
 /** Lugar na mesa durante a partida: quem já saiu e quem levou o VP. */
-export type LiveSeat = { seat: number; playerId: number; outAt: number | null; oustedBy: number | null };
+export type LiveSeat = { seat: number; playerId: number; outAt: number | null; oustedBy: number | null; withdrew?: boolean };
 
 /** O predador atual de um jogador: o primeiro antes dele, na ordem da mesa, que ainda está jogando. */
 export function currentPredator(seats: LiveSeat[], playerId: number): number | null {
@@ -138,13 +138,15 @@ export function oustVps(seats: LiveSeat[]): Map<number, number> {
 
 /**
  * VP final da mesa. Sobrou um só: ele ganha +1. Acabou com mais de um na mesa
- * (tempo esgotado ou encerrada antes): cada um que ainda está jogando ganha ½.
+ * (tempo esgotado ou encerrada antes): cada um que ainda está jogando ganha ½. Quem saiu com Withdraw ganha ½.
  */
 export function finalVps(seats: LiveSeat[]): Map<number, number> {
   const vp = oustVps(seats);
   const alive = seats.filter((s) => s.outAt == null);
   const bonus = alive.length === 1 ? 1 : 0.5;
   for (const s of alive) vp.set(s.playerId, (vp.get(s.playerId) ?? 0) + bonus);
+  // Withdraw (regra 3.7.2): quem sai assim leva ½ VP, e o predador não ganha nada.
+  for (const s of seats) if (s.withdrew) vp.set(s.playerId, (vp.get(s.playerId) ?? 0) + 0.5);
   return vp;
 }
 

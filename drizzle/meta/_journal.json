@@ -197,6 +197,13 @@
       "when": 1797973483825,
       "tag": "0027_deck_declarado",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797975906435,
+      "tag": "0028_regras_vekn",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
 import { createGameDay } from "@/app/actions/gamedays";
+import { VeknGuide } from "@/components/VeknGuide";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
@@ -60,9 +61,16 @@ export default async function DiasPage() {
                 <option value="torneio">Torneio</option>
               </select>
             </label>
-            <label>Nome do torneio (só para torneio) <input name="tournamentName" maxLength={120} placeholder="ex.: Torneio de Verão NL" /></label>
+            <label>Nome do torneio (só para torneio) <input name="tournamentName" maxLength={120} /></label>
           </div>
+          <div className="row">
+            <label>Prêmio do vencedor (torneio) <textarea name="winnerPrize" maxLength={300} /></label>
+            <label>Prêmio dos participantes (torneio) <textarea name="participantPrize" maxLength={300} /></label>
+            <label>Rodadas preliminares (torneio) <input name="plannedRounds" type="number" min={2} max={10} defaultValue={3} /></label>
+          </div>
+          <label><input type="checkbox" name="multiDeck" /> Torneio multi-deck: cada jogador pode trocar de deck entre as rodadas (anuncie antes, regra 3.1.5)</label>
         </ActionForm>
+        <VeknGuide />
       </div>
 
       <h2 className="dy-h2">Próximos</h2>

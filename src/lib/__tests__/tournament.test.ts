@@ -30,6 +30,20 @@ describe("tournamentStandings", () => {
     const st = tournamentStandings(withFinal, new Map(), 4);
     expect(st[0]).toMatchObject({ playerId: 1, winner: true });
   });
+  it("ausência conta como rodada jogada com derrota", () => {
+    const st = tournamentStandings(seats, new Map(), null, String, { absences: [{ round: 4, playerId: 1, kind: "ausente" }, { round: 1, playerId: 9, kind: "desistiu" }] });
+    const p1 = st.find((s) => s.playerId === 1)!;
+    expect(p1).toMatchObject({ rounds: 4, vp: 5, gw: 1 });
+    expect(p1.lines.at(-1)).toMatchObject({ round: 4, vp: 0, absent: "ausente" });
+    expect(st.find((s) => s.playerId === 9)).toMatchObject({ rounds: 1, vp: 0, gw: 0 });
+  });
+  it("empate total é resolvido por sorteio fixo", () => {
+    const tie = t(1, 1, [[10, 1], [11, 1], [12, 1], [13, 1], [14, 1]]).map((s) => ({ ...s, vp: 1 }));
+    const a = tournamentStandings(tie, new Map(), null, String, { seed: 7 }).map((s) => s.playerId);
+    const b = tournamentStandings(tie, new Map(), null, String, { seed: 7 }).map((s) => s.playerId);
+    expect(a).toEqual(b);
+    expect(new Set(a).size).toBe(5);
+  });
   it("topSeeds pega os primeiros", () => {
     expect(topSeeds(tournamentStandings(seats, new Map(), null), 2)).toEqual([1, 3]);
   });

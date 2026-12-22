@@ -38,7 +38,15 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
         <p className="muted">
           {prelim.length} de {day.plannedRounds} rodadas preliminares jogadas
           {day.finalRound != null ? " · final jogada" : ""}
+          {day.multiDeck ? " · multi-deck" : ""}
         </p>
+        {(day.winnerPrize || day.participantPrize) && (
+          <p className="tn-prize">
+            {day.winnerPrize && <><b>Vencedor:</b> {day.winnerPrize}</>}
+            {day.winnerPrize && day.participantPrize && " · "}
+            {day.participantPrize && <><b>Participantes:</b> {day.participantPrize}</>}
+          </p>
+        )}
       </div>
 
       {rounds.length === 0 && <Convocation day={day} me={me} today={todayIso()} />}
@@ -104,7 +112,7 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
                     <td className="num">{n(s.tp)}</td>
                     {prelim.map((r) => {
                       const l = s.lines.find((x) => x.round === r);
-                      return <td key={r} className="num dim" title={l ? `Mesa ${l.tableNumber}, lugar ${l.seat}` : undefined}>{l ? `${n(l.vp)}${l.gw ? "★" : ""}` : "—"}</td>;
+                      return <td key={r} className="num dim" title={l?.absent ? (l.absent === "desistiu" ? "Desistiu: derrota" : "Ausente: derrota") : l ? `Mesa ${l.tableNumber}, lugar ${l.seat}` : undefined}>{l?.absent ? "D" : l ? `${n(l.vp)}${l.gw ? "★" : ""}` : "—"}</td>;
                     })}
                     {day.finalRound != null && <td className="num">{s.finalist ? n(s.finalVp) : ""}</td>}
                   </tr>
@@ -115,7 +123,7 @@ export default async function TorneioPage({ params }: { params: Promise<{ id: st
         )}
         <details className="lb-legend">
           <summary>O que é cada coluna</summary>
-          <p><b>GW</b> (Game Win): mesa vencida, com pelo menos 2 VP e sozinho no topo. <b>VP</b> (Victory Point): 1 por presa eliminada, mais 1 para quem sobra. <b>TP</b> (Tournament Points): pela colocação na mesa, 60, 48, 36, 24 e 12 (mesa de 4 pula o 36). A ordem é GW, depois VP, depois TP. A final não entra nos totais: quem vence a final é o 1º, e os outros finalistas vêm pelo VP da final e pela classificação das preliminares. ★ marca mesa vencida.</p>
+          <p><b>GW</b> (Game Win): mesa vencida, com pelo menos 2 VP e sozinho no topo. <b>VP</b> (Victory Point): 1 por presa eliminada, mais 1 para quem sobra. <b>TP</b> (Tournament Points): pela colocação na mesa, 60, 48, 36, 24 e 12 (mesa de 4 pula o 36). A ordem é GW, depois VP, depois TP. A final não entra nos totais: quem vence a final é o 1º, e os outros finalistas vêm pelo VP da final e pela classificação das preliminares. ★ marca mesa vencida. D é derrota por ausência ou desistência. Empate total é resolvido por sorteio.</p>
         </details>
       </section>
 

@@ -23,10 +23,20 @@ describe("tallyTables", () => {
     const t = tallyTables(seats, [{ round: 1, tableNumber: 1, championId: null, validatedAt: new Date() }], true);
     expect([...t.keys()].sort()).toEqual([1, 2, 3]);
   });
-  it("campeão declarado vence a mesa", () => {
+  it("destaque escolhido não muda o GW: vale a conta da VEKN", () => {
     const t = tallyTables(seats, [{ round: 1, tableNumber: 2, championId: 5 }]);
-    expect(t.get(5)?.gw).toBe(1);
-    expect(t.get(4)?.gw).toBe(0);
+    expect(t.get(5)?.gw).toBe(0);
+    expect(t.get(4)?.gw).toBe(1);
+  });
+  it("sem 2 VP ninguém leva o GW", () => {
+    const t = tallyTables(
+      [
+        { round: 1, tableNumber: 1, playerId: 1, vp: 1.5 },
+        { round: 1, tableNumber: 1, playerId: 2, vp: 1 },
+      ],
+      [{ round: 1, tableNumber: 1, championId: 1 }],
+    );
+    expect(t.get(1)?.gw).toBe(0);
   });
 });
 

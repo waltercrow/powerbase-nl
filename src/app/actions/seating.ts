@@ -42,6 +42,14 @@ export async function publishRound(_prev: ActionState, formData: FormData): Prom
   const db = await getDb();
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
   if (!day) return { error: "Dia de jogo não encontrado." };
+  if (day.kind === "torneio") {
+    // Regras da VEKN: mesas de 5, ou de 4 quando a conta não fecha (3.1.2).
+    if (tables.some((t) => t.seats.length !== 4 && t.seats.length !== 5)) return { error: "Em torneio da VEKN, cada mesa tem 4 ou 5 jogadores." };
+    // Todo jogador precisa de VEKN ID próprio (1.2 e 9).
+    const people = await db.select({ id: schema.players.id, name: schema.players.name, veknId: schema.players.veknId }).from(schema.players).where(inArray(schema.players.id, ids));
+    const missing = people.filter((p) => !p.veknId);
+    if (missing.length) return { error: `Sem VEKN ID: ${missing.map((p) => p.name).join(", ")}. Cadastre o número antes de publicar a rodada.` };
+  }
   await db.delete(schema.tableSeats).where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
   await db.delete(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round)));
   await db.insert(schema.tableSeats).values(
