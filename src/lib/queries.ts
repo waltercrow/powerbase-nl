@@ -123,6 +123,7 @@ export async function deckRowsForPeriod(period: Period) {
   if (period.to) conds.push(lte(schema.gameDays.date, period.to));
   return db
     .select({
+      date: schema.gameDays.date,
       deckId: schema.decks.id,
       deckName: schema.decks.name,
       archetype: schema.decks.archetype,

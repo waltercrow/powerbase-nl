@@ -7,6 +7,8 @@ import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, p
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { currentPlayer } from "@/lib/session";
 import { Filters } from "./Filters";
+import { Pantheon } from "./Pantheon";
+import { loadDeckRatings } from "@/lib/deckStrengthData";
 
 const fmt = (n: number, digits = 1) => n.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -18,7 +20,7 @@ export default async function LeaderboardPage({
   const sp = await searchParams;
   const period = parsePeriod(sp.periodo);
   const minTables = Math.max(0, Number(sp.minimo ?? 0) || 0);
-  const tab = sp.aba === "decks" ? "decks" : "jogadores";
+  const tab = sp.aba === "decks" ? "decks" : sp.aba === "panteao" ? "panteao" : "jogadores";
   const today = todayIso();
   const me = await currentPlayer();
   const [rows, periods, summary, deckRows, missing] = await Promise.all([
@@ -38,7 +40,9 @@ export default async function LeaderboardPage({
   const seasons = [...new Set([...periods.years, String(thisYear), String(thisYear + 1), String(FIRST_SEASON)])].filter((y) => Number(y) >= TEST_SEASON).sort().reverse();
   const season = period.key === "tudo" ? "tudo" : period.key.slice(0, 4);
   const month = period.key.length === 7 ? period.key.slice(5, 7) : "";
-  const query = (aba: string) => `/leaderboard?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}${aba === "decks" ? "&aba=decks" : ""}`;
+  const query = (aba: string) => `/leaderboard?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}${aba !== "jogadores" ? `&aba=${aba}` : ""}`;
+  const ratings = tab === "decks" ? await loadDeckRatings() : new Map<number, { rating: number }>();
+  const pantheonYear = season === "tudo" ? thisYear : Number(season);
 
   return (
     <div className="lb">
@@ -91,13 +95,18 @@ export default async function LeaderboardPage({
         <nav>
           <Link href={query("jogadores")} className={tab === "jogadores" ? "on" : undefined}>Jogadores</Link>
           <Link href={query("decks")} className={tab === "decks" ? "on" : undefined}>Decks</Link>
+          <Link href={query("panteao")} className={tab === "panteao" ? "on" : undefined}>Panteão e deck do mês</Link>
         </nav>
-        <a className="btn-ghost" href={`/leaderboard/csv?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}&aba=${tab}`} download>
-          Exportar CSV
-        </a>
+        {tab !== "panteao" && (
+          <a className="btn-ghost" href={`/leaderboard/csv?periodo=${period.key}${minTables ? `&minimo=${minTables}` : ""}&aba=${tab}`} download>
+            Exportar CSV
+          </a>
+        )}
       </div>
 
-      {tab === "jogadores" ? (
+      {tab === "panteao" ? (
+        <Pantheon year={pantheonYear} />
+      ) : tab === "jogadores" ? (
         standings.length === 0 ? (
           <div className="lb-empty">Nenhum resultado nesse período.</div>
         ) : (
@@ -162,6 +171,7 @@ export default async function LeaderboardPage({
                 <th className="num" title="Game Wins: mesas vencidas">GW</th>
                 <th className="num">VP</th>
                 <th className="num" title="Mesas vencidas sobre mesas jogadas">% GW</th>
+                <th className="num" title="Força do deck: começa em 1500 e muda a cada mesa validada">Força</th>
               </tr>
             </thead>
             <tbody>
@@ -177,6 +187,7 @@ export default async function LeaderboardPage({
                   <td className="num gw">{d.gw}</td>
                   <td className="num">{fmt(d.vp)}</td>
                   <td className="num dim">{Math.round(d.gwRate * 100)}%</td>
+                  <td className="num">{ratings.get(d.deckId) ? Math.round(ratings.get(d.deckId)!.rating) : "—"}</td>
                 </tr>
               ))}
             </tbody>
