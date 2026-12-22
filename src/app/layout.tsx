@@ -11,7 +11,7 @@ import { SiteTour, type TourStep } from "@/components/SiteTour";
 import { todayIso } from "@/lib/dates";
 import { MARKET_NAME } from "@/lib/market";
 import { pendingDeckChangeCount, photoVersions } from "@/lib/queries";
-import { ensureGameDayReminders } from "@/lib/reminders";
+import { ensureDeckReminder, ensureGameDayReminders } from "@/lib/reminders";
 import { isRetroSeason } from "@/lib/retro";
 import { purgeExpiredDeletions } from "@/lib/deletion";
 import { syncPlayerDecks } from "@/lib/deckSync";
@@ -62,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pendingChanges = player?.isOrganizer ? await pendingDeckChangeCount() : 0;
   await purgeExpiredDeletions().catch(() => {});
   if (player) await ensureGameDayReminders(player.id, todayIso()).catch(() => {});
+  if (player) await ensureDeckReminder(player.id, todayIso()).catch(() => {});
   // Atualiza os decks do jogador na origem (VDB...) depois de mandar a página, no máximo a cada 6 horas.
   if (player) after(() => syncPlayerDecks(player.id).catch(() => {}));
   const db = await getDb();

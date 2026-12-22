@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, shortDate, weekday } from "@/lib/dates";
@@ -45,6 +45,17 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const canControl = player.isOrganizer || seats.some((s) => s.playerId === player.id) || clock?.createdBy === player.id;
   const back = "/jogar";
   const drawOn = await seatingDrawOn();
+  // Cartas na mesa: depois de validada, cada um vê com que deck os outros jogaram (a lista privada continua privada no perfil).
+  const decks = clock?.validatedAt && seats.length
+    ? (
+        await db
+          .select({ playerId: schema.results.playerId, versionId: schema.deckVersions.id, name: schema.decks.name, archetype: schema.decks.archetype })
+          .from(schema.results)
+          .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
+          .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+          .where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, seats.map((s) => s.playerId))))
+      ).map((d) => ({ playerId: d.playerId, name: d.name, archetype: d.archetype, href: `/jogadores/${d.playerId}?deck=${d.versionId}` }))
+    : [];
 
   return (
     <div className="mz">
@@ -85,6 +96,8 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         canDelete={player.isOrganizer || clock?.createdBy === player.id}
         submittedAt={clock?.submittedAt?.getTime() ?? null}
         validatedAt={clock?.validatedAt?.getTime() ?? null}
+        winMethod={clock?.winMethod ?? null}
+        decks={decks.sort((a, b) => (seats.find((s) => s.playerId === a.playerId)?.seat ?? 0) - (seats.find((s) => s.playerId === b.playerId)?.seat ?? 0))}
         roster={everyone.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id), busy: busy.get(p.id) ?? null }))}
         seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, photo: photos.get(s.playerId) }))}
       />

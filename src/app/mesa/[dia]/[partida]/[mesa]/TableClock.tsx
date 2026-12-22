@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelTable, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
+import { cancelTable, setWinMethod, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
 import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
+import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 
 type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; photo?: number };
 type Props = {
@@ -28,6 +29,10 @@ type Props = {
   validatedAt?: number | null;
   /** Jogadores que podem sentar (busy: já estão em outra mesa desta partida). */
   roster?: { id: number; name: string; photo?: number; busy: number | null }[];
+  /** Como o campeão venceu. */
+  winMethod?: string | null;
+  /** Cartas na mesa: o deck de cada jogador, revelado depois da validação. */
+  decks?: { playerId: number; name: string; archetype: string | null; href: string | null }[];
 };
 
 const DURATIONS = [60, 90, 105, 120, 150];
@@ -58,7 +63,7 @@ function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
   return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
 }
 
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [] }: Props) {
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
@@ -334,6 +339,41 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             <p className="mz-flag">Enviada para validação às {hhmm(submittedAt)}. {isOrganizer ? "Confira e valide." : "Aguardando o organizador."}</p>
           ) : (
             <p className="mz-flag">Ainda não está no placar: {isOrganizer ? "confira e valide." : "mande para o organizador validar."}</p>
+          )}
+          {(championId || winMethod) && (
+            <div className="mz-how">
+              <span>Como venceu:</span>
+              {canControl && (!validated || isOrganizer) && !compact ? (
+                WIN_METHODS.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    title={m.hint}
+                    className={`chip${winMethod === m.key ? " on" : ""}`}
+                    disabled={pending}
+                    onClick={() => send(setWinMethod, { method: winMethod === m.key ? "" : m.key })}
+                  >
+                    {m.label}
+                  </button>
+                ))
+              ) : (
+                <b>{winMethodLabel(winMethod) ?? "não marcado"}</b>
+              )}
+            </div>
+          )}
+          {validated && decks.length > 0 && !compact && (
+            <div className="mz-decks">
+              <h4>Cartas na mesa</h4>
+              <ul>
+                {decks.map((d) => (
+                  <li key={d.playerId}>
+                    <span>{seats.find((s) => s.playerId === d.playerId)?.name.split(" ")[0]}</span>
+                    {d.href ? <a href={d.href}>{d.name}</a> : <b>{d.name}</b>}
+                    {d.archetype && <small>{d.archetype}</small>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {!compact && (
             <div className="mz-done-actions">

@@ -12,6 +12,7 @@ import { purgeGameDay } from "@/lib/purgeDay";
 import { recomputeDay } from "@/lib/results";
 import { currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
+import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 
 const DURATIONS = [60, 90, 105, 120, 150];
 
@@ -191,6 +192,17 @@ export async function submitTable(formData: FormData) {
     `/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`,
   );
   await t.log("mesa.enviar", "mandou a mesa para validação");
+  t.done();
+}
+
+/** Marca como o campeão venceu (bleed, combate, voto, tempo ou outro). Depois de validada, só o organizador muda. */
+export async function setWinMethod(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || !t.clock?.endedAt || (t.locked && !t.player.isOrganizer)) return;
+  const method = String(formData.get("method") ?? "");
+  const value = WIN_METHODS.some((m) => m.key === method) ? method : null;
+  await t.db.update(schema.tableClocks).set({ winMethod: value }).where(t.clockWhere);
+  await t.log("mesa.como-venceu", value ? `marcou que o campeão venceu por ${winMethodLabel(value)}` : "tirou como o campeão venceu");
   t.done();
 }
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 /**
@@ -40,4 +40,30 @@ export async function ensureGameDayReminders(playerId: number, today: string) {
       : `Hoje é dia de jogo: ${names.get(r.giver)} leva ${r.count} ${r.cardName} para você${r.wants ? ` e quer ${r.wants} em troca` : ""}.`,
   );
   await db.insert(schema.notifications).values(texts.map((text) => ({ playerId, text, href })));
+}
+
+/**
+ * Lembrete do deck: no dia seguinte ao jogo, quem jogou e ainda não informou o deck recebe
+ * "Com que deck você caçou ontem?". Criado na primeira página aberta no dia, uma vez por dia de jogo.
+ */
+export async function ensureDeckReminder(playerId: number, today: string) {
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  const yesterday = d.toISOString().slice(0, 10);
+  const db = await getDb();
+  const rows = await db
+    .select({ id: schema.results.id })
+    .from(schema.results)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId))
+    .where(and(eq(schema.results.playerId, playerId), eq(schema.gameDays.date, yesterday), isNull(schema.results.deckVersionId)))
+    .limit(1);
+  if (!rows.length) return;
+  const href = `/meus-jogos?lembrete=${yesterday}`;
+  const already = await db
+    .select({ id: schema.notifications.id })
+    .from(schema.notifications)
+    .where(and(eq(schema.notifications.playerId, playerId), eq(schema.notifications.href, href)))
+    .limit(1);
+  if (already.length) return;
+  await db.insert(schema.notifications).values({ playerId, text: "Com que deck você caçou ontem? Informe em Meus jogos para entrar nas estatísticas.", href });
 }

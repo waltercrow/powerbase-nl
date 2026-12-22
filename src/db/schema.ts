@@ -269,6 +269,8 @@ export const tableClocks = pgTable(
     /** O organizador validou: a mesa entra no placar oficial e fica congelada. */
     validatedAt: timestamp("validated_at", { withTimezone: true }),
     validatedBy: integer("validated_by"),
+    /** Como o campeão venceu: bleed, combate, voto, tempo ou outro. */
+    winMethod: text("win_method"),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
 );

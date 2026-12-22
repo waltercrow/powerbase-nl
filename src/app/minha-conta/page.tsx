@@ -88,7 +88,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
     ...achievements(allRows, player.id).filter((a) => a.earnedOn).map((a) => ({ key: `auto:${a.key}`, name: a.name })),
     ...awardRows.filter((a) => catalog.get(a.award)?.kind === "conquista").map((a) => ({ key: a.award, name: catalog.get(a.award)!.name })),
   ].filter((a, i, list) => list.findIndex((b) => b.key === a.key) === i);
-  const featured = earned.find((a) => a.key === player.featuredAward);
+  const crest = (player.featuredAward ?? "").split(",").map((k) => earned.find((a) => a.key === k)).filter((a) => a != null);
   const cardNames = [...new Set(versions.flatMap((v) => v.cards.map((c) => c.name)))].sort((a, b) => a.localeCompare(b));
 
   const steps = [
@@ -143,12 +143,12 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
             {player.isOrganizer && <span className="chip gold">Organizador</span>}
             {player.favoriteClan && <span className="chip">Clã favorito · {player.favoriteClan}</span>}
           </p>
-          {featured && (
+          {crest.length > 0 && (
             <div className="mc-feat">
               <i className="seal" />
               <div>
-                <span className="label">Conquista em destaque</span>
-                <strong>{featured.name}</strong>
+                <span className="label">Brasão</span>
+                <strong>{crest.map((a) => a.name).join(" · ")}</strong>
               </div>
             </div>
           )}

@@ -23,7 +23,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   const bio = String(formData.get("bio") ?? "").trim().slice(0, 120);
   const clan = String(formData.get("clan") ?? "");
   const favoriteClan = CLANS.some((c) => c.name === clan) ? clan : null;
-  const featuredAward = String(formData.get("featuredAward") ?? "") || null;
+  const picked = [...new Set(formData.getAll("featuredAward").map(String).filter(Boolean))].slice(0, 3);
   const coverName = String(formData.get("cover") ?? "").trim().slice(0, 80);
 
   const db = await getDb();
@@ -39,13 +39,16 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
       if (!coverCardImg) return { error: `Não achei a carta "${coverName}". Escolha pela busca.` };
     }
   }
-  if (featuredAward) {
+  for (const key of picked) {
+    if (key.startsWith("auto:")) continue;
     const [own] = await db
       .select({ id: schema.playerAwards.id })
       .from(schema.playerAwards)
-      .where(and(eq(schema.playerAwards.playerId, player.id), eq(schema.playerAwards.award, featuredAward)));
-    if (!own && !featuredAward.startsWith("auto:")) return { error: "Escolha uma conquista que você já tem." };
+      .where(and(eq(schema.playerAwards.playerId, player.id), eq(schema.playerAwards.award, key)));
+    if (!own) return { error: "Escolha conquistas que você já tem." };
   }
+  // Brasão: até 3 conquistas, guardadas em ordem separadas por vírgula.
+  const featuredAward = picked.join(",") || null;
   await db
     .update(schema.players)
     .set({ name, bio, favoriteClan, featuredAward, coverCardName: coverName || null, coverCardImg })
