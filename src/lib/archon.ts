@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 /**
  * Exporta o torneio como a sequência de eventos do Archon (archon.vekn.net), a ferramenta de torneios da VEKN.
- * Cada evento segue o modelo do Archon: Register, CheckIn, RoundStart, SetResult, RoundFinish, Drop,
- * SetDeck, SeedFinals, SeatFinals e FinishTournament.
+ * Cada evento segue o modelo do Archon: REGISTER, OPEN_CHECKIN, CHECK_IN, ROUND_START, SET_RESULT,
+ * ROUND_FINISH, DROP, SET_DECK, SEED_FINALS, SEAT_FINALS e FINISH_TOURNAMENT.
  */
 export type ArchonInput = {
   dayId: number;
@@ -29,7 +29,8 @@ export function stableUid(...parts: (string | number)[]): string {
 
 export function archonEvents(t: ArchonInput): { tournament: Record<string, unknown>; events: Ev[] } {
   let n = 0;
-  const ev = (type: string, data: Record<string, unknown> = {}): Ev => ({ type, uid: stableUid("ev", t.dayId, n++), ...data });
+  // O Archon nomeia os eventos em maiúsculas com sublinhado: SetResult vira SET_RESULT.
+  const ev = (type: string, data: Record<string, unknown> = {}): Ev => ({ type: type.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase(), uid: stableUid("ev", t.dayId, n++), ...data });
   const uid = (playerId: number) => stableUid("player", t.dayId, playerId);
   const inTournament = new Set(t.seats.map((s) => s.playerId));
   const events: Ev[] = [];
@@ -41,6 +42,7 @@ export function archonEvents(t: ArchonInput): { tournament: Record<string, unkno
   prelim.forEach((round, i) => {
     const seats = t.seats.filter((s) => s.round === round);
     const tables = [...new Set(seats.map((s) => s.tableNumber))].sort((a, b) => a - b);
+    events.push(ev("OpenCheckin"));
     for (const s of seats) events.push(ev("CheckIn", { player_uid: uid(s.playerId) }));
     events.push(ev("RoundStart", { seating: tables.map((tn) => seats.filter((s) => s.tableNumber === tn).sort((a, b) => a.seat - b.seat).map((s) => uid(s.playerId))) }));
     for (const s of seats) if (s.vp != null) events.push(ev("SetResult", { player_uid: uid(s.playerId), round: i + 1, vps: s.vp }));
@@ -53,8 +55,8 @@ export function archonEvents(t: ArchonInput): { tournament: Record<string, unkno
       const seeds = t.seeds.filter((pid) => finals.some((f) => f.playerId === pid));
       events.push(ev("SeedFinals", { toss: {}, seeds: seeds.map(uid) }));
       events.push(ev("SeatFinals", { seating: finals.map((s) => uid(s.playerId)) }));
+      // A final não tem ROUND_FINISH: no Archon, FINISH_TOURNAMENT fecha a mesa final.
       for (const s of finals) if (s.vp != null) events.push(ev("SetResult", { player_uid: uid(s.playerId), round: prelim.length + 1, vps: s.vp }));
-      events.push(ev("RoundFinish"));
     }
   }
   if (t.finalRound != null) events.push(ev("FinishTournament"));
