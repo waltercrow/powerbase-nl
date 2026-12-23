@@ -39,6 +39,7 @@ export async function Convocation({ day, me, today, back, compact }: { day: Day;
           {confirmed.map((s) => (
             <li key={s.playerId}>
               <Link href={`/jogadores/${s.playerId}`}>{s.name}</Link>
+              {s.checkedInAt && <span className="cv-ok" title="Check-in feito"> ✓ presente</span>}
             </li>
           ))}
         </ol>

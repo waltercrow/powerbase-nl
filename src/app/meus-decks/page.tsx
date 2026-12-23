@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { duplicateDeck, importNewDeck, refreshDeck, renameDeck, saveDeckNotes, setDeckArchetype, toggleDeckPrivacy, toggleMainDeck } from "@/app/actions/decks";
+import { duplicateDeck, importNewDeck, refreshDeck, renameDeck, saveDeckNotes, setDeckArchetype, toggleDeckPrivacy, toggleLendable, toggleMainDeck } from "@/app/actions/decks";
 import { ActionForm } from "@/components/ActionForm";
 import { VtesIcon } from "@/components/VtesIcon";
 import { discIcon } from "@/lib/vtesIcons";
@@ -8,7 +8,7 @@ import { requirePlayer } from "@/lib/auth";
 import { cryptInfo } from "@/lib/cardInfo";
 import { HandTester } from "./HandTester";
 import { playerDecks, playerHistory } from "@/lib/queries";
-import { ARCHETYPES, deckDiff, deckLegality, deckNumbers, deckPerf, deckText, type DeckPlay } from "@/lib/deckStats";
+import { ARCHETYPES, deckDiff, deckLegality, deckNumbers, deckPerf, deckText, lackeyText, type DeckPlay } from "@/lib/deckStats";
 import { DeleteDeck } from "./DeleteDeck";
 import { RatingSpark } from "@/components/RatingSpark";
 import { loadDeckRatings } from "@/lib/deckStrengthData";
@@ -163,7 +163,11 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                   <input type="hidden" name="deckId" value={selected.deck.id} />
                   <button type="submit" className="secondary">{selected.deck.isMain ? "★ Deck principal" : "☆ Marcar como principal"}</button>
                 </form>
-                <ExportDeck deckId={selected.deck.id} name={selected.deck.name} text={deckText(selected.deck.name, latest.cards)} />
+                <ExportDeck deckId={selected.deck.id} name={selected.deck.name} text={deckText(selected.deck.name, latest.cards)} lackey={lackeyText(latest.cards)} />
+                <form action={toggleLendable}>
+                  <input type="hidden" name="deckId" value={selected.deck.id} />
+                  <button type="submit" className="secondary" title="Aparece em Decks de empréstimo para um novato pedir">{selected.deck.lendable ? "✓ Emprestando para novatos" : "Emprestar para novatos"}</button>
+                </form>
                 <form action={duplicateDeck}>
                   <input type="hidden" name="deckId" value={selected.deck.id} />
                   <button type="submit" className="md-dup" title="Cria um deck novo com as mesmas cartas">⧉ Duplicar</button>

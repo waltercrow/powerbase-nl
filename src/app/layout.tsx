@@ -59,6 +59,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: "/minhas-estatisticas", label: "Minhas estatísticas" },
         { href: "/minha-conta", label: "Minha conta" },
         { href: "/grimorio", label: "Grimório (buscar cartas)" },
+        { href: "/colecao", label: "Minha coleção" },
+        { href: "/emprestimo", label: "Decks de empréstimo" },
+        { href: "/torneios/campeoes", label: "Decks campeões" },
         { href: "/aprender", label: "Aprender a jogar" },
         // Bloco da retrospectiva: aparece para os jogadores quando o organizador abre nas configurações.
         ...(!player.isOrganizer && (await retroContribOpen(player))

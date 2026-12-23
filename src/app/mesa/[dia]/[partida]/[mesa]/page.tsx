@@ -25,7 +25,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
   if (!day) notFound();
   const roundSeats = await db
-    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name })
+    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, confirmedAt: schema.tableSeats.confirmedAt, contest: schema.tableSeats.contest, name: schema.players.name })
     .from(schema.tableSeats)
     .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
     .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
@@ -50,7 +50,12 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const drawOn = await seatingDrawOn();
   const orgCount = (await db.select({ id: schema.players.id }).from(schema.players).where(and(eq(schema.players.isOrganizer, true), eq(schema.players.active, true)))).length;
   // Cartas na mesa: depois de validada, cada um vê com que deck os outros jogaram (a lista privada continua privada no perfil).
-  const decks = clock?.validatedAt && seats.length
+  // Torneio: as listas ficam fechadas até o fim (a final validada ou o dia validado).
+  const tournamentOpen = day.kind === "torneio" && !day.validatedAt && !(
+    day.finalRound != null &&
+    (await db.select({ v: schema.tableClocks.validatedAt }).from(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, day.finalRound)))).every((c) => c.v != null)
+  );
+  const decks = clock?.validatedAt && seats.length && !tournamentOpen
     ? (
         await db
           .select({ playerId: schema.results.playerId, versionId: schema.deckVersions.id, name: schema.decks.name, archetype: schema.decks.archetype })
@@ -68,7 +73,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         <div>
           <h1>Mesa {tableNumber}</h1>
           <p className="muted">
-            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida{seats.length ? ` · ${seats.length} jogadores` : ""}{seats.length && seats.length !== 4 && seats.length !== 5 ? " · fora do padrão da VEKN" : ""} · <Link href={`/mesa/${gameDayId}`}>Parcial do dia</Link>
+            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida{seats.length ? ` · ${seats.length} jogadores` : ""}{seats.length && seats.length !== 4 && seats.length !== 5 ? " · fora do padrão da VEKN" : ""} · <Link href={`/mesa/${gameDayId}`}>Parcial do dia</Link> · <Link href="/grimorio" target="_blank" rel="noreferrer">Consultar carta e rulings</Link>
           </p>
         </div>
         {tableNumbers.length > 1 && (
@@ -104,12 +109,12 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         winMethod={clock?.winMethod ?? null}
         decks={decks.sort((a, b) => (seats.find((s) => s.playerId === a.playerId)?.seat ?? 0) - (seats.find((s) => s.playerId === b.playerId)?.seat ?? 0))}
         roster={everyone.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id), busy: busy.get(p.id) ?? null }))}
-        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId) }))}
+        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, confirmed: s.confirmedAt != null, contest: s.contest, photo: photos.get(s.playerId) }))}
         isTournament={day.kind === "torneio"}
         needsOtherOrganizer={player.isOrganizer && seats.some((s) => s.playerId === player.id) && orgCount > 1}
       />
       {!clock?.endedAt && canControl && (
-        <DeckDeclare ids={{ gameDayId, round, tableNumber }} seats={seats} me={player.id} isOrganizer={player.isOrganizer} started={Boolean(clock?.startedAt)} />
+        <DeckDeclare ids={{ gameDayId, round, tableNumber }} seats={seats} me={player.id} isOrganizer={player.isOrganizer} started={Boolean(clock?.startedAt)} closed={tournamentOpen} />
       )}
       {clock?.endedAt && seats.some((s) => s.playerId === player.id) && (await retroContribOpen(player)) && (
         <HuntDiary gameDayId={gameDayId} round={round} tableNumber={tableNumber} playerId={player.id} />

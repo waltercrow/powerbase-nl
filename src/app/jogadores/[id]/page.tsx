@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { Avatar } from "@/components/Avatar";
 import { DeckSheet } from "@/components/DeckSheet";
+import { RatingSpark } from "@/components/RatingSpark";
+import { loadPlayerRatings } from "@/lib/deckStrengthData";
+import { ShareProfile } from "./ShareProfile";
 import { GwChart, PositionChart } from "@/components/Evolution";
 import { getDb, schema } from "@/db";
 import { cryptInfo } from "@/lib/cardInfo";
@@ -21,6 +24,14 @@ const SOURCE: Record<string, string> = { vdb: "VDB", amaranth: "Amaranth", vtesd
 const dateBr = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
+
+/** Título e descrição do link compartilhado do perfil. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const db = await getDb();
+  const [p] = await db.select({ name: schema.players.name, bio: schema.players.bio, active: schema.players.active }).from(schema.players).where(eq(schema.players.id, Number((await params).id)));
+  if (!p?.active) return { title: "Jogador · Powerbase NL" };
+  return { title: `${p.name} · Powerbase NL`, description: p.bio || `O perfil de ${p.name} no playgroup de V:TES do Powerbase NL.`, openGraph: { title: `${p.name} · Powerbase NL`, description: p.bio || "Perfil no Powerbase NL" } };
+}
 
 export default async function PlayerPage({
   params,
@@ -48,6 +59,7 @@ export default async function PlayerPage({
   const awardRows = await playerAwardRows(player.id);
   const awardByKey = await awardCatalog();
   const standing = computeStandings(rows).find((s) => s.playerId === player.id);
+  const myRating = (await loadPlayerRatings()).get(player.id);
   // O perfil público mostra só dias validados; o parcial fica na tela do dia.
   const history = allHistory.filter((h) => h.validatedAt != null);
   const periodHistory = history.filter((h) => inPeriod(h.date, period));
@@ -191,7 +203,18 @@ export default async function PlayerPage({
             <dt>Mesas</dt>
             <dd>{standing?.tables ?? 0}</dd>
           </div>
+          <div>
+            <dt title="Rating estilo Elo sobre todas as mesas validadas. Começa em 1500.">Rating</dt>
+            <dd>{myRating ? Math.round(myRating.rating) : "—"}</dd>
+          </div>
         </dl>
+        {myRating && myRating.history.length > 1 && (
+          <div className="pf-rating">
+            <RatingSpark points={myRating.history} width={240} />
+            <small className="faint">Rating em {myRating.tables} mesas. Sobe quando termina à frente de quem tem rating maior.</small>
+          </div>
+        )}
+        <ShareProfile name={player.name} />
       </header>
 
       <div className="lb-tabs">

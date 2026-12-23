@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelTable, setWinMethod, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
+import { callJudge, confirmResult, contestResult, warnTime, cancelTable, setWinMethod, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
 import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 
-type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; photo?: number };
+type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; confirmed?: boolean; contest?: string; photo?: number };
 type Props = {
   ids: { gameDayId: number; round: number; tableNumber: number };
   me: number;
@@ -79,6 +79,8 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const [query, setQuery] = useState("");
   const [ending, setEnding] = useState(false);
   const [champ, setChamp] = useState<string>("");
+  const [judge, setJudge] = useState<string | null>(null);
+  const [contest, setContest] = useState<string | null>(null);
   // Sem internet: os comandos do relógio ficam guardados neste aparelho e vão para o site quando a conexão voltar.
   const key = `pb_clock_${ids.gameDayId}_${ids.round}_${ids.tableNumber}`;
   const [queue, setQueue] = useState<QueuedOp[]>([]);
@@ -178,6 +180,18 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const over = !ended && clock.startedAt != null && left <= 0;
   const warn = !over && !ended && clock.startedAt != null && left <= 15 * 60_000;
   const frac = clock.startedAt == null ? 1 : Math.max(0, left) / total;
+
+  // Faltam 10 minutos: pede ao servidor o aviso para a mesa (ele confere o tempo e manda uma vez só).
+  const warned = useRef(false);
+  useEffect(() => {
+    if (warned.current || !running || left > 10 * 60_000 || left <= 0) return;
+    warned.current = true;
+    const fd = new FormData();
+    fd.set("gameDayId", String(ids.gameDayId));
+    fd.set("round", String(ids.round));
+    fd.set("tableNumber", String(ids.tableNumber));
+    warnTime(fd).catch(() => (warned.current = false));
+  }, [running, left, ids]);
 
   // Mantém a tela acesa enquanto o relógio corre.
   useEffect(() => {
@@ -347,6 +361,46 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           ) : (
             <p className="mz-flag">Ainda não está no placar: {isOrganizer ? "confira e valide." : "mande para o organizador validar."}</p>
           )}
+          {!validated && !compact && (
+            <div className="mz-confirm">
+              <p>
+                <b>Confirmações:</b>{" "}
+                {seats.map((s, i) => (
+                  <span key={s.playerId} className={s.contest ? "bad" : s.confirmed ? "ok" : "wait"} title={s.contest || undefined}>
+                    {i > 0 && ", "}
+                    {first(s.name)} {s.contest ? "contestou" : s.confirmed ? "✓" : "…"}
+                  </span>
+                ))}
+              </p>
+              {seats
+                .filter((s) => s.contest)
+                .map((s) => (
+                  <p key={s.playerId} className="mz-flag">
+                    {first(s.name)} contestou: {s.contest}
+                  </p>
+                ))}
+              {(() => {
+                const mine = seats.find((s) => s.playerId === me);
+                if (!mine) return null;
+                if (contest != null)
+                  return (
+                    <div className="mz-inline">
+                      <input value={contest} onChange={(e) => setContest(e.target.value)} maxLength={200} placeholder="O que está errado? Ex.: o VP do Bruno era meu" aria-label="Motivo da contestação" />
+                      <button type="button" disabled={pending} onClick={() => { send(contestResult, { reason: contest }); setContest(null); }}>Enviar</button>
+                      <button type="button" className="secondary" onClick={() => setContest(null)}>Cancelar</button>
+                    </div>
+                  );
+                return (
+                  <div className="mz-inline">
+                    {!mine.confirmed && (
+                      <button type="button" disabled={pending} onClick={() => send(confirmResult)}>Confirmo o resultado</button>
+                    )}
+                    <button type="button" className="secondary" disabled={pending} onClick={() => setContest("")}>Contestar</button>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
           {(championId || winMethod) && (
             <div className="mz-how">
               <span>Como venceu:</span>
@@ -410,6 +464,20 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   Reabrir mesa
                 </button>
               )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {canControl && !validated && !compact && (
+        <div className="mz-judge">
+          {judge == null ? (
+            <button type="button" className="secondary" onClick={() => setJudge("")}>Chamar juiz</button>
+          ) : (
+            <div className="mz-inline">
+              <input value={judge} onChange={(e) => setJudge(e.target.value)} maxLength={140} placeholder="Motivo (opcional)" aria-label="Motivo do chamado" />
+              <button type="button" disabled={pending} onClick={() => { send(callJudge, { reason: judge }); setJudge(null); }}>Chamar</button>
+              <button type="button" className="secondary" onClick={() => setJudge(null)}>Cancelar</button>
             </div>
           )}
         </div>
