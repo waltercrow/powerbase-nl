@@ -122,8 +122,12 @@ export function deckNumbers(cards: DeckCard[], info: Map<number, CryptInfo>): De
   };
 }
 
-/** Lista em texto no formato que Lackey, JOL e VDB importam. */
-export function deckText(name: string, cards: DeckCard[]): string {
+/**
+ * Lista em texto no formato que Lackey, JOL, VDB e o Archon da VEKN importam.
+ * Com os dados do KRCG (info), os vampiros de nome repetido saem como "1x Theo Bell (G2 ADV)  7  :2":
+ * o leitor do Archon ignora o que está entre parênteses e acha a versão pela capacidade e pelo grupo no fim.
+ */
+export function deckText(name: string, cards: DeckCard[], info?: Map<number, CryptInfo>): string {
   const crypt = cards.filter((c) => c.kind === "Crypt").sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const library = cards.filter((c) => c.kind === "Library");
   const byType = new Map<string, DeckCard[]>();
@@ -132,7 +136,14 @@ export function deckText(name: string, cards: DeckCard[]): string {
     byType.set(t, [...(byType.get(t) ?? []), c]);
   }
   const sum = (l: DeckCard[]) => l.reduce((s, c) => s + c.count, 0);
-  const lines = [`Deck Name: ${name}`, "", `Crypt (${sum(crypt)} cards)`, ...crypt.map((c) => `${c.count}x ${c.name}`), "", `Library (${sum(library)} cards)`];
+  const cryptLine = (c: DeckCard) => {
+    const i = info?.get(c.id);
+    const unique = i?.uniqueName && /\)$/.test(i.uniqueName) ? i.uniqueName : null;
+    if (!unique) return `${c.count}x ${c.name}`;
+    const tail = i!.capacity != null && /^\d+$/.test(i!.group) ? `  ${i!.capacity}  :${i!.group}` : "";
+    return `${c.count}x ${unique}${tail}`;
+  };
+  const lines = [`Deck Name: ${name}`, "", `Crypt (${sum(crypt)} cards)`, ...crypt.map(cryptLine), "", `Library (${sum(library)} cards)`];
   for (const [t, list] of byType) {
     lines.push(`${t} (${sum(list)})`, ...list.sort((a, b) => a.name.localeCompare(b.name)).map((c) => `${c.count}x ${c.name}`), "");
   }

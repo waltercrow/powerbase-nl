@@ -22,6 +22,7 @@ export type DeckSource = "vdb" | "amaranth" | "vtesdecks" | "texto";
 type KrcgCard = {
   id: number;
   printed_name?: string;
+  unicity_suffix?: string;
   name?: string;
   count: number;
   kind: string;
@@ -52,7 +53,9 @@ export function detectSource(input: string): { source: DeckSource; url: string |
 export function normalizeKrcgDeck(raw: KrcgDeck): { name: string; author: string; cards: DeckCard[] } {
   const cards: DeckCard[] = (raw.cards ?? []).map((c) => ({
     id: Number(c.id),
-    name: c.printed_name ?? c.name ?? String(c.id),
+    // Vampiros com o mesmo nome impresso (Theo Bell base, avançado, G6) levam o sufixo do KRCG,
+    // senão o Archon, o VDB e o Lackey pegam a versão errada.
+    name: c.printed_name ? (c.unicity_suffix ? `${c.printed_name} (${c.unicity_suffix})` : c.printed_name) : (c.name ?? String(c.id)),
     count: Number(c.count),
     kind: c.kind === "Crypt" ? "Crypt" : "Library",
     types: c.types ?? [],
