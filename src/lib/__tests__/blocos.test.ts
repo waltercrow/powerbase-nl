@@ -30,11 +30,12 @@ describe("Archon", () => {
       finalRound: null, drops: [{ round: 1, playerId: 4 }], decks: new Map([[1, "deck"]]), seeds: [],
     });
     const types = events.map((e) => e.type);
-    expect(types.filter((t) => t === "Register")).toHaveLength(4);
-    expect(types).toContain("RoundStart");
-    expect(types.filter((t) => t === "SetResult")).toHaveLength(4);
-    expect(types.at(-1)).toBe("Drop");
-    expect(types).not.toContain("FinishTournament");
+    expect(types.filter((t) => t === "REGISTER")).toHaveLength(4);
+    expect(types).toContain("OPEN_CHECKIN");
+    expect(types).toContain("ROUND_START");
+    expect(types.filter((t) => t === "SET_RESULT")).toHaveLength(4);
+    expect(types.at(-1)).toBe("DROP");
+    expect(types).not.toContain("FINISH_TOURNAMENT");
   });
 });
 
