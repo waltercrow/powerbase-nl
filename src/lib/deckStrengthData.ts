@@ -6,8 +6,8 @@ import { winnerOf } from "./tally";
 
 export type DeckRating = { rating: number; history: RatingPoint[]; tables: number };
 
-/** Força de cada deck (pela id do deck), calculada sobre todas as mesas validadas. */
-export async function loadDeckRatings(): Promise<Map<number, DeckRating>> {
+/** Mesas validadas, com cada lugar identificado pelo deck (d<id>) ou, sem deck, pelo jogador (p<id>). */
+async function ratedTables(byPlayer: boolean): Promise<RatedTable[]> {
   const db = await getDb();
   const [seats, clocks, days, results] = await Promise.all([
     db.select().from(schema.tableSeats),
@@ -31,11 +31,27 @@ export async function loadDeckRatings(): Promise<Map<number, DeckRating>> {
       tableNumber: c.tableNumber,
       seats: ts.map((s) => {
         const deck = deckOf.get(`${s.gameDayId}-${s.playerId}`);
-        return { key: deck ? `d${deck}` : `p${s.playerId}`, vp: s.vp ?? 0, won: winner === s.playerId };
+        return { key: deck && !byPlayer ? `d${deck}` : `p${s.playerId}`, vp: s.vp ?? 0, won: winner === s.playerId };
       }),
     });
   }
-  const { rating, history } = rateTables(tables);
+  return tables;
+}
+
+/** Rating de cada jogador (estilo Elo, mesma conta da força do deck), sobre todas as mesas validadas. */
+export async function loadPlayerRatings(): Promise<Map<number, DeckRating>> {
+  const { rating, history } = rateTables(await ratedTables(true));
+  const out = new Map<number, DeckRating>();
+  for (const [key, r] of rating) {
+    const h = history.get(key) ?? [];
+    out.set(Number(key.slice(1)), { rating: r, history: h, tables: h.length });
+  }
+  return out;
+}
+
+/** Força de cada deck (pela id do deck), calculada sobre todas as mesas validadas. */
+export async function loadDeckRatings(): Promise<Map<number, DeckRating>> {
+  const { rating, history } = rateTables(await ratedTables(false));
   const out = new Map<number, DeckRating>();
   for (const [key, r] of rating) {
     if (!key.startsWith("d")) continue;

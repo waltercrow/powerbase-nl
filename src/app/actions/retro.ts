@@ -7,7 +7,7 @@ import { logAction } from "@/lib/audit";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { SABBAT_AWARDS } from "@/lib/retroBlock";
-import { retroContribOpen } from "@/lib/settings";
+import { dayGalleryOpen, retroContribOpen } from "@/lib/settings";
 import type { ActionState } from "./state";
 
 const clean = (v: FormDataEntryValue | null, max: number) => String(v ?? "").trim().slice(0, max);
@@ -26,9 +26,10 @@ async function ownUpload(id: number, playerId: number) {
 
 /** Galeria da noite: manda uma foto do dia de jogo. */
 export async function addDayPhoto(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const me = await contributor();
-  if (!me) return { error: "O bloco da retrospectiva ainda não abriu para os jogadores." };
+  const player = await requirePlayer();
   const gameDayId = Number(formData.get("gameDayId"));
+  const me = (await dayGalleryOpen(player, gameDayId)) ? player : null;
+  if (!me) return { error: "Só quem jogou nesta noite sobe fotos na galeria." };
   const uploadId = await ownUpload(Number(formData.get("uploadId")), me.id);
   if (!uploadId) return { error: "Escolha uma foto." };
   const db = await getDb();

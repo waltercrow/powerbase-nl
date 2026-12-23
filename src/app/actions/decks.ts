@@ -4,6 +4,7 @@ import { deckCutoff, versionBefore } from "@/lib/deckIntegrity";
 import { deckLegality } from "@/lib/deckStats";
 import { cryptInfo } from "@/lib/cardInfo";
 import { notify, notifyOrganizers } from "@/lib/notify";
+import { logAction } from "@/lib/audit";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -380,9 +381,75 @@ export async function declareDeck(_prev: ActionState, formData: FormData): Promi
         .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.playerId, playerId)));
       const first = earlier.filter((e) => e.versionId && e.round < round).sort((a, b) => a.round - b.round)[0];
       if (first && first.versionId !== deckVersionId) return { error: "Neste torneio o deck fica o mesmo em todas as rodadas (regra 3.1.5). Declare o deck da 1ª rodada." };
+      // Deck entregue antes do torneio: é ele que vale na mesa.
+      const [signup] = await db
+        .select({ versionId: schema.eventSignups.deckVersionId })
+        .from(schema.eventSignups)
+        .where(and(eq(schema.eventSignups.gameDayId, gameDayId), eq(schema.eventSignups.playerId, playerId)));
+      if (signup?.versionId && signup.versionId !== deckVersionId) return { error: "Este deck não é o que foi entregue antes do torneio. Declare o deck entregue." };
     }
   }
   await db.update(schema.tableSeats).set({ deckVersionId, declaredAt: new Date() }).where(eq(schema.tableSeats.id, seat.id));
   revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
   return { message: "Deck declarado." };
+}
+
+/** Deck legal para torneio da VEKN: cripta 12+, biblioteca de 60 a 90, grupos vizinhos e nada banido. */
+async function legalityErrors(versionId: number): Promise<string[]> {
+  const db = await getDb();
+  const [v] = await db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions).where(eq(schema.deckVersions.id, versionId));
+  const cards = v?.cards ?? [];
+  return deckLegality(cards, await cryptInfo(cards.map((c) => c.id)))
+    .filter((i) => i.level === "erro")
+    .map((i) => i.text);
+}
+
+/** Entrega o deck antes do torneio. Fica fechado: só o organizador vê, e os outros só depois do fim. */
+export async function submitTournamentDeck(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const gameDayId = Number(formData.get("gameDayId"));
+  const deckId = Number(formData.get("deckId"));
+  const db = await getDb();
+  const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
+  if (!day || day.kind !== "torneio") return { error: "Torneio não encontrado." };
+  const where = and(eq(schema.eventSignups.gameDayId, gameDayId), eq(schema.eventSignups.playerId, player.id));
+  const [signup] = await db.select().from(schema.eventSignups).where(where);
+  if (!signup) return { error: "Inscreva-se no torneio antes de entregar o deck." };
+  const [started] = await db.select({ id: schema.tableSeats.id }).from(schema.tableSeats).where(eq(schema.tableSeats.gameDayId, gameDayId)).limit(1);
+  if (started) return { error: "A 1ª rodada já saiu: o deck ficou como estava. Fale com o organizador." };
+  const [deck] = await db.select().from(schema.decks).where(and(eq(schema.decks.id, deckId), eq(schema.decks.playerId, player.id)));
+  if (!deck) return { error: "Escolha um dos seus decks." };
+  const [latest] = await db.select({ id: schema.deckVersions.id }).from(schema.deckVersions).where(eq(schema.deckVersions.deckId, deckId)).orderBy(desc(schema.deckVersions.id)).limit(1);
+  if (!latest) return { error: "Esse deck ainda não tem lista." };
+  const errors = await legalityErrors(latest.id);
+  if (errors.length) return { error: `Deck fora das regras da VEKN: ${errors.join(" ")}` };
+  await db.update(schema.eventSignups).set({ deckVersionId: latest.id, deckSubmittedAt: new Date() }).where(where);
+  await logAction(player.id, "torneio.deck", `entregou o deck ${deck.name} para o torneio ${day.tournamentName}`, gameDayId);
+  revalidatePath(`/torneios/${gameDayId}`);
+  return { message: `Deck entregue: ${deck.name}. Ninguém vê a lista até o fim do torneio.` };
+}
+
+/** Liga ou desliga o empréstimo do deck para novatos. */
+export async function toggleLendable(formData: FormData) {
+  const deckId = Number(formData.get("deckId"));
+  const deck = await ownDeck(deckId);
+  if (deck) {
+    const db = await getDb();
+    await db.update(schema.decks).set({ lendable: !deck.lendable }).where(eq(schema.decks.id, deckId));
+    revalidatePath("/emprestimo");
+  }
+  redirect(`/meus-decks?deck=${deckId}`);
+}
+
+/** Pede um deck emprestado: o dono recebe o aviso e combina com quem pediu. */
+export async function requestLoan(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const deckId = Number(formData.get("deckId"));
+  const db = await getDb();
+  const [deck] = await db.select().from(schema.decks).where(and(eq(schema.decks.id, deckId), eq(schema.decks.lendable, true)));
+  if (!deck) return { error: "Esse deck não está mais disponível para empréstimo." };
+  if (deck.playerId === player.id) return { error: "Esse deck é seu." };
+  await notify([deck.playerId], `${player.name.split(" ")[0]} quer pegar emprestado o seu deck ${deck.name} no próximo encontro.`, `/jogadores/${player.id}`);
+  await logAction(player.id, "deck.emprestimo", `pediu emprestado o deck ${deck.name}`);
+  return { message: "Pedido enviado. O dono do deck vai combinar com você." };
 }

@@ -10,7 +10,7 @@ type Seat = { playerId: number; name: string; seat: number };
  * Deck da mesa: antes do relógio começar, cada jogador escolhe o deck que vai jogar.
  * Fica guardada a versão exata daquele momento: é ela que vale para o dia.
  */
-export async function DeckDeclare({ ids, seats, me, isOrganizer, started }: { ids: { gameDayId: number; round: number; tableNumber: number }; seats: Seat[]; me: number; isOrganizer: boolean; started: boolean }) {
+export async function DeckDeclare({ ids, seats, me, isOrganizer, started, closed = false }: { ids: { gameDayId: number; round: number; tableNumber: number }; seats: Seat[]; me: number; isOrganizer: boolean; started: boolean; closed?: boolean }) {
   if (!seats.length) return null;
   const db = await getDb();
   const ids2 = seats.map((s) => s.playerId);
@@ -50,7 +50,15 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started }: { id
           return (
             <li key={s.playerId}>
               <strong>{s.seat}º · {s.name.split(" ")[0]}</strong>
-              {d ? <span className="dd-ok">✓ {d.name} <small className="faint">v{d.version}</small></span> : <span className="faint">não declarou</span>}
+              {d ? (
+                closed && s.playerId !== me && !isOrganizer ? (
+                  <span className="dd-ok" title="Torneio: a lista fica fechada até o fim">✓ declarou</span>
+                ) : (
+                  <span className="dd-ok">✓ {d.name} <small className="faint">v{d.version}</small></span>
+                )
+              ) : (
+                <span className="faint">não declarou</span>
+              )}
               {can && (opts.length ? (
                 <ActionForm action={declareDeck} submitLabel={d ? "Trocar" : "Declarar"} className="dd-form">
                   <input type="hidden" name="gameDayId" value={ids.gameDayId} />

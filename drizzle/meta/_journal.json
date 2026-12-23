@@ -204,6 +204,13 @@
       "when": 1797975906435,
       "tag": "0028_regras_vekn",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798050069514,
+      "tag": "0029_blocos_1_2",
+      "breakpoints": true
     }
   ]
 }

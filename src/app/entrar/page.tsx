@@ -14,9 +14,10 @@ const ERRORS: Record<string, string> = {
   exclusao: "Pedido de exclusão registrado. Se você não entrar no site nos próximos 30 dias, sua conta é excluída. Se entrar de novo, o pedido é cancelado.",
 };
 
-export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
-  if (await currentPlayer()) redirect("/meus-jogos");
-  const { erro } = await searchParams;
+export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ erro?: string; volta?: string }> }) {
+  const { erro, volta } = await searchParams;
+  const back = volta && /^\/(?!\/)[\w\-/?=&%.]*$/.test(volta) ? volta.slice(0, 300) : "";
+  if (await currentPlayer()) redirect(back || "/meus-jogos");
   const archon = archonConfig();
   const quote = randomQuote();
 
@@ -62,14 +63,14 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
                 identificado. Pedimos só seu nome, país e VEKN ID.
               </p>
               <div className="login-or">ainda sem VEKN ID?</div>
-              <GuestLogin title="Entrar como convidado" hint="Use o código que o organizador te passou" startOpen={false} />
+              <GuestLogin back={back} title="Entrar como convidado" hint="Use o código que o organizador te passou" startOpen={false} />
               <p className="foot">Quando você tirar seu VEKN ID, seu histórico de convidado é vinculado à conta.</p>
             </>
           ) : (
             <>
               <p className="sub">Use o código de acesso que o organizador te passou, ou o que você criou em Minha conta.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
-              <GuestLogin title="Entrar com código" hint="Perdeu o código? Peça um novo ao organizador." startOpen />
+              <GuestLogin back={back} title="Entrar com código" hint="Perdeu o código? Peça um novo ao organizador." startOpen />
               <p className="foot">Em breve dá para entrar direto com seu VEKN ID.</p>
             </>
           )}

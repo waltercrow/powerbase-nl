@@ -73,6 +73,8 @@ export const gameDays = pgTable("game_days", {
   participantPrize: text("participant_prize").notNull().default(""),
   /** Convocação: vagas do torneio (vazio: sem limite). Quem se inscreve depois de lotar fica na lista de espera. */
   signupLimit: integer("signup_limit"),
+  /** Segredo do QR code de check-in do torneio. */
+  checkinToken: text("checkin_token"),
   /** Quando o organizador validou o dia. Antes disso o resultado é só parcial e não entra no placar oficial. */
   validatedAt: timestamp("validated_at", { withTimezone: true }),
   validatedBy: integer("validated_by"),
@@ -95,6 +97,8 @@ export const decks = pgTable("decks", {
   notes: text("notes").notNull().default(""),
   /** Deck que aparece em destaque no perfil. No máximo um por jogador. */
   isMain: boolean("is_main").notNull().default(false),
+  /** O dono empresta este deck para um novato jogar na noite. */
+  lendable: boolean("lendable").notNull().default(false),
   /** Última vez que o site conferiu a lista na origem (VDB, Amaranth...). */
   checkedAt: timestamp("checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -248,6 +252,10 @@ export const tableSeats = pgTable(
     oustedBy: integer("ousted_by"),
     /** Saiu com Withdraw: leva ½ VP e ninguém ganha VP pela saída dele. */
     withdrew: boolean("withdrew").notNull().default(false),
+    /** O jogador confirmou o resultado da mesa no celular. */
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    /** O jogador contestou o resultado: o motivo fica aqui até o organizador validar. */
+    contest: text("contest").notNull().default(""),
     /** Deck declarado na mesa antes de começar: a versão exata daquele momento. */
     deckVersionId: integer("deck_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
     declaredAt: timestamp("declared_at", { withTimezone: true }),
@@ -285,6 +293,10 @@ export const tableClocks = pgTable(
     validatedBy: integer("validated_by"),
     /** Como o campeão venceu: bleed, combate, voto, tempo ou outro. */
     winMethod: text("win_method"),
+    /** Quando a mesa recebeu o aviso de "faltam 10 minutos". */
+    timeWarnedAt: timestamp("time_warned_at", { withTimezone: true }),
+    /** Último chamado de juiz feito nesta mesa. */
+    judgeCalledAt: timestamp("judge_called_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.tableNumber] })],
 );
@@ -425,6 +437,11 @@ export const eventSignups = pgTable(
       .notNull()
       .references(() => players.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Presença confirmada pelo QR code da loja. */
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    /** Deck entregue antes do torneio: fica fechado para os outros até o fim. */
+    deckVersionId: integer("deck_version_id").references(() => deckVersions.id, { onDelete: "set null" }),
+    deckSubmittedAt: timestamp("deck_submitted_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.playerId] })],
 );
@@ -624,4 +641,17 @@ export const tournamentAbsences = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.gameDayId, t.round, t.playerId] })],
+);
+
+/** Coleção do jogador: quantas cópias de cada carta ele tem. */
+export const collection = pgTable(
+  "collection",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    cardName: text("card_name").notNull(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.cardName] })],
 );

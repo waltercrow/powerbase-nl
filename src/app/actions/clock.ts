@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
@@ -10,7 +10,7 @@ import { shortDate, todayIso } from "@/lib/dates";
 import { notify, notifyOrganizers } from "@/lib/notify";
 import { purgeGameDay } from "@/lib/purgeDay";
 import { recomputeDay } from "@/lib/results";
-import { currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
+import { clockRemaining, currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 import { MAX_SEATS, MIN_SEATS } from "@/lib/tableSize";
@@ -75,7 +75,8 @@ async function crossCheck(t: Table): Promise<boolean> {
 /** Fecha a mesa: grava o VP final de cada lugar, o campeão e para o relógio. Ainda não entra no placar: falta validar. */
 async function closeTable(t: Table, seats: LiveSeat[], championId: number | null, now: Date) {
   const vps = finalVps(seats);
-  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: vps.get(s.playerId) ?? 0 }).where(eq(schema.tableSeats.id, s.id));
+  // Resultado novo: as confirmações dos jogadores começam do zero.
+  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: vps.get(s.playerId) ?? 0, confirmedAt: null, contest: "" }).where(eq(schema.tableSeats.id, s.id));
   const pausedAt = t.clock?.startedAt && !t.clock.pausedAt ? now : (t.clock?.pausedAt ?? null);
   await t.db
     .insert(schema.tableClocks)
@@ -244,7 +245,7 @@ export async function validateTable(formData: FormData) {
 export async function reopenTable(formData: FormData) {
   const t = await loadTable(formData);
   if (!t || !t.player.isOrganizer || !t.clock?.endedAt) return;
-  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: null }).where(eq(schema.tableSeats.id, s.id));
+  for (const s of t.seats) await t.db.update(schema.tableSeats).set({ vp: null, confirmedAt: null, contest: "" }).where(eq(schema.tableSeats.id, s.id));
   await t.db
     .update(schema.tableClocks)
     .set({ endedAt: null, championId: null, submittedAt: null, submittedBy: null, validatedAt: null, validatedBy: null })
@@ -422,4 +423,69 @@ export async function openTable(formData: FormData) {
   revalidatePath("/jogar");
   revalidatePath(`/organizador/dias/${day.id}`);
   redirect(`/mesa/${day.id}/${round}/${tableNumber}`);
+}
+
+/** O jogador sentado confirma no celular o resultado da mesa encerrada. */
+export async function confirmResult(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.locked || !t.clock?.endedAt) return;
+  const mine = t.seats.find((s) => s.playerId === t.player.id);
+  if (!mine) return;
+  await t.db.update(schema.tableSeats).set({ confirmedAt: new Date(), contest: "" }).where(eq(schema.tableSeats.id, mine.id));
+  await t.log("mesa.confirmar", "confirmou o resultado");
+  t.done();
+}
+
+/** O jogador sentado contesta o resultado: o organizador recebe o motivo antes de validar. */
+export async function contestResult(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.locked || !t.clock?.endedAt) return;
+  const mine = t.seats.find((s) => s.playerId === t.player.id);
+  if (!mine) return;
+  const reason = String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || "sem motivo informado";
+  await t.db.update(schema.tableSeats).set({ confirmedAt: null, contest: reason }).where(eq(schema.tableSeats.id, mine.id));
+  await t.log("mesa.contestar", `contestou o resultado: ${reason}`);
+  await notifyOrganizers(`${t.player.name.split(" ")[0]} contestou o resultado da ${t.where}: ${reason}`, `/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`);
+  t.done();
+}
+
+/** Chama um juiz para a mesa. Um chamado a cada 2 minutos por mesa. */
+export async function callJudge(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || t.locked) return;
+  const now = new Date();
+  if (t.clock?.judgeCalledAt && now.getTime() - t.clock.judgeCalledAt.getTime() < 2 * 60_000) return t.done();
+  const reason = String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
+  await t.db
+    .insert(schema.tableClocks)
+    .values({ ...t.key, judgeCalledAt: now })
+    .onConflictDoUpdate({ target: t.target, set: { judgeCalledAt: now } });
+  await t.log("mesa.juiz", `chamou o juiz${reason ? `: ${reason}` : ""}`);
+  // Organizador sentado nesta mesa não precisa do aviso: ele já está lá.
+  const seated = new Set(t.seats.map((s) => s.playerId));
+  const orgs = await t.db
+    .select({ id: schema.players.id })
+    .from(schema.players)
+    .where(and(eq(schema.players.isOrganizer, true), eq(schema.players.active, true)));
+  const to = orgs.map((o) => o.id).filter((id) => !seated.has(id) && id !== t.player.id);
+  await notify(to.length ? to : orgs.map((o) => o.id), `Juiz chamado na ${t.where} por ${t.player.name.split(" ")[0]}${reason ? `: ${reason}` : "."}`, `/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`);
+  t.done();
+}
+
+/** Faltam 10 minutos: avisa uma vez quem está sentado. Qualquer celular da mesa pode pedir; o servidor confere o tempo. */
+export async function warnTime(formData: FormData) {
+  const t = await loadTable(formData);
+  if (!t || !t.clock?.startedAt || t.clock.endedAt || t.clock.pausedAt || t.clock.timeWarnedAt) return;
+  const left = clockRemaining(
+    { durationMin: t.clock.durationMin, startedAt: t.clock.startedAt.getTime(), pausedAt: null, pausedMs: t.clock.pausedMs },
+    Date.now(),
+  );
+  if (left > 10 * 60_000 + 5_000 || left <= 0) return;
+  const claimed = await t.db
+    .update(schema.tableClocks)
+    .set({ timeWarnedAt: new Date() })
+    .where(and(t.clockWhere, isNull(schema.tableClocks.timeWarnedAt)))
+    .returning({ round: schema.tableClocks.round });
+  if (!claimed.length) return;
+  await notify(t.seats.filter((s) => s.outAt == null).map((s) => s.playerId), `Faltam 10 minutos na ${t.where}.`, `/mesa/${t.gameDayId}/${t.round}/${t.tableNumber}`);
 }

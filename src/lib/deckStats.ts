@@ -153,3 +153,12 @@ export const ARCHETYPES = [
   "Gun",
   "Outro",
 ];
+
+/** Deck no formato do LackeyCCG: biblioteca, depois "Crypt:", uma carta por linha com a quantidade e um tab. */
+export function lackeyText(cards: DeckCard[]): string {
+  const line = (c: DeckCard) => `${c.count}\t${c.name}`;
+  const byName = (a: DeckCard, b: DeckCard) => a.name.localeCompare(b.name);
+  const library = cards.filter((c) => c.kind === "Library").sort(byName).map(line);
+  const crypt = cards.filter((c) => c.kind === "Crypt").sort(byName).map(line);
+  return [...library, "Crypt:", ...crypt].join("\n") + "\n";
+}

@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { grantAward, revokeAward } from "@/app/actions/awards";
 import { deleteGameDay, saveResults, setAbsence, updateGameDay, updateTournament } from "@/app/actions/gamedays";
 import { VeknGuide } from "@/components/VeknGuide";
+import { CheckinQr } from "@/components/CheckinQr";
 import { remindDecks } from "@/app/actions/seating";
 import { reopenDay, validateDay } from "@/app/actions/validation";
 import { openTable } from "@/app/actions/clock";
@@ -121,7 +122,8 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
           </p>
           <div className="dy-buttons">
             <Link className="btn-ghost" href={`/torneios/${day.id}`}>Ver classificação do torneio</Link>
-            <a className="btn-ghost" href={`/torneios/${day.id}/relatorio.csv`}>Baixar relatório para a VEKN (CSV)</a>
+            <a className="btn-ghost" href={`/torneios/${day.id}/relatorio.csv`}>Baixar relatório para a VEKN (CSV)</a>{" "}
+            <a className="btn-ghost" href={`/torneios/${day.id}/archon.json`} title="Eventos do torneio no formato do Archon da VEKN">Baixar para o Archon (JSON)</a>
           </div>
           <p className="faint">O relatório traz o evento, cada jogador com VEKN ID, GW, VP, TP, a mesa, o lugar e o VP de cada rodada, e a final. Confira os dados antes de mandar para a VEKN pelo Archon ou para o seu Prince.</p>
           {(() => {
@@ -131,6 +133,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             ) : null;
           })()}
           <VeknGuide date={day.date} />
+          <CheckinQr day={day} />
           <details className="card">
             <summary>Ausências e desistências ({tour.absences.length})</summary>
             <p className="faint">Quem não se senta até 15 minutos depois do início, ou sai do torneio, conta derrota na rodada: 0 VP, 0 TP e sem GW (regras 3.1.4 e 3.3).</p>

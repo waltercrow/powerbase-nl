@@ -5,7 +5,7 @@ import { loginWithCode } from "@/app/actions/auth";
 import { ActionForm } from "@/components/ActionForm";
 
 /** Cartão "Entrar como convidado": o campo do código aparece ao clicar em "Tenho um código". */
-export function GuestLogin({ title, hint, startOpen }: { title: string; hint: string; startOpen: boolean }) {
+export function GuestLogin({ title, hint, startOpen, back = "" }: { title: string; hint: string; startOpen: boolean; back?: string }) {
   const [open, setOpen] = useState(startOpen);
   return (
     <div className="guest">
@@ -22,6 +22,7 @@ export function GuestLogin({ title, hint, startOpen }: { title: string; hint: st
       </div>
       {open && (
         <ActionForm action={loginWithCode} submitLabel="Entrar">
+          {back && <input type="hidden" name="back" value={back} />}
           <label>
             Código de acesso
             <input name="code" autoComplete="one-time-code" placeholder="XXXXX-XXXXX" required autoFocus={!startOpen} />

@@ -49,6 +49,27 @@ export default async function GrimorioPage({ searchParams }: { searchParams: Pro
             </p>
             {card.text && <p className="gr-text">{card.text}</p>}
 
+            <section className="gr-sec gr-rulings">
+              <h3>Rulings oficiais ({card.rulings.length})</h3>
+              {card.rulings.length ? (
+                <ul>
+                  {card.rulings.map((r, i) => (
+                    <li key={i}>
+                      {r.text}
+                      {r.refs.length > 0 && (
+                        <small className="faint">
+                          {" "}
+                          {r.refs.map((ref, j) => (ref.url ? <a key={j} href={ref.url} target="_blank" rel="noreferrer">{ref.label} </a> : <span key={j}>{ref.label} </span>))}
+                        </small>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="faint">Nenhuma decisão oficial registrada para esta carta.</p>
+              )}
+            </section>
+
             <section className="gr-sec">
               <h3>Quem tem para trocar</h3>
               {group.have.length ? (

@@ -19,5 +19,8 @@ export async function loadTournament(id: number) {
   const champions = new Map(clocks.map((c) => [`${c.round}-${c.tableNumber}`, c.championId]));
   const standings = tournamentStandings(seats, champions, day.finalRound, (pid) => people.get(pid)?.name ?? "", { absences, seed: day.id });
   const rounds = [...new Set(seats.map((s) => s.round))].sort((a, b) => a - b);
-  return { day, standings, people, rounds, absences };
+  // Terminou: a final foi validada (ou o dia inteiro). Só então as listas de deck abrem para todos.
+  const finalClocks = day.finalRound != null ? clocks.filter((c) => c.round === day.finalRound) : [];
+  const finished = day.validatedAt != null || (finalClocks.length > 0 && finalClocks.every((c) => c.validatedAt != null));
+  return { day, standings, people, rounds, absences, finished };
 }

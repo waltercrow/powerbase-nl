@@ -18,7 +18,9 @@ export async function loginWithCode(_prev: ActionState, formData: FormData): Pro
     .where(and(eq(schema.players.accessCodeHash, hashAccessCode(code, sessionSecret())), eq(schema.players.active, true)));
   if (!player) return { error: "Código não encontrado. Confira com o organizador." };
   await startSession(player.id, formData.get("remember") === "on");
-  redirect("/meus-jogos");
+  // Volta para a página que pediu o login (só caminhos deste site).
+  const back = String(formData.get("back") ?? "");
+  redirect(/^\/(?!\/)[\w\-/?=&%.]*$/.test(back) ? back.slice(0, 300) : "/meus-jogos");
 }
 
 export async function logout() {
