@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { archonEvents } from "@/lib/archon";
+import { cryptInfo } from "@/lib/cardInfo";
 import { deckText } from "@/lib/deckStats";
 import { currentPlayer } from "@/lib/session";
 import { topSeeds } from "@/lib/tournament";
@@ -29,10 +30,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         .where(inArray(schema.deckVersions.id, ids))
     : [];
   const byId = new Map(versions.map((v) => [v.id, v]));
+  // Nome sem ambiguidade dos vampiros ("Theo Bell (G2 ADV)"), senão o Archon registra a versão errada.
+  const info = await cryptInfo([...new Set(versions.flatMap((v) => v.cards.filter((c) => c.kind === "Crypt").map((c) => c.id)))]);
   const decks = new Map<number, string>();
   for (const [pid, vid] of versionOf) {
     const v = byId.get(vid);
-    if (v) decks.set(pid, deckText(v.name, v.cards));
+    if (v) decks.set(pid, deckText(v.name, v.cards, info));
   }
   const out = archonEvents({
     dayId: day.id,

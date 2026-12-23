@@ -163,7 +163,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                   <input type="hidden" name="deckId" value={selected.deck.id} />
                   <button type="submit" className="secondary">{selected.deck.isMain ? "★ Deck principal" : "☆ Marcar como principal"}</button>
                 </form>
-                <ExportDeck deckId={selected.deck.id} name={selected.deck.name} text={deckText(selected.deck.name, latest.cards)} lackey={lackeyText(latest.cards)} />
+                <ExportDeck deckId={selected.deck.id} name={selected.deck.name} text={deckText(selected.deck.name, latest.cards, info)} lackey={lackeyText(latest.cards)} />
                 <form action={toggleLendable}>
                   <input type="hidden" name="deckId" value={selected.deck.id} />
                   <button type="submit" className="secondary" title="Aparece em Decks de empréstimo para um novato pedir">{selected.deck.lendable ? "✓ Emprestando para novatos" : "Emprestar para novatos"}</button>

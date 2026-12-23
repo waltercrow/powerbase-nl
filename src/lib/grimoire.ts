@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { parseCardInfo, uniqueCardName, type KrcgCardJson } from "@/lib/cardInfo";
 
 const baseUrl = () => (process.env.KRCG_API_URL ?? "https://api.krcg.org").replace(/\/$/, "");
 
@@ -39,15 +40,16 @@ export async function grimoireCard(name: string): Promise<GrimoireCard | null> {
   try {
     const res = await fetch(`${baseUrl()}/card/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(4000), next: { revalidate: 60 * 60 * 24 * 30 } });
     if (!res.ok) return null;
-    const c = (await res.json()) as { name?: string; url?: string; types?: string[]; card_text?: string; clans?: string[]; disciplines?: string[]; capacity?: number; rulings?: unknown };
+    const c = (await res.json()) as KrcgCardJson & { rulings?: unknown };
+    const info = parseCardInfo(c);
     return {
-      name: c.name ?? name,
-      img: typeof c.url === "string" && /^https?:\/\//.test(c.url) ? c.url : "",
+      name: uniqueCardName(c) || name,
+      img: info.img,
       types: Array.isArray(c.types) ? c.types : [],
-      text: typeof c.card_text === "string" ? c.card_text : "",
-      clans: Array.isArray(c.clans) ? c.clans : [],
-      disciplines: Array.isArray(c.disciplines) ? c.disciplines : [],
-      capacity: typeof c.capacity === "number" ? c.capacity : null,
+      text: info.text,
+      clans: info.clan ? [info.clan] : [],
+      disciplines: info.disciplines,
+      capacity: info.capacity,
       rulings: parseRulings(c.rulings),
     };
   } catch {
