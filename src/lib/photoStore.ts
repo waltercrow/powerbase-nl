@@ -75,5 +75,7 @@ export async function movePhotosToBlob() {
     if (done.length) moved++;
     else await dropPhotos([stored.blobPath]);
   }
+  // Sem foto para passar, confere com um arquivo mínimo, para uma falha do Blob aparecer antes de alguém notar.
+  if (!moved) await dropPhotos([(await copy(Buffer.from("teste").toString("base64"), "imagens")).blobPath]);
   return moved;
 }
