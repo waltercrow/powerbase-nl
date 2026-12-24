@@ -64,6 +64,13 @@ O jogador é reconhecido pelo VEKN ID cadastrado pelo organizador. Quem não est
 - `/api/rotina-diaria`: a Vercel chama uma vez por dia, por volta das 8h (`vercel.json`). Manda os lembretes de cartas e de deck e exclui as contas com o prazo vencido. Para só a Vercel poder chamar, defina `CRON_SECRET` nas variáveis de ambiente.
 - `.github/workflows/testes.yml`: confere tipos, testes e falhas graves nas bibliotecas a cada pull request. O Dependabot abre um pull request por mês com as atualizações.
 
+## Serviços opcionais
+
+Sem as variáveis abaixo, o site funciona igual, só sem o serviço.
+
+- **Fotos no Vercel Blob:** crie um Blob **privado** em Storage, no projeto da Vercel, e ligue ao projeto. As variáveis entram sozinhas. As fotos novas vão para lá e as antigas passam aos poucos, na rotina diária.
+- **Aviso de erros no Sentry:** defina `NEXT_PUBLIC_SENTRY_DSN`. O aviso sai sem cookies, cabeçalhos, e-mails, chaves dos links nem valores enviados ao banco.
+
 ## Estrutura
 
 - `src/app`: páginas e ações (Next.js, App Router)

@@ -1,5 +1,6 @@
 import { todayIso } from "@/lib/dates";
 import { purgeExpiredDeletions } from "@/lib/deletion";
+import { movePhotosToBlob } from "@/lib/photoStore";
 import { remindCards, remindDecks } from "@/lib/reminders";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Não autorizado", { status: 401 });
   const today = todayIso();
-  const jobs = { cartas: () => remindCards(today), decks: () => remindDecks(today), contas: () => purgeExpiredDeletions() };
+  const jobs = { cartas: () => remindCards(today), decks: () => remindDecks(today), contas: () => purgeExpiredDeletions(), fotos: () => movePhotosToBlob() };
   let failed = false;
   // Uma tarefa com erro não impede as outras, mas a chamada termina em erro para aparecer no painel da Vercel.
   for (const [name, job] of Object.entries(jobs)) {

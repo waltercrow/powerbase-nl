@@ -7,6 +7,7 @@ import { getDb, schema } from "@/db";
 import { logAction } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
 import { notify } from "@/lib/notify";
+import { storePhoto } from "@/lib/photoStore";
 import { FORUM_CATEGORIES } from "@/lib/community";
 import type { ActionState } from "./state";
 
@@ -21,7 +22,7 @@ export async function uploadImage(base64: string, width: number, height: number)
   const db = await getDb();
   const [row] = await db
     .insert(schema.uploads)
-    .values({ playerId: me.id, data: bytes.toString("base64"), width: Math.round(width) || 0, height: Math.round(height) || 0 })
+    .values({ playerId: me.id, ...(await storePhoto(bytes, "imagens")), width: Math.round(width) || 0, height: Math.round(height) || 0 })
     .returning({ id: schema.uploads.id });
   return { id: row.id };
 }

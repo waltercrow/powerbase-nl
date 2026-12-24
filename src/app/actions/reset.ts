@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { inArray, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { logAction } from "@/lib/audit";
+import { dropPhotos } from "@/lib/photoStore";
 import { requireOrganizer } from "@/lib/auth";
 
 /**
@@ -43,7 +44,8 @@ export async function resetTestData(formData: FormData) {
   await db.delete(schema.moments);
   await db.delete(schema.retroVotes);
   await db.delete(schema.predictions);
-  await db.delete(schema.uploads);
+  const images = await db.delete(schema.uploads).returning({ blobPath: schema.uploads.blobPath });
+  await dropPhotos(images.map((i) => i.blobPath));
   await db.update(schema.players).set({ featuredAward: null, yearGoal: null }).where(ne(schema.players.id, 0));
   if (removeIds.length) await db.delete(schema.players).where(inArray(schema.players.id, removeIds));
   await logAction(

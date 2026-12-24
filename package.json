@@ -14,8 +14,10 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@sentry/nextjs": "^11.29.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
+    "@vercel/blob": "^3.0.1",
     "drizzle-orm": "^0.45.4",
     "firebase": "^13.5.1",
     "jose": "^6.3.1",
