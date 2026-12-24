@@ -334,9 +334,9 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
               return (
                 <tr key={p.id} className={r ? "played" : undefined}>
                   <td>{p.name}</td>
-                  <td className="num" data-label="Mesas"><input className="small" name={`tables_${p.id}`} inputMode="numeric" defaultValue={r?.result.tables ?? ""} /></td>
-                  <td className="num" data-label="VP"><input className="small" name={`vp_${p.id}`} inputMode="decimal" defaultValue={r ? String(r.result.vp).replace(".", ",") : ""} /></td>
-                  <td className="num" data-label="GW"><input className="small" name={`gw_${p.id}`} inputMode="numeric" defaultValue={r?.result.gw ?? ""} /></td>
+                  <td className="num" data-label="Mesas"><input className="small" name={`tables_${p.id}`} aria-label={`Mesas de ${p.name}`} inputMode="numeric" defaultValue={r?.result.tables ?? ""} /></td>
+                  <td className="num" data-label="VP"><input className="small" name={`vp_${p.id}`} aria-label={`VP de ${p.name}`} inputMode="decimal" defaultValue={r ? String(r.result.vp).replace(".", ",") : ""} /></td>
+                  <td className="num" data-label="GW"><input className="small" name={`gw_${p.id}`} aria-label={`GW de ${p.name}`} inputMode="numeric" defaultValue={r?.result.gw ?? ""} /></td>
                   <td className="num dim" data-label="TP">{r?.result.tp ? String(r.result.tp).replace(".", ",") : "—"}</td>
                   <td className="dy-deck">{r?.deckName ?? <span className="muted">{r ? "deck pendente" : ""}</span>}</td>
                 </tr>
