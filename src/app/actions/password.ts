@@ -120,7 +120,7 @@ export async function startAuthenticator(): Promise<Setup> {
 /** Manda o código que confirma o e-mail escolhido como segundo fator. */
 export async function startEmail(address: string): Promise<AccessResult> {
   const player = await requirePlayer();
-  if (!mailEnabled()) return { error: "O e-mail ainda não está disponível. Use o aplicativo autenticador." };
+  if (!(await mailEnabled())) return { error: "O e-mail ainda não está disponível. Use o aplicativo autenticador." };
   if (await needsConfirmation(player.id)) return { confirm: true };
   const parsed = z.email().max(200).safeParse(String(address).trim().toLowerCase());
   if (!parsed.success) return { error: "Confira o e-mail digitado." };

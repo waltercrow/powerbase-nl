@@ -1,8 +1,10 @@
-import { asc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { asc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { archonConfig, sessionSecret } from "@/lib/env";
+import { mailEnabled } from "@/lib/mail";
 import { unseal } from "@/lib/secrets";
 import { AccessRequests, type AccessRequestRow } from "./AccessRequests";
 import { photoVersions } from "@/lib/queries";
@@ -25,7 +27,7 @@ export default async function CadastroJogadoresPage() {
     db.selectDistinct({ playerId: schema.passkeys.playerId }).from(schema.passkeys),
     db.select({ playerId: schema.passwordLogins.playerId }).from(schema.passwordLogins),
   ]);
-  const requests = await db.select().from(schema.accessRequests).orderBy(asc(schema.accessRequests.createdAt));
+  const requests = await db.select().from(schema.accessRequests).where(isNull(schema.accessRequests.approvedAt)).orderBy(asc(schema.accessRequests.createdAt));
   const stats = new Map<number, { days: number; last: string | null }>();
   for (const r of rows) {
     const s = stats.get(r.playerId) ?? { days: 0, last: null };
@@ -54,7 +56,8 @@ export default async function CadastroJogadoresPage() {
   const pending: AccessRequestRow[] = requests.map((r) => ({
     id: r.id,
     name: r.name,
-    email: unseal(r.email, sessionSecret()),
+    email: r.email ? unseal(r.email, sessionSecret()) : null,
+    matchCode: r.matchCode,
     isNew: r.playerId == null,
     hasAccess: r.playerId != null && (own.has(r.playerId) || players.some((p) => p.id === r.playerId && p.emailHash != null)),
     when: r.createdAt.toLocaleDateString("pt-BR", { day: "numeric", month: "short", timeZone: "America/Sao_Paulo" }),
@@ -71,6 +74,14 @@ export default async function CadastroJogadoresPage() {
           </p>
         </div>
       </div>
+      {!(await mailEnabled()) && (
+        <Link href="/minha-conta/acesso#email-do-site" className="notice">
+          <span>
+            <strong>Ligue o e-mail do site.</strong> Com ele, cada jogador recupera o próprio acesso, sem depender de você.
+          </span>
+          <span className="arrow">→</span>
+        </Link>
+      )}
       <AccessRequests rows={pending} />
       <PlayersAdmin players={list} me={me.id} year={year} archon={archonConfig() != null} />
     </>
