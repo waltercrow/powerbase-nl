@@ -2350,8 +2350,6 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .pk-codes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 20px; font-family: ui-monospace, monospace; font-size: 17px; letter-spacing: .06em; }
 .pk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-.pk-login .note { margin-bottom: 0; }
-.pw-login { margin-top: 14px; }
 .guest.pw-login label + label { margin-top: 14px; }
 .guest.pw-login label { display: block; }
 .guest.pw-login input:not([name="totp"]) { letter-spacing: normal; font-family: inherit; }
@@ -2374,4 +2372,25 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .fb-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; background: #fff; color: #1f1f1f; font-weight: 600; border: 1px solid #747775; }
 .fb form { margin: 0; }
 .fb form input { width: 100%; }
-.fb-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fb-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; }
+.fb-links .linklike { padding: 8px 0; font-size: 14px; }
+.fb .login-or { margin: 6px 0; }
+.fb .note { margin: 4px 0 0; }
+.fb-submit { width: 100%; padding: 13px; font-weight: 600; }
+.fb-pass { position: relative; }
+.fb .fb-pass input { padding-right: 96px; }
+.fb-pass button { position: absolute; right: 4px; bottom: 4px; top: 10px; padding: 0 12px; background: none; border: 0; box-shadow: none; color: var(--dim); font-size: 13px; }
+.fb-pass button:hover { color: var(--text); }
+.login .fb-submit { background: linear-gradient(180deg, var(--l-blood-hi), var(--l-blood)); color: #fff; box-shadow: inset 0 1px 0 #ffffff26, 0 6px 22px #8a0f1d55; }
+.login .fb-submit:hover { filter: brightness(1.12); }
+.login-others { display: grid; gap: 16px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--l-line); }
+.login-others summary { padding: 6px 0; color: var(--l-dim); font-size: 14px; cursor: pointer; }
+.login-others summary:hover { color: var(--l-text); }
+.login-others .guest { margin-top: 12px; padding: 14px; }
+/* No meio de um passo, como confirmar o e-mail, as outras formas de entrar só distraem. */
+.login-box:has(.fb-focus) :is(.login-others, .login-recover, .sub) { display: none; }
+@media (max-width: 860px) {
+  .login-pitch .ornament, .login-pitch .nod { display: none; }
+  .login-pitch { margin-top: 24px; }
+  .login-hero { padding-bottom: 8px; }
+}
