@@ -14,15 +14,17 @@ export async function GET(req: Request) {
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Não autorizado", { status: 401 });
   const today = todayIso();
   const jobs = { cartas: () => remindCards(today), decks: () => remindDecks(today), contas: () => purgeExpiredDeletions(), fotos: () => movePhotosToBlob() };
+  const done: Record<string, number | string> = {};
   let failed = false;
   // Uma tarefa com erro não impede as outras, mas a chamada termina em erro para aparecer no painel da Vercel.
   for (const [name, job] of Object.entries(jobs)) {
     try {
-      await job();
+      done[name] = await job();
     } catch (e) {
       failed = true;
+      done[name] = "erro";
       console.error(`Rotina diária, ${name}:`, e);
     }
   }
-  return Response.json({ ok: !failed }, { status: failed ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ok: !failed, ...done }, { status: failed ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }
