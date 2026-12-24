@@ -62,6 +62,12 @@ export async function endSession() {
   (await cookies()).delete(COOKIE);
 }
 
+/** Há quantos segundos este aparelho provou quem é (login ou confirmação com a chave de acesso). */
+export async function sessionAge(): Promise<number> {
+  const payload = await verifyToken<{ pid?: number; iat?: number }>((await cookies()).get(COOKIE)?.value);
+  return payload?.pid && payload.iat ? Math.floor(Date.now() / 1000) - payload.iat : Infinity;
+}
+
 export async function currentPlayer(): Promise<Player | null> {
   const payload = await verifyToken<{ pid: number; sv?: number }>((await cookies()).get(COOKIE)?.value);
   if (!payload?.pid) return null;

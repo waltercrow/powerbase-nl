@@ -9,6 +9,7 @@ import { toggleAvailability } from "@/app/actions/calendar";
 import { ActionForm } from "@/components/ActionForm";
 import { getDb, schema } from "@/db";
 import { monthSummary, nearAchievements, rival } from "@/lib/accountStats";
+import { hasPasskey } from "@/lib/access";
 import { requirePlayer } from "@/lib/auth";
 import { awardCatalog } from "@/lib/awardCatalog";
 import { todayIso } from "@/lib/dates";
@@ -74,6 +75,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
     db.select().from(schema.tableSeats),
     db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions),
   ]);
+  const protectedAccount = await hasPasskey(player.id);
   const version = photos.get(player.id);
   const [theme, textSize] = ((await cookies()).get("pb_display")?.value ?? "escuro.normal").split(".");
   const h = await headers();
@@ -414,14 +416,20 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
 
             <section className="panel" id="dados">
               <h3>Seus dados e acesso</h3>
-              <details className="mc-code">
+              <p className="faint">
+                {protectedAccount
+                  ? "Sua conta usa chave de acesso: a digital, o rosto ou o PIN do aparelho."
+                  : "Crie uma chave de acesso para entrar com a digital, o rosto ou o PIN do aparelho, sem precisar de código."}
+              </p>
+              <p><Link className="btn-ghost" href="/minha-conta/acesso">{protectedAccount ? "Gerenciar chaves e recuperação" : "Criar chave de acesso"}</Link></p>
+              {!protectedAccount && <details className="mc-code">
                 <summary className="btn-ghost">Trocar meu código de acesso</summary>
                 <p className="faint">Escolha um código seu para entrar no site, no lugar do que o organizador passou. Pelo menos 10 caracteres, misturando letras e números. Não use a mesma senha de outros sites. Maiúsculas e minúsculas contam igual.</p>
                 <ActionForm action={changeOwnCode} submitLabel="Salvar código" className="mc-msg">
                   <input name="code" type="password" autoComplete="new-password" minLength={10} maxLength={40} placeholder="Novo código" required />
                   <input name="again" type="password" autoComplete="new-password" minLength={10} maxLength={40} placeholder="Repita o novo código" required />
                 </ActionForm>
-              </details>
+              </details>}
               <div className="mc-data">
                 <a className="btn-ghost" href="/minha-conta/dados.csv" download>Baixar meus dados (planilha)</a>
                 <form action={logoutEverywhere}>

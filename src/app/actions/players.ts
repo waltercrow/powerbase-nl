@@ -5,6 +5,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { logAction } from "@/lib/audit";
 import { requireOrganizer, requirePlayer } from "@/lib/auth";
+import { hasPasskey } from "@/lib/access";
 import { generateAccessCode, hashAccessCode } from "@/lib/codes";
 import { sessionSecret } from "@/lib/env";
 import { signToken } from "@/lib/session";
@@ -80,6 +81,7 @@ export async function updatePlayer(_prev: ActionState, formData: FormData): Prom
 export async function regenerateCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireOrganizer();
   const id = Number(formData.get("id"));
+  if (await hasPasskey(id)) return { error: "Esse jogador usa chave de acesso, que é mais segura que um código fixo. Se ele perdeu tudo, gere um link de acesso." };
   const code = generateAccessCode();
   const db = await getDb();
   await db

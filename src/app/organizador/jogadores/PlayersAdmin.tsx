@@ -13,6 +13,8 @@ export type AdminPlayer = {
   isOrganizer: boolean;
   active: boolean;
   archon: boolean;
+  /** Já criou chave de acesso: entra e recupera a conta sozinho. */
+  passkey: boolean;
   deletionRequestedAt: string | null;
   deletionOn: string | null;
   deleted: boolean;
@@ -25,6 +27,7 @@ export type AdminPlayer = {
 const FILTERS = [
   { key: "ativos", label: "Ativos", test: (p: AdminPlayer) => p.active },
   { key: "sem-vekn", label: "Sem VEKN ID", test: (p: AdminPlayer) => p.active && !p.veknId },
+  { key: "sem-chave", label: "Sem chave de acesso", test: (p: AdminPlayer) => p.active && !p.passkey },
   { key: "parados", label: "Sem jogar no ano", test: (p: AdminPlayer) => p.active && p.daysThisYear === 0 },
   { key: "organizadores", label: "Organizadores", test: (p: AdminPlayer) => p.isOrganizer },
   { key: "inativos", label: "Inativos", test: (p: AdminPlayer) => !p.active && !p.deleted },
@@ -61,7 +64,7 @@ function Share({ name, code, link, vekn }: { name: string; code?: string; link?:
   const text = vekn && code
     ? `Olá, ${first(name)}! Seu cadastro no Powerbase NL está pronto. Entre em ${site}/entrar e toque em "Entrar com VEKN ID", com a sua conta do Archon. Se der algum problema, use o código ${code}.`
     : link
-    ? `Olá, ${first(name)}! Toque neste link para entrar no Powerbase NL (vale por 7 dias): ${link}`
+    ? `Olá, ${first(name)}! Toque neste link para entrar no Powerbase NL (vale por 7 dias) e crie sua chave de acesso: ${link} Se abrir dentro do WhatsApp, escolha "Abrir no navegador".`
     : `Olá, ${first(name)}! Seu acesso ao Powerbase NL: entre em ${site}/entrar e use o código ${code}. Guarde o código, ele não aparece de novo.`;
   return (
     <div className="cj-share">
@@ -145,13 +148,13 @@ function AccessTools({ p }: { p: AdminPlayer }) {
   return (
     <div className="cj-access">
       <h4>Acesso</h4>
-      <p className="faint">O link é o jeito mais fácil: o jogador toca e já entra. O código novo substitui o antigo.</p>
+      <p className="faint">{p.passkey ? `${first(p.name)} usa chave de acesso e tem códigos de recuperação. Só gere um link se perdeu os dois.` : "O link é o jeito mais fácil: o jogador toca, entra e cria a chave de acesso. O código novo substitui o antigo."}</p>
       <div className="cj-access-actions">
         <form onSubmit={link.onSubmit}>
           <input type="hidden" name="id" value={p.id} />
           <button type="submit" disabled={link.pending || !p.active}>Gerar link de acesso (7 dias)</button>
         </form>
-        {!confirmCode ? (
+        {p.passkey ? null : !confirmCode ? (
           <button type="button" className="secondary" onClick={() => setConfirmCode(true)}>Gerar novo código</button>
         ) : (
           <form onSubmit={(e) => { code.onSubmit(e); setConfirmCode(false); }} className="cj-confirm">
@@ -280,6 +283,7 @@ export function PlayersAdmin({ players, me, year, archon }: { players: AdminPlay
                     </small>
                   </span>
                   <span className="cj-tags">
+                    {p.passkey && <span className="cj-tag ok">chave de acesso</span>}
                     {p.archon && <span className="cj-tag ok">Archon vinculado</span>}
                     {p.isOrganizer && <span className="cj-tag">organizador</span>}
                     {!p.active && !p.deleted && <span className="cj-tag muted">inativo</span>}

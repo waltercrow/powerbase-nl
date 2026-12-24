@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasPasskey } from "@/lib/access";
 import { requirePlayer } from "@/lib/auth";
 import { MONTHS, WEEKDAYS, capitalize, todayIso, weekday } from "@/lib/dates";
 import { deckChangeRequestRows, playerDecks, playerHistory } from "@/lib/queries";
@@ -12,10 +13,11 @@ const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).rep
 export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string; depois?: string }> }) {
   const player = await requirePlayer();
   const { ok, depois } = await searchParams;
-  const [history, decks, requests] = await Promise.all([
+  const [history, decks, requests, protectedAccount] = await Promise.all([
     playerHistory(player.id),
     playerDecks(player.id),
     deckChangeRequestRows({ playerId: player.id, status: "pendente" }),
+    hasPasskey(player.id),
   ]);
   const pendingByResult = new Map(requests.map((r) => [r.req.resultId, { id: r.req.id, toName: r.toName }]));
   const year = todayIso().slice(0, 4);
@@ -39,6 +41,15 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
           <p className="lb-sub">O organizador lança mesas, VP e GW. Aqui você diz com qual deck jogou em cada dia. Depois de confirmado, o deck fica travado.</p>
         </div>
       </div>
+
+      {!protectedAccount && (
+        <Link href="/minha-conta/acesso" className="notice">
+          <span>
+            <strong>Crie sua chave de acesso.</strong> Você passa a entrar com a digital, o rosto ou o PIN, sem precisar de código.
+          </span>
+          <span className="arrow">→</span>
+        </Link>
+      )}
 
       {ok === "preenchidos" && !depois && <p className="ok">Pronto, todos os dias estão com deck.</p>}
       {ok === "preenchidos" && depois && (

@@ -10,6 +10,7 @@ import { cardByName, cryptInfo } from "@/lib/cardInfo";
 import { CLANS } from "@/lib/clans";
 import { logAction } from "@/lib/audit";
 import { notifyOrganizers } from "@/lib/notify";
+import { hasPasskey } from "@/lib/access";
 import { endSession } from "@/lib/session";
 import { hashAccessCode, normalizeAccessCode } from "@/lib/codes";
 import { sessionSecret } from "@/lib/env";
@@ -113,6 +114,7 @@ export async function reportBug(_prev: ActionState, formData: FormData): Promise
  */
 export async function changeOwnCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const player = await requirePlayer();
+  if (await hasPasskey(player.id)) return { error: "Sua conta usa chave de acesso. Para emergências, use os códigos de recuperação." };
   const raw = String(formData.get("code") ?? "");
   const again = String(formData.get("again") ?? "");
   const code = normalizeAccessCode(raw);
