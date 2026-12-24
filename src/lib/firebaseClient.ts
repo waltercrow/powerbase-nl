@@ -58,6 +58,7 @@ const MESSAGES: Record<string, string> = {
   "auth/wrong-password": "E-mail ou senha não conferem.",
   "auth/user-not-found": "E-mail ou senha não conferem.",
   "auth/email-already-in-use": "Esse e-mail já tem login. Entre com o Google ou toque em Esqueci a senha.",
+  "auth/operation-not-allowed": "O login com e-mail e senha ainda não está ligado. Entre com o Google.",
   "auth/invalid-email": "Confira o e-mail digitado.",
   "auth/weak-password": "Escolha uma senha mais forte.",
   "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos.",
