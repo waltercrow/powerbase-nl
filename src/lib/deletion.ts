@@ -37,6 +37,8 @@ export async function purgeExpiredDeletions(now = new Date()) {
     await db.delete(schema.emailCodes).where(mine(schema.emailCodes));
     await db.delete(schema.accessRequests).where(mine(schema.accessRequests));
     await db.delete(schema.recoveryCodes).where(mine(schema.recoveryCodes));
+    await db.delete(schema.pushSubscriptions).where(mine(schema.pushSubscriptions));
+    await db.delete(schema.collection).where(mine(schema.collection));
     await db
       .update(schema.players)
       .set({
@@ -46,6 +48,7 @@ export async function purgeExpiredDeletions(now = new Date()) {
         accessCodeHash: null,
         email: null,
         emailHash: null,
+        firebaseUid: null,
         isOrganizer: false,
         active: false,
         bio: "",

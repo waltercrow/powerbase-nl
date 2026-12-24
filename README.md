@@ -59,6 +59,11 @@ O Firebase confere a senha ou a conta Google e manda os e-mails de confirmação
 
 O jogador é reconhecido pelo VEKN ID cadastrado pelo organizador. Quem não estiver cadastrado vê um aviso para procurar o organizador.
 
+## Rotina diária e testes automáticos
+
+- `/api/rotina-diaria`: a Vercel chama uma vez por dia, por volta das 8h (`vercel.json`). Manda os lembretes de cartas e de deck e exclui as contas com o prazo vencido. Para só a Vercel poder chamar, defina `CRON_SECRET` nas variáveis de ambiente.
+- `.github/workflows/testes.yml`: confere tipos, testes e falhas graves nas bibliotecas a cada pull request. O Dependabot abre um pull request por mês com as atualizações.
+
 ## Estrutura
 
 - `src/app`: páginas e ações (Next.js, App Router)
