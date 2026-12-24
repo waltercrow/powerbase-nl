@@ -29,7 +29,8 @@ export function SiteTour({ steps, firstName }: { steps: TourStep[]; firstName: s
     }
     const saved = localStorage.getItem(RUN);
     if (saved != null) setStep(Number(saved));
-    else if (!localStorage.getItem(DONE)) setInvite(true);
+    // Na tela da chave de acesso o convite espera: ele cobriria os códigos de recuperação no celular.
+    else if (!localStorage.getItem(DONE)) setInvite(!path.startsWith("/minha-conta/acesso"));
   }, [path, router, steps]);
 
   const current = step != null ? steps[step] : null;

@@ -3,13 +3,15 @@ import { ORGANIZER_CONTACT } from "@/lib/contact";
 import { archonConfig } from "@/lib/env";
 import { randomQuote } from "@/lib/quotes";
 import { currentPlayer } from "@/lib/session";
+import { PasswordLogin } from "./PasswordLogin";
+import { PasskeyLogin } from "./PasskeyLogin";
 import { GuestLogin } from "./GuestLogin";
 
 const ERRORS: Record<string, string> = {
   "nao-cadastrado": `Seu VEKN ID ainda não está ligado a um cadastro do playgroup. Entre com o código que você recebeu e vincule em Minha conta, ou procure ${ORGANIZER_CONTACT}.`,
   "falha-archon": "Não deu para concluir o login com o Archon. Tente de novo.",
   "estado-invalido": "O login expirou ou foi interrompido. Tente de novo.",
-  link: "Esse link de acesso expirou ou não vale mais. Peça um novo.",
+  link: "Esse link de acesso expirou ou não vale mais. Se você já criou a chave ou a senha, entre com ela ou com um código de recuperação.",
   negado: "Você cancelou o acesso no Archon.",
   exclusao: "Pedido de exclusão registrado. Se você não entrar no site nos próximos 30 dias, sua conta é excluída. Se entrar de novo, o pedido é cancelado.",
 };
@@ -54,6 +56,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             <>
               <p className="sub">Use sua conta da VEKN. Você não precisa criar senha aqui.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
+              <PasskeyLogin back={back} />
+              <div className="login-or">ou</div>
               <a className="btn-vekn" href="/api/auth/archon/start">
                 <CheckIcon />
                 Entrar com VEKN ID
@@ -63,14 +67,18 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
                 identificado. Pedimos só seu nome, país e VEKN ID.
               </p>
               <div className="login-or">ainda sem VEKN ID?</div>
-              <GuestLogin back={back} title="Entrar como convidado" hint="Use o código que o organizador te passou" startOpen={false} />
+              <GuestLogin back={back} title="Entrar como convidado" hint="Use o código do organizador ou um de recuperação" startOpen={false} />
+              <PasswordLogin back={back} />
               <p className="foot">Quando você tirar seu VEKN ID, seu histórico de convidado é vinculado à conta.</p>
             </>
           ) : (
             <>
-              <p className="sub">Use o código de acesso que o organizador te passou, ou o que você criou em Minha conta.</p>
+              <p className="sub">Com a chave de acesso ou a sua senha, você entra sem depender de ninguém.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
-              <GuestLogin back={back} title="Entrar com código" hint="Perdeu o código? Peça um novo ao organizador." startOpen />
+              <PasskeyLogin back={back} />
+              <div className="login-or">ou</div>
+              <GuestLogin back={back} title="Entrar com código" hint="O código do organizador ou um de recuperação" startOpen />
+              <PasswordLogin back={back} />
               <p className="foot">Em breve dá para entrar direto com seu VEKN ID.</p>
             </>
           )}

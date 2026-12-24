@@ -24,7 +24,7 @@ export function GuestLogin({ title, hint, startOpen, back = "" }: { title: strin
         <ActionForm action={loginWithCode} submitLabel="Entrar">
           {back && <input type="hidden" name="back" value={back} />}
           <label>
-            Código de acesso
+            Código de acesso ou de recuperação
             <input name="code" autoComplete="one-time-code" placeholder="XXXXX-XXXXX" required autoFocus={!startOpen} />
           </label>
           <label className="remember">

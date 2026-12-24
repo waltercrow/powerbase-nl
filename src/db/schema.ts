@@ -1,17 +1,4 @@
-import {
-  boolean,
-  date,
-  doublePrecision,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  primaryKey,
-  serial,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { DeckCard } from "@/lib/krcg";
 
 export const players = pgTable(
@@ -654,4 +641,92 @@ export const collection = pgTable(
     count: integer("count").notNull().default(1),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.cardName] })],
+);
+
+/** Chaves de acesso (passkeys) do jogador: entra com digital, rosto ou PIN do aparelho. Aqui só fica a parte pública. */
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    /** Id da credencial, em base64url. */
+    id: text("id").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** Chave pública (COSE), em base64url. */
+    publicKey: text("public_key").notNull(),
+    counter: bigint("counter", { mode: "number" }).notNull().default(0),
+    transports: text("transports").array().notNull().default([]),
+    /** Aparelho em que foi criada, para o jogador reconhecer na lista. */
+    label: text("label").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [index("passkeys_player_idx").on(t.playerId)],
+);
+
+/** Desafios do login por chave de acesso. Cada um vale uma vez e por poucos minutos. */
+export const webauthnChallenges = pgTable("webauthn_challenges", {
+  challenge: text("challenge").primaryKey(),
+  /** "entrar", "criar" ou "confirmar". */
+  kind: text("kind").notNull(),
+  playerId: integer("player_id").references(() => players.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+/** Códigos de recuperação: cada um abre a conta uma única vez. Guardados só como hash. */
+export const recoveryCodes = pgTable(
+  "recovery_codes",
+  {
+    hash: text("hash").primaryKey(),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("recovery_codes_player_idx").on(t.playerId)],
+);
+
+/** Tentativas erradas de entrar com código, por endereço de rede (guardado só como hash). */
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: serial("id").primaryKey(),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("login_attempts_ip_idx").on(t.ipHash, t.createdAt)],
+);
+
+/** Senha escolhida pelo jogador, sempre com um segundo fator: aplicativo autenticador ou e-mail (um dos dois). */
+export const passwordLogins = pgTable("password_logins", {
+  playerId: integer("player_id")
+    .primaryKey()
+    .references(() => players.id, { onDelete: "cascade" }),
+  /** scrypt: "sal.hash". */
+  passwordHash: text("password_hash").notNull(),
+  /** Segredo do autenticador, cifrado. */
+  totpSecret: text("totp_secret"),
+  /** E-mail confirmado que recebe os códigos, cifrado. */
+  email: text("email"),
+  /** Último intervalo de 30 segundos usado: um código não serve duas vezes. */
+  lastStep: integer("last_step").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Códigos de 6 números mandados por e-mail. Um por jogador e finalidade, guardado só como hash. */
+export const emailCodes = pgTable(
+  "email_codes",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** "entrar" ou "vincular" (confirmar o e-mail). */
+    kind: text("kind").notNull(),
+    hash: text("hash").notNull(),
+    /** E-mail que recebeu o código, cifrado. */
+    email: text("email").notNull(),
+    tries: integer("tries").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.kind] })],
 );

@@ -32,6 +32,10 @@ export async function purgeExpiredDeletions(now = new Date()) {
     await db.delete(schema.playerAwards).where(mine(schema.playerAwards));
     await db.delete(schema.deckChangeRequests).where(mine(schema.deckChangeRequests));
     await db.delete(schema.decks).where(mine(schema.decks));
+    await db.delete(schema.passkeys).where(mine(schema.passkeys));
+    await db.delete(schema.passwordLogins).where(mine(schema.passwordLogins));
+    await db.delete(schema.emailCodes).where(mine(schema.emailCodes));
+    await db.delete(schema.recoveryCodes).where(mine(schema.recoveryCodes));
     await db
       .update(schema.players)
       .set({
