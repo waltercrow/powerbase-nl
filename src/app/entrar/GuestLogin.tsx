@@ -4,7 +4,7 @@ import { useState } from "react";
 import { loginWithCode } from "@/app/actions/auth";
 import { ActionForm } from "@/components/ActionForm";
 
-/** Cartão "Entrar como convidado": o campo do código aparece ao clicar em "Tenho um código". */
+/** Entrar com um código: o campo aparece ao tocar em "Usar código". */
 export function GuestLogin({ title, hint, startOpen, back = "" }: { title: string; hint: string; startOpen: boolean; back?: string }) {
   const [open, setOpen] = useState(startOpen);
   return (
@@ -16,7 +16,7 @@ export function GuestLogin({ title, hint, startOpen, back = "" }: { title: strin
         </div>
         {!open && (
           <button type="button" className="btn-ghost" onClick={() => setOpen(true)}>
-            Tenho um código
+            Usar código
           </button>
         )}
       </div>

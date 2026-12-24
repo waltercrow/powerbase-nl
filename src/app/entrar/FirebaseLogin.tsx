@@ -16,8 +16,10 @@ export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back
   const client = useRef<Client | null>(null);
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<Step>("start");
-  const [mode, setMode] = useState<"google" | "enter" | "create" | "forgot">("google");
+  const [mode, setMode] = useState<"enter" | "create" | "forgot">("enter");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [idToken, setIdToken] = useState("");
   const [found, setFound] = useState<FirebaseResult>({});
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,14 @@ export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back
       setError(client.current!.explainFirebase(e));
       return undefined;
     }
+  }
+  function change(to: "enter" | "create" | "forgot") {
+    setStep("start");
+    setMode(to);
+    setPassword("");
+    setShow(false);
+    setError("");
+    setNote("");
   }
   const leave = () => window.location.assign(back || "/minha-conta/acesso");
 
@@ -83,7 +93,6 @@ export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back
         setMode("enter");
         return setNote(`Se ${email} tiver login, o link para criar outra senha chega em instantes. Veja também o spam.`);
       }
-      const password = String(data.get("password") ?? "");
       const broken = mode === "create" ? passwordRules(password, [email.split("@")[0]]).filter((r) => !r.ok) : [];
       if (broken.length) return setError(`A senha ainda não cumpre: ${broken.map((r) => r.label).join("; ")}.`);
       const token = await ask(() => fb.passwordToken(email, password, mode === "create"));
@@ -94,7 +103,7 @@ export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back
 
   if (step === "sent") {
     return (
-      <div className="fb" aria-live="polite">
+      <div className="fb fb-focus" aria-live="polite">
         <strong>Pedido enviado</strong>
         <p>O organizador só confere se é você, uma única vez. Depois que ele liberar, entre de novo por aqui, do mesmo jeito.</p>
       </div>
@@ -102,56 +111,80 @@ export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back
   }
   if (step === "codes") {
     return (
-      <div className="fb pk-codes" aria-live="polite">
+      <div className="fb fb-focus pk-codes" aria-live="polite">
         <strong>Guarde seus códigos de recuperação</strong>
         <p>Em um aparelho novo, pedimos a sua senha e um destes códigos. Cada um funciona uma vez e eles não aparecem de novo.</p>
         <ul>{found.codes!.map((c) => <li key={c}>{c}</li>)}</ul>
         {error && <p className="msg error" role="alert">{error}</p>}
-        <button type="button" disabled={busy} onClick={() => void run(() => enter(idToken))}>Já guardei</button>
+        <button type="button" className="fb-submit" disabled={busy} onClick={() => void run(() => enter(idToken))}>Já guardei</button>
       </div>
     );
   }
-  const form = step !== "start" || mode !== "google";
+  const start = step === "start";
+  const rules = passwordRules(password, [email.split("@")[0]]);
   return (
-    <div className="fb">
-      {step === "start" && <GoogleButton label="Entrar com Google" disabled={busy || !ready} onClick={() => void google()} />}
-      {form && (
-        <form onSubmit={submit} className="pw-form">
-          {step === "start" && (
-            <>
-              <label>Seu e-mail<input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required /></label>
-              {mode !== "forgot" && <label>{mode === "create" ? "Crie uma senha, com pelo menos 12 caracteres" : "Senha"}<input name="password" type="password" autoComplete={mode === "create" ? "new-password" : "current-password"} maxLength={200} required /></label>}
-            </>
-          )}
-          {step === "verify" && <p>Mandamos um link para {email}. Abra, confirme e volte para esta tela. Se não chegar, veja no spam.</p>}
-          {step === "second" && (
-            <>
-              <p>Este aparelho é novo. Confirme com um código de recuperação ou do autenticador.</p>
-              <label>Código<input name="code" autoComplete="one-time-code" autoCapitalize="characters" maxLength={40} required autoFocus /></label>
-            </>
-          )}
-          {step === "who" && (
-            <>
-              <p>E-mail confirmado. Ele ainda não está em nenhuma conta, então diga quem é você:</p>
-              <WhoFields players={players} />
-            </>
-          )}
-          <div className="pk-actions">
-            <button type="submit" disabled={busy || !ready}>
-              {busy ? "Aguarde…" : step === "verify" ? "Já confirmei" : step === "who" ? "Pedir acesso" : step === "second" || mode === "enter" ? "Entrar" : mode === "create" ? "Criar senha" : "Mandar link"}
-            </button>
-          </div>
-        </form>
+    <div className={start && mode === "enter" ? "fb" : "fb fb-focus"}>
+      {start && mode === "enter" && (
+        <>
+          <GoogleButton label="Entrar com Google" disabled={busy || !ready} onClick={() => void google()} />
+          <div className="login-or">ou com o seu e-mail</div>
+        </>
       )}
-      {error && <p className="msg error" role="alert">{error}</p>}
-      {note && <p className="msg ok" aria-live="polite">{note}</p>}
-      {step === "start" && (
-        <div className="fb-links">
-          {mode !== "enter" && <button type="button" className="linklike" onClick={() => setMode("enter")}>Entrar com outro e-mail</button>}
-          {mode !== "create" && mode !== "google" && <button type="button" className="linklike" onClick={() => setMode("create")}>Criar senha</button>}
-          {mode !== "forgot" && mode !== "google" && <button type="button" className="linklike" onClick={() => setMode("forgot")}>Esqueci a senha</button>}
+      {start && mode !== "enter" && (
+        <div>
+          <strong>{mode === "create" ? "Criar conta" : "Criar outra senha"}</strong>
+          <p className="note">{mode === "create" ? "Serve qualquer e-mail. Mandamos um link para confirmar que ele é seu." : "Mandamos um link para o seu e-mail. Por ele, você cria outra senha."}</p>
         </div>
       )}
+      <form onSubmit={submit} className="pw-form">
+        {start && (
+          <>
+            <label>E-mail<input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required /></label>
+            {mode !== "forgot" && (
+              <div>
+                <label htmlFor="fb-password">Senha</label>
+                <div className="fb-pass">
+                  <input id="fb-password" name="password" type={show ? "text" : "password"} autoComplete={mode === "create" ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} maxLength={200} required />
+                  <button type="button" aria-label={show ? "Esconder a senha" : "Mostrar a senha"} onClick={() => setShow(!show)}>{show ? "Esconder" : "Mostrar"}</button>
+                </div>
+              </div>
+            )}
+            {mode === "create" && (
+              <ul className="pw-rules">
+                {rules.map((r) => <li key={r.label} className={password && r.ok ? "ok" : ""}>{password && r.ok ? "✓" : "○"} {r.label}</li>)}
+              </ul>
+            )}
+          </>
+        )}
+        {step === "verify" && <p>Mandamos um link para {email}. Abra, confirme e volte para esta tela. Se não chegar, veja no spam.</p>}
+        {step === "second" && (
+          <>
+            <p>Este aparelho é novo. Confirme com um código de recuperação ou do autenticador.</p>
+            <label>Código<input name="code" autoComplete="one-time-code" autoCapitalize="characters" maxLength={40} required autoFocus /></label>
+          </>
+        )}
+        {step === "who" && (
+          <>
+            <p>E-mail confirmado. Ele ainda não está em nenhuma conta, então diga quem é você:</p>
+            <WhoFields players={players} />
+          </>
+        )}
+        <button type="submit" className="fb-submit" disabled={busy || !ready}>
+          {busy ? "Aguarde…" : step === "verify" ? "Já confirmei" : step === "who" ? "Pedir acesso" : step === "second" || mode === "enter" ? "Entrar" : mode === "create" ? "Criar conta" : "Mandar link"}
+        </button>
+      </form>
+      {error && <p className="msg error" role="alert">{error}</p>}
+      {note && <p className="msg ok" aria-live="polite">{note}</p>}
+      <div className="fb-links">
+        {start && mode === "enter" ? (
+          <>
+            <button type="button" className="linklike" onClick={() => change("create")}>Criar conta</button>
+            <button type="button" className="linklike" onClick={() => change("forgot")}>Esqueci a senha</button>
+          </>
+        ) : (
+          <button type="button" className="linklike" disabled={busy} onClick={() => change("enter")}>Voltar</button>
+        )}
+      </div>
     </div>
   );
 }

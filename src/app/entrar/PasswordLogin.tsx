@@ -34,8 +34,8 @@ export function PasswordLogin({ back }: { back: string }) {
     <div className="guest pw-login">
       <div className="guest-head">
         <div>
-          <strong>Entrar com senha</strong>
-          <span>A sua senha e um código de confirmação</span>
+          <strong>Senha antiga do site</strong>
+          <span>Com o VEKN ID ou o nome, e um código</span>
         </div>
         {!open && <button type="button" className="btn-ghost" onClick={() => setOpen(true)}>Usar senha</button>}
       </div>

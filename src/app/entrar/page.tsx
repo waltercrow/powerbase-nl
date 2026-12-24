@@ -37,12 +37,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   if (await currentPlayer()) redirect(back || "/meus-jogos");
   const archon = archonConfig();
   const quote = randomQuote();
-  const firebase = firebaseConfig && (
-    <>
-      <FirebaseLogin back={back} players={await playerOptions()} />
-      <div className="login-or">ou</div>
-    </>
-  );
+  // Quem veio de um link vencido entra com a chave ou o código, então essas opções já aparecem abertas.
+  const showOthers = !firebaseConfig || erro === "link";
 
   return (
     <div className="login">
@@ -73,40 +69,25 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       <section className="login-side">
         <div className="login-box">
           <h2>Entrar</h2>
-          {archon ? (
-            <>
-              <p className="sub">Use sua conta da VEKN. Você não precisa criar senha aqui.</p>
-              {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
-              {firebase}
-              <PasskeyLogin back={back} />
-              <div className="login-or">ou</div>
+          <p className="sub">{firebaseConfig ? "Use o Google ou o seu e-mail." : "Escolha como entrar."}</p>
+          {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
+          {firebaseConfig && <FirebaseLogin back={back} players={await playerOptions()} />}
+          <div className="login-others">
+            {archon && (
               <a className="btn-vekn" href="/api/auth/archon/start">
                 <CheckIcon />
                 Entrar com VEKN ID
               </a>
-              <p className="note">
-                Você será levado ao Archon (archon.vekn.net) para confirmar o acesso e voltará para cá já
-                identificado. Pedimos só seu nome, país e VEKN ID.
-              </p>
-              <div className="login-or">ainda sem VEKN ID?</div>
-              <GuestLogin back={back} title="Entrar como convidado" hint="Use o código do organizador ou um de recuperação" startOpen={false} />
-              <PasswordLogin back={back} />
-              <p className="foot">Quando você tirar seu VEKN ID, seu histórico de convidado é vinculado à conta.</p>
-            </>
-          ) : (
-            <>
-              <p className="sub">Com a chave de acesso ou a sua senha, você entra sem depender de ninguém.</p>
-              {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
-              {firebase}
+            )}
+            <details open={showOthers}>
+              <summary>Outras formas de entrar</summary>
               <PasskeyLogin back={back} />
-              <div className="login-or">ou</div>
-              <GuestLogin back={back} title="Entrar com código" hint="O código do organizador ou um de recuperação" startOpen />
+              <GuestLogin back={back} title="Código" hint="O do organizador ou um de recuperação" startOpen={false} />
               <PasswordLogin back={back} />
-              <p className="foot">Em breve dá para entrar direto com seu VEKN ID.</p>
-            </>
-          )}
+            </details>
+          </div>
           <p className="login-recover">
-            Perdeu o acesso ou é novo no grupo? <Link href="/entrar/recuperar">Recuperar ou pedir acesso</Link>
+            Sem e-mail ou sem acesso a ele? <Link href="/entrar/recuperar">Peça para entrar</Link>
           </p>
         </div>
       </section>

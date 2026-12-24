@@ -36,11 +36,14 @@ export function PasskeyLogin({ back }: { back: string }) {
     return <p className="note">Este navegador não usa chave de acesso. Se você abriu pelo WhatsApp ou Instagram, escolha “Abrir no navegador” no menu.</p>;
   }
   return (
-    <div className="pk-login">
-      <button type="button" className="btn-vekn" onClick={enter} disabled={busy}>
-        {busy ? "Aguardando o aparelho…" : "Entrar com chave de acesso"}
-      </button>
-      <p className="note">Usa a digital, o rosto ou o PIN do seu aparelho. Primeira vez? Entre com o código e crie a chave depois.</p>
+    <div className="guest">
+      <div className="guest-head">
+        <div>
+          <strong>Chave de acesso</strong>
+          <span>A digital, o rosto ou o PIN do aparelho</span>
+        </div>
+        <button type="button" className="btn-ghost" onClick={enter} disabled={busy}>{busy ? "Aguarde…" : "Usar chave"}</button>
+      </div>
       {error && <p className="msg error" role="alert">{error}</p>}
     </div>
   );
