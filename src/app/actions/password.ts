@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, lt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
@@ -18,6 +18,7 @@ import { securityNotice } from "@/lib/securityNotice";
 import { signToken, startSession, verifyToken } from "@/lib/session";
 import { setRecoveryEmail } from "@/lib/recovery";
 import { matchTotp, newTotpSecret, totpUri } from "@/lib/totp";
+import { spendTotp } from "@/lib/totpLogin";
 import type { AccessResult, SecondFactor } from "./state";
 
 const BLOCKED = "Muitas tentativas erradas. Espere 15 minutos, ou entre com a chave de acesso.";
@@ -28,20 +29,6 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 type Login = typeof schema.passwordLogins.$inferSelect;
 type Checked = { state: "ok" | "wrong" | "failed"; need?: undefined } | { state: "need"; need: AccessResult };
-
-/** O código do autenticador é gasto na mesma instrução que o aceita. */
-async function spendTotp(login: Login, code: string) {
-  const step = matchTotp(unseal(login.totpSecret!, sessionSecret()), code);
-  if (step == null) return false;
-  const db = await getDb();
-  const t = schema.passwordLogins;
-  const used = await db
-    .update(t)
-    .set({ lastStep: step })
-    .where(and(eq(t.playerId, login.playerId), lt(t.lastStep, step)))
-    .returning({ id: t.playerId });
-  return used.length > 0;
-}
 
 /** Confere a senha e depois o segundo fator. Sem código, diz qual falta (e manda o e-mail, se for o caso). */
 async function checkBoth(login: Login | null, password: string, code: string): Promise<Checked> {
@@ -120,7 +107,7 @@ export async function startAuthenticator(): Promise<Setup> {
 /** Manda o código que confirma o e-mail escolhido como segundo fator. */
 export async function startEmail(address: string): Promise<AccessResult> {
   const player = await requirePlayer();
-  if (!(await mailEnabled())) return { error: "O e-mail ainda não está disponível. Use o aplicativo autenticador." };
+  if (!mailEnabled()) return { error: "O e-mail ainda não está disponível. Use o aplicativo autenticador." };
   if (await needsConfirmation(player.id)) return { confirm: true };
   const parsed = z.email().max(200).safeParse(String(address).trim().toLowerCase());
   if (!parsed.success) return { error: "Confira o e-mail digitado." };

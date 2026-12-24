@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { networkTarget, recordAttempt } from "./access";
 import { sessionSecret } from "./env";
@@ -60,17 +60,17 @@ export async function takeRecoveryEmailCode(email: string, code: string): Promis
 }
 
 /** Guarda o e-mail já confirmado como caminho de volta para a conta. Falso se for de outra conta. */
-export async function setRecoveryEmail(playerId: number, email: string): Promise<boolean> {
+export async function setRecoveryEmail(playerId: number, email: string, firebaseUid?: string | null): Promise<boolean> {
   const hash = emailHash(email);
   const db = await getDb();
   const [other] = await db
     .select({ id: schema.players.id })
     .from(schema.players)
-    .where(and(eq(schema.players.emailHash, hash), ne(schema.players.id, playerId)));
+    .where(and(firebaseUid ? or(eq(schema.players.emailHash, hash), eq(schema.players.firebaseUid, firebaseUid)) : eq(schema.players.emailHash, hash), ne(schema.players.id, playerId)));
   if (other) return false;
   const [me] = await db.select({ hash: schema.players.emailHash }).from(schema.players).where(eq(schema.players.id, playerId));
   // O aviso sai antes da troca, para chegar também ao e-mail antigo.
   if (me?.hash && me.hash !== hash) await securityNotice(playerId, "O e-mail de recuperação da sua conta foi trocado. Se não foi você, saia de todos os aparelhos e avise o organizador.");
-  await db.update(schema.players).set({ email: seal(email, sessionSecret()), emailHash: hash }).where(eq(schema.players.id, playerId));
+  await db.update(schema.players).set({ email: seal(email, sessionSecret()), emailHash: hash, ...(firebaseUid ? { firebaseUid } : {}) }).where(eq(schema.players.id, playerId));
   return true;
 }

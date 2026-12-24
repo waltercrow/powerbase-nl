@@ -55,6 +55,7 @@ export function RecoverAccess({ players }: { players: PlayerOption[] }) {
   return (
     <section className="panel">
       <h3>Pelo seu e-mail</h3>
+      {step === "email" && <p>Serve qualquer um: Gmail, Outlook, Hotmail, Yahoo, iCloud ou outro.</p>}
       <form onSubmit={submit} className="pw-form">
         {step === "email" && <label>Seu e-mail<input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required autoFocus /></label>}
         {step === "code" && (

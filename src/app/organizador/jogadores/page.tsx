@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { asc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { archonConfig, sessionSecret } from "@/lib/env";
-import { mailEnabled } from "@/lib/mail";
 import { unseal } from "@/lib/secrets";
 import { AccessRequests, type AccessRequestRow } from "./AccessRequests";
 import { photoVersions } from "@/lib/queries";
@@ -74,14 +72,6 @@ export default async function CadastroJogadoresPage() {
           </p>
         </div>
       </div>
-      {!(await mailEnabled()) && (
-        <Link href="/minha-conta/acesso#email-do-site" className="notice">
-          <span>
-            <strong>Ligue o e-mail do site.</strong> Com ele, cada jogador recupera o próprio acesso, sem depender de você.
-          </span>
-          <span className="arrow">→</span>
-        </Link>
-      )}
       <AccessRequests rows={pending} />
       <PlayersAdmin players={list} me={me.id} year={year} archon={archonConfig() != null} />
     </>

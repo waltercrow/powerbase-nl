@@ -2370,4 +2370,8 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .login-recover { margin: 22px 0 0; font-size: 14px; color: var(--l-dim); }
 .login-recover a { color: var(--l-text); }
 .pk-number { margin: 0 0 16px; font-size: 44px; letter-spacing: .14em; font-family: ui-monospace, monospace; color: var(--gold); }
-.site-mail-steps { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+.fb { display: grid; gap: 12px; }
+.fb-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; background: #fff; color: #1f1f1f; font-weight: 600; border: 1px solid #747775; }
+.fb form { margin: 0; }
+.fb form input { width: 100%; }
+.fb-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }

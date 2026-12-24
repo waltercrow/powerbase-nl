@@ -246,6 +246,13 @@
       "when": 1798121714303,
       "tag": "0034_pedido_pelo_aparelho",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798123715399,
+      "tag": "0035_firebase",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isProtected } from "@/lib/access";
+import { firebaseConfig } from "@/lib/firebaseConfig";
 import { mailEnabled } from "@/lib/mail";
 import { requirePlayer } from "@/lib/auth";
 import { MONTHS, WEEKDAYS, capitalize, todayIso, weekday } from "@/lib/dates";
@@ -14,12 +15,11 @@ const tpFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).rep
 export default async function MeusJogosPage({ searchParams }: { searchParams: Promise<{ ok?: string; depois?: string }> }) {
   const player = await requirePlayer();
   const { ok, depois } = await searchParams;
-  const [history, decks, requests, protectedAccount, mailOn] = await Promise.all([
+  const [history, decks, requests, protectedAccount] = await Promise.all([
     playerHistory(player.id),
     playerDecks(player.id),
     deckChangeRequestRows({ playerId: player.id, status: "pendente" }),
     isProtected(player.id),
-    mailEnabled(),
   ]);
   const pendingByResult = new Map(requests.map((r) => [r.req.resultId, { id: r.req.id, toName: r.toName }]));
   const year = todayIso().slice(0, 4);
@@ -53,7 +53,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
         </Link>
       )}
 
-      {protectedAccount && !player.emailHash && mailOn && (
+      {protectedAccount && !player.emailHash && (mailEnabled() || firebaseConfig) && (
         <Link href="/minha-conta/acesso#email" className="notice">
           <span>
             <strong>Cadastre seu e-mail de recuperação.</strong> Com ele, você volta para a conta sozinho se perder o aparelho.

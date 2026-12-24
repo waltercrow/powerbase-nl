@@ -28,7 +28,7 @@ function readEmail(raw: string) {
 }
 
 export async function askRecoveryCode(address: string): Promise<AccessResult> {
-  if (!(await mailEnabled())) return { error: OFF };
+  if (!mailEnabled()) return { error: OFF };
   const email = readEmail(address);
   if (!email) return { error: "Confira o e-mail digitado." };
   const error = await sendRecoveryCode(email);
@@ -74,8 +74,6 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
 
 /** Pede acesso sem e-mail: o aparelho guarda um segredo e só ele entra depois que o organizador liberar. */
 export async function requestDeviceAccess(playerId: number | null, name: string): Promise<AccessResult & { matchCode?: string }> {
-  // Com o e-mail ligado, cada um se resolve por ele: não abre um segundo caminho.
-  if (await mailEnabled()) return { error: "Agora a recuperação é pelo e-mail. Recarregue a página." };
   const attempt = await recordAttempt(await networkTarget("pedido"), 10);
   if (!attempt.allowed) return { error: "Muitos pedidos nesta rede. Espere 15 minutos." };
   const who = await readWho(playerId, name);
@@ -117,13 +115,13 @@ export async function claimDeviceAccess(): Promise<{ state: "in" | "waiting" | "
 
 /** Quem confirmou o e-mail diz quem é. O organizador só confere, uma vez. */
 export async function requestAccess(token: string, playerId: number | null, name: string): Promise<AccessResult> {
-  const saved = await verifyToken<{ accessEmail?: string }>(String(token));
+  const saved = await verifyToken<{ accessEmail?: string; accessUid?: string }>(String(token));
   if (!saved?.accessEmail) return { error: "O pedido expirou. Comece de novo." };
   const hash = emailHash(saved.accessEmail);
   const db = await getDb();
   const who = await readWho(playerId, name);
   if ("error" in who) return who;
-  const values = { email: seal(saved.accessEmail, sessionSecret()), ...who, createdAt: new Date() };
+  const values = { email: seal(saved.accessEmail, sessionSecret()), ...who, firebaseUid: saved.accessUid ?? null, createdAt: new Date() };
   const [before] = await db.select({ id: schema.accessRequests.id }).from(schema.accessRequests).where(eq(schema.accessRequests.emailHash, hash));
   await db.insert(schema.accessRequests).values({ emailHash: hash, ...values }).onConflictDoUpdate({ target: schema.accessRequests.emailHash, set: values });
   if (!before) await notifyOrganizers(`${who.name} pediu acesso ao site. Confira se é a pessoa certa.`, "/organizador/jogadores#pedidos");
@@ -158,9 +156,9 @@ export async function decideAccess(_prev: ActionState, formData: FormData): Prom
   }
   const email = unseal(req.email, sessionSecret());
   if (req.playerId != null) {
-    if (!(await setRecoveryEmail(req.playerId, email))) return { error: "Esse e-mail já está em outra conta." };
+    if (!(await setRecoveryEmail(req.playerId, email, req.firebaseUid))) return { error: "Esse e-mail já está em outra conta." };
   } else {
-    const added = await db.insert(schema.players).values({ name: req.name, email: req.email, emailHash: req.emailHash }).onConflictDoNothing().returning({ id: schema.players.id });
+    const added = await db.insert(schema.players).values({ name: req.name, email: req.email, emailHash: req.emailHash, firebaseUid: req.firebaseUid }).onConflictDoNothing().returning({ id: schema.players.id });
     if (!added.length) return { error: "Esse e-mail já está em outra conta." };
     revalidatePath("/jogadores");
   }
@@ -168,7 +166,7 @@ export async function decideAccess(_prev: ActionState, formData: FormData): Prom
   const h = await headers();
   const { origin } = relyingParty(h.get("x-forwarded-host") ?? h.get("host") ?? "localhost", h.get("x-forwarded-proto"));
   const sent = await sendMail(email, "Seu acesso ao Powerbase NL foi liberado", `Olá, ${req.name.split(" ")[0]}! Seu acesso foi liberado.\n\nEntre em ${origin}/entrar/recuperar com este e-mail e crie a sua chave de acesso ou a sua senha.`);
-  return { message: `Acesso de ${req.name} liberado.${sent ? " O site avisou por e-mail." : " O e-mail de aviso falhou, mas a pessoa já pode entrar em Recuperar acesso."}` };
+  return { message: `Acesso de ${req.name} liberado.${sent ? " O site avisou por e-mail." : " Avise que já dá para entrar, com o mesmo e-mail."}` };
 }
 
 /** O próprio jogador cadastra ou troca o e-mail de recuperação, com o código que chegou nele. */
