@@ -15,6 +15,9 @@ const hmac = (text: string) => createHmac("sha256", sessionSecret()).update(text
 /** Para achar a conta pelo e-mail sem guardar o endereço aberto no banco. */
 export const emailHash = (email: string) => hmac(`endereco:${email}`);
 
+/** O aparelho que pediu acesso guarda o segredo; o banco, só o hash. */
+export const deviceHash = (secret: string) => hmac(`aparelho:${secret}`);
+
 /** Manda um código a um e-mail digitado por quem ainda não entrou. A resposta é igual tendo conta ou não. */
 export async function sendRecoveryCode(email: string): Promise<string | null> {
   const owner = emailHash(email);

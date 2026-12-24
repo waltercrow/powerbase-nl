@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { askRecoveryCode, recoverAccess, requestAccess, type RecoverResult } from "@/app/actions/recover";
+import { readWhoFields, WhoFields, type PlayerOption } from "./WhoFields";
 
-export function RecoverAccess() {
+export function RecoverAccess({ players }: { players: PlayerOption[] }) {
   const [step, setStep] = useState<"email" | "code" | "who" | "done">("email");
   const [email, setEmail] = useState("");
   const [found, setFound] = useState<RecoverResult | null>(null);
-  const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,7 +38,7 @@ export function RecoverAccess() {
       });
     }
     return void run(async () => {
-      const res = await requestAccess(found!.token!, who === "novo" ? null : Number(who), String(data.get("name") ?? ""));
+      const res = await requestAccess(found!.token!, ...readWhoFields(data));
       if (res.ok) setStep("done");
       else setError(res.error ?? "Não deu para mandar o pedido.");
     });
@@ -54,6 +54,7 @@ export function RecoverAccess() {
   }
   return (
     <section className="panel">
+      <h3>Pelo seu e-mail</h3>
       <form onSubmit={submit} className="pw-form">
         {step === "email" && <label>Seu e-mail<input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required autoFocus /></label>}
         {step === "code" && (
@@ -65,15 +66,7 @@ export function RecoverAccess() {
         {step === "who" && (
           <>
             <p>E-mail confirmado. Ele ainda não está em nenhuma conta, então diga quem é você:</p>
-            <label>
-              Jogador
-              <select value={who} onChange={(e) => setWho(e.target.value)} required>
-                <option value="" disabled>Escolha</option>
-                <option value="novo">Sou novo no grupo</option>
-                {found?.players?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </label>
-            {who === "novo" && <label>Nome e sobrenome<input name="name" autoComplete="name" minLength={2} maxLength={40} required /></label>}
+            <WhoFields players={players} />
           </>
         )}
         {error && <p className="msg error" role="alert">{error}</p>}

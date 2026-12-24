@@ -2367,3 +2367,5 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .pk-requests .danger { color: #ff7183; }
 .login-recover { margin: 22px 0 0; font-size: 14px; color: var(--l-dim); }
 .login-recover a { color: var(--l-text); }
+.pk-number { margin: 0 0 16px; font-size: 44px; letter-spacing: .14em; font-family: ui-monospace, monospace; color: var(--gold); }
+.site-mail-steps { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }

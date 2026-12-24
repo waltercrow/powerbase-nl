@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ORGANIZER_CONTACT } from "@/lib/contact";
-import { mailEnabled } from "@/lib/mail";
 import { archonConfig } from "@/lib/env";
 import { randomQuote } from "@/lib/quotes";
 import { currentPlayer } from "@/lib/session";
@@ -84,11 +83,9 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
               <p className="foot">Em breve dá para entrar direto com seu VEKN ID.</p>
             </>
           )}
-          {mailEnabled() && (
-            <p className="login-recover">
-              Perdeu o acesso ou é novo no grupo? <Link href="/entrar/recuperar">Resolva pelo seu e-mail</Link>
-            </p>
-          )}
+          <p className="login-recover">
+            Perdeu o acesso ou é novo no grupo? <Link href="/entrar/recuperar">Recuperar ou pedir acesso</Link>
+          </p>
         </div>
       </section>
     </div>

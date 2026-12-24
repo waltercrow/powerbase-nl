@@ -742,12 +742,17 @@ export const emailChallenges = pgTable("email_challenges", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
-/** Pedidos de acesso com e-mail já confirmado, à espera de o organizador reconhecer a pessoa. */
+/** Pedidos de acesso à espera de o organizador reconhecer a pessoa: por e-mail já confirmado ou pelo aparelho. */
 export const accessRequests = pgTable("access_requests", {
   id: serial("id").primaryKey(),
   /** Um pedido por e-mail. */
-  emailHash: text("email_hash").notNull().unique(),
-  email: text("email").notNull(),
+  emailHash: text("email_hash").unique(),
+  email: text("email"),
+  /** Pedido sem e-mail: hash do segredo guardado no aparelho que pediu. Só ele entra depois de liberado. */
+  deviceHash: text("device_hash").unique(),
+  /** Número que a pessoa vê e o organizador confere. */
+  matchCode: text("match_code"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
   /** Vazio para quem é novo no grupo. */
   playerId: integer("player_id").references(() => players.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
