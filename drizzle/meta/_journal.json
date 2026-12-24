@@ -225,6 +225,13 @@
       "when": 1798115739297,
       "tag": "0031_senha_com_autenticador",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798117046311,
+      "tag": "0032_segundo_fator_email",
+      "breakpoints": true
     }
   ]
 }

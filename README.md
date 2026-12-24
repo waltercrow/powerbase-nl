@@ -9,7 +9,8 @@ O organizador lança, a cada dia de jogo, as mesas, os VPs e os GWs de cada joga
 - **Jogadores**: o organizador cadastra nome e VEKN ID e gera um código de acesso para cada um.
 - **Login**: por código de acesso. O login com VEKN ID pelo [Archon](https://archon.vekn.net/) já está pronto e liga sozinho quando `ARCHON_CLIENT_ID` e `ARCHON_CLIENT_SECRET` forem configurados.
 - **Chave de acesso (passkey)**: o jogador entra com a digital, o rosto ou o PIN do aparelho. Ao criar a primeira, o código fixo deixa de valer e ele recebe 8 códigos de recuperação de uso único. O organizador só precisa mandar o primeiro acesso. A chave fica presa ao domínio do site: se o domínio mudar, cada um cria outra.
-- **Senha com autenticador**: alternativa à chave. O jogador escolhe a senha (12 caracteres ou mais, sem palavras comuns nem dados pessoais) e vincula um aplicativo autenticador. Pode trocar os dois em Minha conta. O segredo do autenticador é cifrado com `SESSION_SECRET`: trocar essa variável obriga todos a vincular de novo.
+- **Senha com segundo fator**: alternativa à chave. O jogador escolhe a senha (12 caracteres ou mais, sem palavras comuns nem dados pessoais) e confirma com um aplicativo autenticador ou um código por e-mail. Pode trocar os dois em Minha conta. O segredo do autenticador e o e-mail são cifrados com `SESSION_SECRET`: trocar essa variável obriga todos a vincular de novo.
+- **Organizadores** só abrem as telas de organização depois de criar a chave ou a senha.
 - **Dias de jogo**: data, local e, para cada jogador, mesas, VP (aceita meio ponto) e GW, com validação.
 - **Decks**: importação pelo [KRCG](https://api.krcg.org/docs) a partir de um link do VDB, Amaranth ou VTES Decks, ou da lista colada em texto. Reimportar o link cria uma nova versão só se a lista mudou.
 - **Leaderboard** por período, com mínimo de mesas opcional, e **página do jogador** com histórico e decklists.
@@ -40,6 +41,14 @@ npm run lint    # checagem de tipos
 3. Em Settings > Environment Variables, defina `SESSION_SECRET` (gere com `openssl rand -base64 32`), `APP_URL` (o endereço do site) e `SETUP_TOKEN`.
 4. Faça o deploy. O build aplica as migrações do banco antes de compilar (`vercel.json`).
 5. Abra `/setup`, crie o organizador e depois apague `SETUP_TOKEN`.
+
+## Códigos por e-mail (grátis)
+
+1. Crie uma conta Gmail só para o site e ligue a verificação em duas etapas.
+2. Gere uma senha de app em https://myaccount.google.com/apppasswords.
+3. Na Vercel, defina `SMTP_USER` (o endereço) e `SMTP_PASS` (a senha de app) e faça um novo deploy.
+
+Sem essas variáveis, a opção de e-mail não aparece.
 
 ## Login com VEKN ID (Archon)
 

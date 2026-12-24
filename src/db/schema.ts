@@ -696,7 +696,7 @@ export const loginAttempts = pgTable(
   (t) => [index("login_attempts_ip_idx").on(t.ipHash, t.createdAt)],
 );
 
-/** Senha escolhida pelo jogador, sempre junto com um aplicativo autenticador. */
+/** Senha escolhida pelo jogador, sempre com um segundo fator: aplicativo autenticador ou e-mail (um dos dois). */
 export const passwordLogins = pgTable("password_logins", {
   playerId: integer("player_id")
     .primaryKey()
@@ -704,9 +704,29 @@ export const passwordLogins = pgTable("password_logins", {
   /** scrypt: "sal.hash". */
   passwordHash: text("password_hash").notNull(),
   /** Segredo do autenticador, cifrado. */
-  totpSecret: text("totp_secret").notNull(),
+  totpSecret: text("totp_secret"),
+  /** E-mail confirmado que recebe os códigos, cifrado. */
+  email: text("email"),
   /** Último intervalo de 30 segundos usado: um código não serve duas vezes. */
   lastStep: integer("last_step").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Códigos de 6 números mandados por e-mail. Um por jogador e finalidade, guardado só como hash. */
+export const emailCodes = pgTable(
+  "email_codes",
+  {
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** "entrar" ou "vincular" (confirmar o e-mail). */
+    kind: text("kind").notNull(),
+    hash: text("hash").notNull(),
+    /** E-mail que recebeu o código, cifrado. */
+    email: text("email").notNull(),
+    tries: integer("tries").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.kind] })],
+);

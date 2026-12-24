@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { newRecoveryCodes, passkeyConfirm, passkeyConfirmOptions, passkeyCreate, passkeyCreateOptions, removePasskey } from "@/app/actions/passkeys";
 import { passwordConfirm } from "@/app/actions/password";
-import type { AccessResult as Result } from "@/app/actions/state";
+import type { AccessResult as Result, SecondFactor } from "@/app/actions/state";
 import { PasswordPanel } from "./PasswordPanel";
 
 type Action = () => Promise<Result>;
@@ -23,7 +23,7 @@ function explain(e: unknown) {
   return "O aparelho não conseguiu usar a chave de acesso. Confira se ele tem bloqueio de tela (PIN, digital ou rosto) e tente de novo.";
 }
 
-export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }: { keys: Key[]; codesLeft: number; hasPassword: boolean; username: string; personal: string[] }) {
+export function AccessKeys({ keys, codesLeft, factor, mail, username, personal }: { keys: Key[]; codesLeft: number; factor: SecondFactor | null; mail: boolean; username: string; personal: string[] }) {
   const [supported, setSupported] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +33,8 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
   // Ação à espera de a pessoa confirmar quem é com a senha.
   const [waiting, setWaiting] = useState<{ action: Action; done?: () => void } | null>(null);
   useEffect(() => setSupported(browserSupportsWebAuthn()), []);
+  // Senha já conferida na confirmação: falta o código do segundo fator.
+  const [asked, setAsked] = useState<Result | null>(null);
   // Erro, confirmação e códigos aparecem no topo; no celular, o botão que os causou fica bem mais embaixo.
   useEffect(() => {
     if (error || codes || waiting) window.scrollTo({ top: 0 });
@@ -43,7 +45,8 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
     setError("");
     try {
       let res = await action();
-      if (res.confirm && hasPassword) {
+      if (res.confirm && factor) {
+        setAsked(null);
         setWaiting({ action, done });
         setBusy(false);
         return;
@@ -73,7 +76,12 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
     const data = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
-    const res = await passwordConfirm(String(data.get("password") ?? ""), String(data.get("code") ?? "")).catch(() => ({ ok: undefined, error: "Sem conexão com o site. Tente de novo." }));
+    const res = await passwordConfirm(String(data.get("password") ?? ""), String(data.get("code") ?? "")).catch((): Result => ({ error: "Sem conexão com o site. Tente de novo." }));
+    if (res.need) {
+      setAsked(res);
+      setBusy(false);
+      return;
+    }
     if (!res.ok) {
       setError(res.error ?? "Não deu para confirmar.");
       setBusy(false);
@@ -94,10 +102,10 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
         <section className="panel pk-confirm">
           <h3>Confirme que é você</h3>
           <form onSubmit={confirm} className="pw-form">
-            <label>Senha atual<input name="password" type="password" autoComplete="current-password" required autoFocus /></label>
-            <label>Código do autenticador<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" required /></label>
+            <label>Senha atual<input name="password" type="password" autoComplete="current-password" required autoFocus readOnly={asked != null} /></label>
+            {asked && <label>{asked.need === "email" ? `Código enviado para ${asked.sentTo}` : "Código do autenticador"}<input name="code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" required /></label>}
             <div className="pk-actions">
-              <button type="submit" disabled={busy}>{busy ? "Conferindo…" : "Confirmar"}</button>
+              <button type="submit" disabled={busy}>{busy ? "Conferindo…" : asked ? "Confirmar" : "Continuar"}</button>
               <button type="button" className="secondary" onClick={() => setWaiting(null)}>Cancelar</button>
             </div>
           </form>
@@ -121,7 +129,7 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
         <h3>Chave de acesso</h3>
         {keys.length === 0 ? (
           <p>
-            {hasPassword ? "Crie uma chave para entrar com a digital, o rosto ou o PIN deste aparelho." : "É o jeito mais simples: você entra com a digital, o rosto ou o PIN deste aparelho. O código do organizador deixa de valer e você recebe 8 códigos de recuperação."}
+            {factor ? "Crie uma chave para entrar com a digital, o rosto ou o PIN deste aparelho." : "É o jeito mais simples: você entra com a digital, o rosto ou o PIN deste aparelho. O código do organizador deixa de valer e você recebe 8 códigos de recuperação."}
           </p>
         ) : (
           <ul className="pk-list">
@@ -152,9 +160,9 @@ export function AccessKeys({ keys, codesLeft, hasPassword, username, personal }:
         )}
       </section>
 
-      <PasswordPanel has={hasPassword} username={username} personal={personal} busy={busy} run={run} />
+      <PasswordPanel factor={factor} mail={mail} username={username} personal={personal} busy={busy} run={run} />
 
-      {(keys.length > 0 || hasPassword) && !codes && (
+      {(keys.length > 0 || factor) && !codes && (
         <section className="panel">
           <h3>Códigos de recuperação</h3>
           <p>{codesLeft === 0 ? "Você não tem mais nenhum. Gere novos agora." : `${codesLeft === 1 ? "Resta 1 código" : `Restam ${codesLeft} códigos`}. Gerar novos cancela os antigos.`}</p>

@@ -5,6 +5,7 @@ import { and, count, eq, gt, inArray, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { generateAccessCode, hashAccessCode } from "./codes";
 import { sessionSecret } from "./env";
+import { securityNotice } from "./securityNotice";
 import { sessionAge } from "./session";
 
 const WINDOW_MS = 15 * 60_000;
@@ -90,11 +91,10 @@ export async function takeRecoveryCode(code: string): Promise<number | null> {
     .returning({ playerId: schema.recoveryCodes.playerId });
   if (!used) return null;
   const left = await recoveryCodesLeft(used.playerId);
-  await db.insert(schema.notifications).values({
-    playerId: used.playerId,
-    text: `Entraram na sua conta com um código de recuperação. ${left === 1 ? "Resta 1 código" : `Restam ${left} códigos`}. Se não foi você, remova as chaves que não reconhece e saia de todos os aparelhos.`,
-    href: "/minha-conta/acesso",
-  });
+  await securityNotice(
+    used.playerId,
+    `Entraram na sua conta com um código de recuperação. ${left === 1 ? "Resta 1 código" : `Restam ${left} códigos`}. Se não foi você, remova as chaves que não reconhece e saia de todos os aparelhos.`,
+  );
   return used.playerId;
 }
 

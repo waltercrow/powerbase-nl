@@ -45,7 +45,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
       {!protectedAccount && (
         <Link href="/minha-conta/acesso" className="notice">
           <span>
-            <strong>Escolha como entrar.</strong> Use a digital, o rosto ou o PIN, ou crie uma senha sua com autenticador, sem precisar de código.
+            <strong>Escolha como entrar.</strong> Use a digital, o rosto ou o PIN, ou crie uma senha sua, sem precisar de código.
           </span>
           <span className="arrow">→</span>
         </Link>

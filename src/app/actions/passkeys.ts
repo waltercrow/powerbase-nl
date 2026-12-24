@@ -16,6 +16,7 @@ import { isProtected, issueRecoveryCodes, needsConfirmation, ownMethods, protect
 import { logAction } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
 import { deviceLabel, relyingParty } from "@/lib/rp";
+import { securityNotice } from "@/lib/securityNotice";
 import { startSession } from "@/lib/session";
 import type { AccessResult } from "./state";
 
@@ -190,11 +191,7 @@ export async function passkeyCreate(response: RegistrationResponseJSON): Promise
   if (!saved) return { error: "Essa chave já está cadastrada." };
 
   const codes = first ? await protectAccount(player.id) : undefined;
-  await db.insert(schema.notifications).values({
-    playerId: player.id,
-    text: `Nova chave de acesso criada (${label}). Se não foi você, remova a chave e saia de todos os aparelhos.`,
-    href: "/minha-conta/acesso",
-  });
+  await securityNotice(player.id, `Nova chave de acesso criada (${label}). Se não foi você, remova a chave e saia de todos os aparelhos.`);
   await logAction(player.id, "conta.chave", `criou uma chave de acesso (${label})`);
   revalidatePath("/minha-conta/acesso");
   return { ok: true, codes };

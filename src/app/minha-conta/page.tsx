@@ -419,7 +419,7 @@ export default async function MinhaContaPage({ searchParams }: { searchParams: P
               <p className="faint">
                 {protectedAccount
                   ? "Sua conta está protegida: você entra e recupera o acesso sem o organizador."
-                  : "Troque o código do organizador por uma chave de acesso (digital, rosto ou PIN) ou por uma senha sua com autenticador."}
+                  : "Troque o código do organizador por uma chave de acesso (digital, rosto ou PIN) ou por uma senha sua com segundo fator."}
               </p>
               <p><Link className="btn-ghost" href="/minha-conta/acesso">{protectedAccount ? "Gerenciar chaves, senha e recuperação" : "Escolher como entrar"}</Link></p>
               <div className="mc-data">
