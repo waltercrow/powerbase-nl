@@ -1,0 +1,27 @@
+import { todayIso } from "@/lib/dates";
+import { purgeExpiredDeletions } from "@/lib/deletion";
+import { remindCards, remindDecks } from "@/lib/reminders";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Rotina que a Vercel chama uma vez por dia, por volta das 8h (vercel.json).
+ * Pode rodar de novo sem repetir nada, então não depende de segredo; com CRON_SECRET definido, só a Vercel consegue chamar.
+ */
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Não autorizado", { status: 401 });
+  const today = todayIso();
+  const jobs = { cartas: () => remindCards(today), decks: () => remindDecks(today), contas: () => purgeExpiredDeletions() };
+  let failed = false;
+  // Uma tarefa com erro não impede as outras, mas a chamada termina em erro para aparecer no painel da Vercel.
+  for (const [name, job] of Object.entries(jobs)) {
+    try {
+      await job();
+    } catch (e) {
+      failed = true;
+      console.error(`Rotina diária, ${name}:`, e);
+    }
+  }
+  return Response.json({ ok: !failed }, { status: failed ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+}
