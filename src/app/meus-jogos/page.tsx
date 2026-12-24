@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isProtected } from "@/lib/access";
+import { mailEnabled } from "@/lib/mail";
 import { requirePlayer } from "@/lib/auth";
 import { MONTHS, WEEKDAYS, capitalize, todayIso, weekday } from "@/lib/dates";
 import { deckChangeRequestRows, playerDecks, playerHistory } from "@/lib/queries";
@@ -46,6 +47,15 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
         <Link href="/minha-conta/acesso" className="notice">
           <span>
             <strong>Escolha como entrar.</strong> Use a digital, o rosto ou o PIN, ou crie uma senha sua, sem precisar de código.
+          </span>
+          <span className="arrow">→</span>
+        </Link>
+      )}
+
+      {protectedAccount && !player.emailHash && mailEnabled() && (
+        <Link href="/minha-conta/acesso#email" className="notice">
+          <span>
+            <strong>Cadastre seu e-mail de recuperação.</strong> Com ele, você volta para a conta sozinho se perder o aparelho.
           </span>
           <span className="arrow">→</span>
         </Link>

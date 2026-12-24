@@ -16,6 +16,7 @@ import { PASSWORD_MAX, passwordRules } from "@/lib/password";
 import { checkPassword, hashPassword, seal, unseal } from "@/lib/secrets";
 import { securityNotice } from "@/lib/securityNotice";
 import { signToken, startSession, verifyToken } from "@/lib/session";
+import { setRecoveryEmail } from "@/lib/recovery";
 import { matchTotp, newTotpSecret, totpUri } from "@/lib/totp";
 import type { AccessResult, SecondFactor } from "./state";
 
@@ -134,6 +135,8 @@ async function readFactor(player: Player, input: FactorInput) {
   if (input.kind === "email") {
     const email = await takeEmailCode("vincular", player.id, String(input.code));
     if (!email) return { error: "O código do e-mail não confere ou expirou. Peça outro." };
+    // O mesmo e-mail já serve para recuperar a conta, se ainda não houver um.
+    if (!player.emailHash) await setRecoveryEmail(player.id, email);
     return { set: { email: seal(email, sessionSecret()), totpSecret: null, lastStep: 0 } };
   }
   const saved = await verifyToken<{ totpSetup?: string; totpFor?: number }>(String(input.token));

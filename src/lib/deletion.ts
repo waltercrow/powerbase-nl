@@ -35,6 +35,7 @@ export async function purgeExpiredDeletions(now = new Date()) {
     await db.delete(schema.passkeys).where(mine(schema.passkeys));
     await db.delete(schema.passwordLogins).where(mine(schema.passwordLogins));
     await db.delete(schema.emailCodes).where(mine(schema.emailCodes));
+    await db.delete(schema.accessRequests).where(mine(schema.accessRequests));
     await db.delete(schema.recoveryCodes).where(mine(schema.recoveryCodes));
     await db
       .update(schema.players)
@@ -43,6 +44,8 @@ export async function purgeExpiredDeletions(now = new Date()) {
         veknId: null,
         archonUid: null,
         accessCodeHash: null,
+        email: null,
+        emailHash: null,
         isOrganizer: false,
         active: false,
         bio: "",

@@ -9,6 +9,9 @@ export const players = pgTable(
     veknId: text("vekn_id").unique(),
     archonUid: text("archon_uid").unique(),
     accessCodeHash: text("access_code_hash"),
+    /** E-mail de recuperação confirmado, cifrado; o hash serve para achar a conta por ele. */
+    email: text("email"),
+    emailHash: text("email_hash").unique(),
     isOrganizer: boolean("is_organizer").notNull().default(false),
     active: boolean("active").notNull().default(true),
     /** Frase curta que aparece no perfil. */
@@ -730,3 +733,23 @@ export const emailCodes = pgTable(
   },
   (t) => [primaryKey({ columns: [t.playerId, t.kind] })],
 );
+
+/** Códigos mandados a quem está recuperando ou pedindo acesso, antes de entrar. */
+export const emailChallenges = pgTable("email_challenges", {
+  emailHash: text("email_hash").primaryKey(),
+  codeHash: text("code_hash").notNull(),
+  tries: integer("tries").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+/** Pedidos de acesso com e-mail já confirmado, à espera de o organizador reconhecer a pessoa. */
+export const accessRequests = pgTable("access_requests", {
+  id: serial("id").primaryKey(),
+  /** Um pedido por e-mail. */
+  emailHash: text("email_hash").notNull().unique(),
+  email: text("email").notNull(),
+  /** Vazio para quem é novo no grupo. */
+  playerId: integer("player_id").references(() => players.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

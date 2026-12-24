@@ -39,14 +39,18 @@ export async function protectAccount(playerId: number) {
   return codes;
 }
 
+/** Alvo de limite por rede, separado por finalidade. */
+export async function networkTarget(purpose: string) {
+  const h = await headers();
+  return `${purpose}:${h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local"}`;
+}
+
 /**
  * Conta a tentativa antes de conferir, para tentativas simultâneas não furarem o limite.
  * Sem `target`, o limite é por rede; com ele, por conta.
  */
 export async function recordAttempt(target?: string, max = MAX_FAILURES) {
-  const h = await headers();
-  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  const ipHash = createHmac("sha256", sessionSecret()).update(target ?? `ip:${ip}`).digest("hex");
+  const ipHash = createHmac("sha256", sessionSecret()).update(target ?? (await networkTarget("ip"))).digest("hex");
   const since = new Date(Date.now() - WINDOW_MS);
   const db = await getDb();
   await db.delete(schema.loginAttempts).where(lt(schema.loginAttempts.createdAt, since));

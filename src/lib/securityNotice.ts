@@ -10,8 +10,11 @@ import { unseal } from "./secrets";
 export async function securityNotice(playerId: number, text: string) {
   const db = await getDb();
   await db.insert(schema.notifications).values({ playerId, text, href: "/minha-conta/acesso" });
-  const [login] = await db.select({ email: schema.passwordLogins.email }).from(schema.passwordLogins).where(eq(schema.passwordLogins.playerId, playerId));
-  if (!login?.email) return;
-  const email = unseal(login.email, sessionSecret());
-  after(() => sendMail(email, "Mudança no acesso à sua conta do Powerbase NL", text));
+  const [row] = await db
+    .select({ recovery: schema.players.email, factor: schema.passwordLogins.email })
+    .from(schema.players)
+    .leftJoin(schema.passwordLogins, eq(schema.passwordLogins.playerId, schema.players.id))
+    .where(eq(schema.players.id, playerId));
+  const emails = new Set([row?.recovery, row?.factor].filter((e) => e != null).map((e) => unseal(e, sessionSecret())));
+  for (const email of emails) after(() => sendMail(email, "Mudança no acesso à sua conta do Powerbase NL", text));
 }

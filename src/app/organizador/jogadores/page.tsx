@@ -2,7 +2,9 @@ import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireOrganizer } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
-import { archonConfig } from "@/lib/env";
+import { archonConfig, sessionSecret } from "@/lib/env";
+import { unseal } from "@/lib/secrets";
+import { AccessRequests, type AccessRequestRow } from "./AccessRequests";
 import { photoVersions } from "@/lib/queries";
 import { deletionDate } from "@/lib/deletion";
 import { PlayersAdmin, type AdminPlayer } from "./PlayersAdmin";
@@ -23,6 +25,7 @@ export default async function CadastroJogadoresPage() {
     db.selectDistinct({ playerId: schema.passkeys.playerId }).from(schema.passkeys),
     db.select({ playerId: schema.passwordLogins.playerId }).from(schema.passwordLogins),
   ]);
+  const requests = await db.select().from(schema.accessRequests).orderBy(asc(schema.accessRequests.createdAt));
   const stats = new Map<number, { days: number; last: string | null }>();
   for (const r of rows) {
     const s = stats.get(r.playerId) ?? { days: 0, last: null };
@@ -48,6 +51,15 @@ export default async function CadastroJogadoresPage() {
     photo: photos.get(p.id),
   }));
 
+  const pending: AccessRequestRow[] = requests.map((r) => ({
+    id: r.id,
+    name: r.name,
+    email: unseal(r.email, sessionSecret()),
+    isNew: r.playerId == null,
+    hasAccess: r.playerId != null && (own.has(r.playerId) || players.some((p) => p.id === r.playerId && p.emailHash != null)),
+    when: r.createdAt.toLocaleDateString("pt-BR", { day: "numeric", month: "short", timeZone: "America/Sao_Paulo" }),
+  }));
+
   return (
     <>
       <div className="cj-head">
@@ -59,6 +71,7 @@ export default async function CadastroJogadoresPage() {
           </p>
         </div>
       </div>
+      <AccessRequests rows={pending} />
       <PlayersAdmin players={list} me={me.id} year={year} archon={archonConfig() != null} />
     </>
   );
