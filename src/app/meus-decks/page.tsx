@@ -176,7 +176,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
                   <summary>Renomear</summary>
                   <form action={renameDeck}>
                     <input type="hidden" name="deckId" value={selected.deck.id} />
-                    <input name="name" defaultValue={selected.deck.name} required maxLength={80} />
+                    <input name="name" aria-label="Nome do deck" defaultValue={selected.deck.name} required maxLength={80} />
                     <button type="submit">Salvar</button>
                   </form>
                 </details>
