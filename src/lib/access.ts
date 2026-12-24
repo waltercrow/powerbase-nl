@@ -85,13 +85,13 @@ export async function recoveryCodesLeft(playerId: number) {
   return n;
 }
 
-/** Gasta um código de recuperação. Apagar e ler na mesma instrução garante o uso único. */
-export async function takeRecoveryCode(code: string): Promise<number | null> {
+/** Gasta um código de recuperação; com `owner`, só se for dele. Apagar e ler na mesma instrução garante o uso único. */
+export async function takeRecoveryCode(code: string, owner?: number): Promise<number | null> {
   const db = await getDb();
   const active = db.select({ id: schema.players.id }).from(schema.players).where(eq(schema.players.active, true));
   const [used] = await db
     .delete(schema.recoveryCodes)
-    .where(and(eq(schema.recoveryCodes.hash, hashAccessCode(code, sessionSecret())), inArray(schema.recoveryCodes.playerId, active)))
+    .where(and(eq(schema.recoveryCodes.hash, hashAccessCode(code, sessionSecret())), inArray(schema.recoveryCodes.playerId, active), owner == null ? undefined : eq(schema.recoveryCodes.playerId, owner)))
     .returning({ playerId: schema.recoveryCodes.playerId });
   if (!used) return null;
   const left = await recoveryCodesLeft(used.playerId);

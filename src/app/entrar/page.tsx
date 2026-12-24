@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { and, asc, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
 import { ORGANIZER_CONTACT } from "@/lib/contact";
 import { archonConfig } from "@/lib/env";
 import { randomQuote } from "@/lib/quotes";
 import { currentPlayer } from "@/lib/session";
+import { firebaseConfig } from "@/lib/firebaseConfig";
+import { FirebaseLogin } from "./FirebaseLogin";
 import { PasswordLogin } from "./PasswordLogin";
 import { PasskeyLogin } from "./PasskeyLogin";
 import { GuestLogin } from "./GuestLogin";
@@ -17,12 +21,28 @@ const ERRORS: Record<string, string> = {
   exclusao: "Pedido de exclusão registrado. Se você não entrar no site nos próximos 30 dias, sua conta é excluída. Se entrar de novo, o pedido é cancelado.",
 };
 
+/** Para quem confirma um e-mail que ainda não está em nenhuma conta dizer quem é. */
+async function playerOptions() {
+  const db = await getDb();
+  return db
+    .select({ id: schema.players.id, name: schema.players.name })
+    .from(schema.players)
+    .where(and(eq(schema.players.active, true), eq(schema.players.isOrganizer, false)))
+    .orderBy(asc(schema.players.name));
+}
+
 export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ erro?: string; volta?: string }> }) {
   const { erro, volta } = await searchParams;
   const back = volta && /^\/(?!\/)[\w\-/?=&%.]*$/.test(volta) ? volta.slice(0, 300) : "";
   if (await currentPlayer()) redirect(back || "/meus-jogos");
   const archon = archonConfig();
   const quote = randomQuote();
+  const firebase = firebaseConfig && (
+    <>
+      <FirebaseLogin back={back} players={await playerOptions()} />
+      <div className="login-or">ou</div>
+    </>
+  );
 
   return (
     <div className="login">
@@ -57,6 +77,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             <>
               <p className="sub">Use sua conta da VEKN. Você não precisa criar senha aqui.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
+              {firebase}
               <PasskeyLogin back={back} />
               <div className="login-or">ou</div>
               <a className="btn-vekn" href="/api/auth/archon/start">
@@ -76,6 +97,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             <>
               <p className="sub">Com a chave de acesso ou a sua senha, você entra sem depender de ninguém.</p>
               {erro && <p className="msg error">{ERRORS[erro] ?? "Não foi possível entrar."}</p>}
+              {firebase}
               <PasskeyLogin back={back} />
               <div className="login-or">ou</div>
               <GuestLogin back={back} title="Entrar com código" hint="O código do organizador ou um de recuperação" startOpen />

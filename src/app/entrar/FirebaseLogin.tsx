@@ -1,0 +1,157 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { firebaseLogin, type FirebaseResult } from "@/app/actions/firebase";
+import { requestAccess } from "@/app/actions/recover";
+import { GoogleButton } from "@/components/GoogleButton";
+import { passwordRules } from "@/lib/password";
+import { readWhoFields, WhoFields, type PlayerOption } from "./recuperar/WhoFields";
+
+type Client = typeof import("@/lib/firebaseClient");
+type Step = "start" | "verify" | "second" | "who" | "sent" | "codes";
+
+/** Entrar com o Google ou com qualquer e-mail e senha. Quem ainda não tem conta segue para o pedido de acesso. */
+export function FirebaseLogin({ players, back }: { players: PlayerOption[]; back: string }) {
+  // Carregado antes do toque: se a janela do Google demorar a abrir, o navegador bloqueia.
+  const client = useRef<Client | null>(null);
+  const [ready, setReady] = useState(false);
+  const [step, setStep] = useState<Step>("start");
+  const [mode, setMode] = useState<"google" | "enter" | "create" | "forgot">("google");
+  const [email, setEmail] = useState("");
+  const [idToken, setIdToken] = useState("");
+  const [found, setFound] = useState<FirebaseResult>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    void import("@/lib/firebaseClient").then((m) => { client.current = m; setReady(true); });
+  }, []);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setNote("");
+    await action().catch(() => setError("Sem conexão com o site. Tente de novo."));
+    setBusy(false);
+  }
+  /** Passo no Firebase; o erro dele já vira texto. */
+  async function ask<T>(step: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await step();
+    } catch (e) {
+      setError(client.current!.explainFirebase(e));
+      return undefined;
+    }
+  }
+  const leave = () => window.location.assign(back || "/minha-conta/acesso");
+
+  async function enter(token: string, code = "") {
+    setIdToken(token);
+    const res = await firebaseLogin(token, code);
+    if (res.error) return setError(res.error);
+    if (res.ok) return leave();
+    setFound(res);
+    if (res.second) return setStep("second");
+    if (res.token) return setStep("who");
+    if (res.codes) setStep("codes");
+  }
+
+  const google = () =>
+    run(async () => {
+      const token = await ask(client.current!.googleToken);
+      if (token) await enter(token);
+    });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const fb = client.current!;
+    void run(async () => {
+      if (step === "second") return enter(idToken, String(data.get("code") ?? ""));
+      if (step === "who") {
+        const res = await requestAccess(found.token!, ...readWhoFields(data));
+        return res.ok ? setStep("sent") : setError(res.error ?? "Não deu para mandar o pedido.");
+      }
+      if (step === "verify") {
+        const token = await ask(fb.verifiedToken);
+        if (token) return enter(token);
+        if (token === null) setError("O e-mail ainda não foi confirmado. Abra o link que mandamos e toque aqui de novo.");
+        return;
+      }
+      if (mode === "forgot") {
+        if ((await ask(() => fb.resetPassword(email).then(() => true))) !== true) return;
+        setMode("enter");
+        return setNote(`Se ${email} tiver login, o link para criar outra senha chega em instantes. Veja também o spam.`);
+      }
+      const password = String(data.get("password") ?? "");
+      const broken = mode === "create" ? passwordRules(password, [email.split("@")[0]]).filter((r) => !r.ok) : [];
+      if (broken.length) return setError(`A senha ainda não cumpre: ${broken.map((r) => r.label).join("; ")}.`);
+      const token = await ask(() => fb.passwordToken(email, password, mode === "create"));
+      if (token) return enter(token);
+      if (token === null) setStep("verify");
+    });
+  }
+
+  if (step === "sent") {
+    return (
+      <div className="fb" aria-live="polite">
+        <strong>Pedido enviado</strong>
+        <p>O organizador só confere se é você, uma única vez. Depois que ele liberar, entre de novo por aqui, do mesmo jeito.</p>
+      </div>
+    );
+  }
+  if (step === "codes") {
+    return (
+      <div className="fb pk-codes" aria-live="polite">
+        <strong>Guarde seus códigos de recuperação</strong>
+        <p>Em um aparelho novo, pedimos a sua senha e um destes códigos. Cada um funciona uma vez e eles não aparecem de novo.</p>
+        <ul>{found.codes!.map((c) => <li key={c}>{c}</li>)}</ul>
+        {error && <p className="msg error" role="alert">{error}</p>}
+        <button type="button" disabled={busy} onClick={() => void run(() => enter(idToken))}>Já guardei</button>
+      </div>
+    );
+  }
+  const form = step !== "start" || mode !== "google";
+  return (
+    <div className="fb">
+      {step === "start" && <GoogleButton label="Entrar com Google" disabled={busy || !ready} onClick={() => void google()} />}
+      {form && (
+        <form onSubmit={submit} className="pw-form">
+          {step === "start" && (
+            <>
+              <label>Seu e-mail<input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} required /></label>
+              {mode !== "forgot" && <label>{mode === "create" ? "Crie uma senha, com pelo menos 12 caracteres" : "Senha"}<input name="password" type="password" autoComplete={mode === "create" ? "new-password" : "current-password"} maxLength={200} required /></label>}
+            </>
+          )}
+          {step === "verify" && <p>Mandamos um link para {email}. Abra, confirme e volte para esta tela. Se não chegar, veja no spam.</p>}
+          {step === "second" && (
+            <>
+              <p>Este aparelho é novo. Confirme com um código de recuperação ou do autenticador.</p>
+              <label>Código<input name="code" autoComplete="one-time-code" autoCapitalize="characters" maxLength={40} required autoFocus /></label>
+            </>
+          )}
+          {step === "who" && (
+            <>
+              <p>E-mail confirmado. Ele ainda não está em nenhuma conta, então diga quem é você:</p>
+              <WhoFields players={players} />
+            </>
+          )}
+          <div className="pk-actions">
+            <button type="submit" disabled={busy || !ready}>
+              {busy ? "Aguarde…" : step === "verify" ? "Já confirmei" : step === "who" ? "Pedir acesso" : step === "second" || mode === "enter" ? "Entrar" : mode === "create" ? "Criar senha" : "Mandar link"}
+            </button>
+          </div>
+        </form>
+      )}
+      {error && <p className="msg error" role="alert">{error}</p>}
+      {note && <p className="msg ok" aria-live="polite">{note}</p>}
+      {step === "start" && (
+        <div className="fb-links">
+          {mode !== "enter" && <button type="button" className="linklike" onClick={() => setMode("enter")}>Entrar com outro e-mail</button>}
+          {mode !== "create" && mode !== "google" && <button type="button" className="linklike" onClick={() => setMode("create")}>Criar senha</button>}
+          {mode !== "forgot" && mode !== "google" && <button type="button" className="linklike" onClick={() => setMode("forgot")}>Esqueci a senha</button>}
+        </div>
+      )}
+    </div>
+  );
+}

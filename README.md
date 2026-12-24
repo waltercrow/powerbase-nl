@@ -10,7 +10,7 @@ O organizador lança, a cada dia de jogo, as mesas, os VPs e os GWs de cada joga
 - **Login**: por código de acesso. O login com VEKN ID pelo [Archon](https://archon.vekn.net/) já está pronto e liga sozinho quando `ARCHON_CLIENT_ID` e `ARCHON_CLIENT_SECRET` forem configurados.
 - **Chave de acesso (passkey)**: o jogador entra com a digital, o rosto ou o PIN do aparelho. Ao criar a primeira, o código fixo deixa de valer e ele recebe 8 códigos de recuperação de uso único. O organizador só precisa mandar o primeiro acesso. A chave fica presa ao domínio do site: se o domínio mudar, cada um cria outra.
 - **Senha com segundo fator**: alternativa à chave. O jogador escolhe a senha (12 caracteres ou mais, sem palavras comuns nem dados pessoais) e confirma com um aplicativo autenticador ou um código por e-mail. Pode trocar os dois em Minha conta. O segredo do autenticador e o e-mail são cifrados com `SESSION_SECRET`: trocar essa variável obriga todos a vincular de novo.
-- **Recuperar ou pedir acesso** (`/entrar/recuperar`): com o e-mail ligado, o jogador confirma o próprio e-mail e volta para a conta sem o organizador. Sem e-mail, ele pede acesso pelo aparelho, e a tela entra sozinha quando o organizador liberar. Contas de organizador não são recuperadas só pelo e-mail.
+- **Recuperar ou pedir acesso** (`/entrar/recuperar`): o jogador entra com o Google ou com qualquer e-mail e senha e volta para a conta sem o organizador. Quem não tem e-mail pede acesso pelo aparelho, e a tela entra sozinha quando o organizador liberar. Contas de organizador não são recuperadas só pelo e-mail.
 - **Organizadores** só abrem as telas de organização depois de criar a chave ou a senha.
 - **Dias de jogo**: data, local e, para cada jogador, mesas, VP (aceita meio ponto) e GW, com validação.
 - **Decks**: importação pelo [KRCG](https://api.krcg.org/docs) a partir de um link do VDB, Amaranth ou VTES Decks, ou da lista colada em texto. Reimportar o link cria uma nova versão só se a lista mudou.
@@ -43,15 +43,13 @@ npm run lint    # checagem de tipos
 4. Faça o deploy. O build aplica as migrações do banco antes de compilar (`vercel.json`).
 5. Abra `/setup`, crie o organizador e depois apague `SETUP_TOKEN`.
 
-## Códigos por e-mail (grátis)
+## Login com Google e com e-mail e senha (Firebase, grátis)
 
-1. Crie uma conta Gmail só para o site e ligue a verificação em duas etapas.
-2. Gere uma senha de app em https://myaccount.google.com/apppasswords.
-3. No site, entre como organizador, abra Minha conta > Como você entra e preencha "E-mail do site". O site testa o envio e guarda a senha cifrada.
+1. Crie um projeto em https://console.firebase.google.com e, em Authentication, ative Google e E-mail/senha.
+2. Em Authentication > Configurações > Domínios autorizados, adicione o endereço do site.
+3. Registre um app web e copie o `firebaseConfig` para `src/lib/firebaseConfig.ts` (os dados são públicos), ou defina `NEXT_PUBLIC_FIREBASE_CONFIG` com ele em JSON.
 
-Também dá para usar as variáveis `SMTP_USER` e `SMTP_PASS`. A conta ligada pelo site tem prioridade.
-
-Sem conta de e-mail, o código por e-mail não aparece e a recuperação funciona só pelo aparelho.
+O Firebase confere a senha ou a conta Google e manda os e-mails de confirmação e de senha esquecida. O site confere a assinatura do Google e abre a própria sessão. Sem projeto, os botões não aparecem e a recuperação funciona só pelo aparelho.
 
 ## Login com VEKN ID (Archon)
 

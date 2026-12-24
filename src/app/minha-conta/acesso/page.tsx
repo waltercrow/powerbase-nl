@@ -6,7 +6,7 @@ import { requirePlayer } from "@/lib/auth";
 import { maskEmail } from "@/lib/emailCode";
 import { sessionSecret } from "@/lib/env";
 import { unseal } from "@/lib/secrets";
-import { mailAccount } from "@/lib/mail";
+import { mailEnabled } from "@/lib/mail";
 import { AccessKeys } from "./AccessKeys";
 
 export const metadata = { title: "Como você entra · Powerbase NL" };
@@ -17,7 +17,6 @@ export default async function AcessoPage({ searchParams }: { searchParams: Promi
   const player = await requirePlayer();
   const { motivo } = await searchParams;
   const db = await getDb();
-  const mail = await mailAccount();
   const [keys, left, password] = await Promise.all([
     db.select().from(schema.passkeys).where(eq(schema.passkeys.playerId, player.id)).orderBy(asc(schema.passkeys.createdAt)),
     recoveryCodesLeft(player.id),
@@ -38,8 +37,8 @@ export default async function AcessoPage({ searchParams }: { searchParams: Promi
         keys={keys.map((k) => ({ id: k.id, label: k.label, created: day(k.createdAt), used: k.lastUsedAt ? day(k.lastUsedAt) : null }))}
         codesLeft={left}
         factor={password[0] ? (password[0].totp ? "app" : "email") : null}
-        mail={mail != null}
-        siteMail={player.isOrganizer && mail ? maskEmail(mail.user) : null}
+        mail={mailEnabled()}
+        google={player.firebaseUid != null}
         email={player.email ? maskEmail(unseal(player.email, sessionSecret())) : null}
         organizer={player.isOrganizer}
         username={player.veknId ?? player.name}

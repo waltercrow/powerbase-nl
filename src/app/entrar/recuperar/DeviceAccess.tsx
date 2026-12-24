@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { claimDeviceAccess, requestDeviceAccess } from "@/app/actions/recover";
 import { readWhoFields, WhoFields, type PlayerOption } from "./WhoFields";
 
-/** Caminho de quando o e-mail do site não está ligado: a pessoa pede neste aparelho, o organizador libera, e a tela entra sozinha. */
+/** Para quem não tem e-mail, e para todos enquanto o e-mail do site estiver desligado: a pessoa pede neste aparelho, o organizador libera, e a tela entra sozinha. */
 export function DeviceAccess({ players, mail, waiting }: { players: PlayerOption[]; mail: boolean; waiting: { code: string | null; name: string } | null }) {
   const router = useRouter();
   const [code, setCode] = useState(waiting?.code ?? "");
@@ -58,15 +58,14 @@ export function DeviceAccess({ players, mail, waiting }: { players: PlayerOption
       </section>
     );
   }
-  if (mail) return error ? <p className="msg error" role="alert">O pedido não foi liberado ou expirou. Use o seu e-mail.</p> : null;
   return (
     <section className="panel">
-      <h3>Pedir acesso neste aparelho</h3>
-      <p>O organizador só confirma que é você. Depois, você cria a sua chave ou senha e guarda os códigos para voltar sozinho.</p>
+      <h3>{mail ? "Não tem e-mail?" : "Pedir acesso neste aparelho"}</h3>
+      <p>{mail && "Peça acesso neste aparelho. "}O organizador só confirma que é você. Depois, você cria a sua chave ou senha e guarda os códigos para voltar sozinho.</p>
       <form onSubmit={submit} className="pw-form">
         <WhoFields players={players} />
         {error && <p className="msg error" role="alert">{error}</p>}
-        <div className="pk-actions"><button type="submit" disabled={busy}>{busy ? "Aguarde…" : "Pedir acesso"}</button></div>
+        <div className="pk-actions"><button type="submit" className={mail ? "secondary" : ""} disabled={busy}>{busy ? "Aguarde…" : "Pedir acesso"}</button></div>
       </form>
     </section>
   );

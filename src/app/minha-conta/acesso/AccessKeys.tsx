@@ -4,9 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { newRecoveryCodes, passkeyConfirm, passkeyConfirmOptions, passkeyCreate, passkeyCreateOptions, removePasskey } from "@/app/actions/passkeys";
 import { passwordConfirm } from "@/app/actions/password";
+import { firebaseConfig } from "@/lib/firebaseConfig";
 import type { AccessResult as Result, SecondFactor } from "@/app/actions/state";
 import { EmailPanel } from "./EmailPanel";
-import { SiteMailPanel } from "./SiteMailPanel";
+import { GooglePanel } from "./GooglePanel";
 import { PasswordPanel } from "./PasswordPanel";
 
 type Action = () => Promise<Result>;
@@ -25,7 +26,7 @@ function explain(e: unknown) {
   return "O aparelho não conseguiu usar a chave de acesso. Confira se ele tem bloqueio de tela (PIN, digital ou rosto) e tente de novo.";
 }
 
-export function AccessKeys({ keys, codesLeft, factor, mail, siteMail, email, organizer, username, personal }: { keys: Key[]; codesLeft: number; factor: SecondFactor | null; mail: boolean; siteMail: string | null; email: string | null; organizer: boolean; username: string; personal: string[] }) {
+export function AccessKeys({ keys, codesLeft, factor, mail, google, email, organizer, username, personal }: { keys: Key[]; codesLeft: number; factor: SecondFactor | null; mail: boolean; google: boolean; email: string | null; organizer: boolean; username: string; personal: string[] }) {
   const [supported, setSupported] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -164,7 +165,7 @@ export function AccessKeys({ keys, codesLeft, factor, mail, siteMail, email, org
 
       <PasswordPanel factor={factor} mail={mail} username={username} personal={personal} busy={busy} run={run} />
 
-      {organizer && (keys.length > 0 || factor) && <SiteMailPanel current={siteMail} busy={busy} run={run} />}
+      {firebaseConfig && <GooglePanel linked={google ? email : null} organizer={organizer} busy={busy} run={run} />}
 
       {mail && <EmailPanel current={email} organizer={organizer} busy={busy} run={run} />}
 

@@ -58,6 +58,25 @@ export async function startSession(playerId: number, remember = false) {
   });
 }
 
+const DEVICE = "pb_device";
+const DEVICE_AGE = 60 * 60 * 24 * 180;
+
+/** Lembra que esta pessoa já provou quem é neste aparelho. Sair de todos os aparelhos cancela. */
+export async function trustDevice(player: Pick<Player, "id" | "sessionVersion">) {
+  (await cookies()).set(DEVICE, await signToken({ dev: player.id, sv: player.sessionVersion }, DEVICE_AGE), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: DEVICE_AGE,
+  });
+}
+
+export async function deviceTrusted(player: Pick<Player, "id" | "sessionVersion">) {
+  const saved = await verifyToken<{ dev?: number; sv?: number }>((await cookies()).get(DEVICE)?.value);
+  return saved?.dev === player.id && saved.sv === player.sessionVersion;
+}
+
 export async function endSession() {
   (await cookies()).delete(COOKIE);
 }

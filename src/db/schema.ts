@@ -12,6 +12,8 @@ export const players = pgTable(
     /** E-mail de recuperação confirmado, cifrado; o hash serve para achar a conta por ele. */
     email: text("email"),
     emailHash: text("email_hash").unique(),
+    /** Conta do Firebase (Google ou e-mail e senha) ligada a este jogador. */
+    firebaseUid: text("firebase_uid").unique(),
     isOrganizer: boolean("is_organizer").notNull().default(false),
     active: boolean("active").notNull().default(true),
     /** Frase curta que aparece no perfil. */
@@ -748,6 +750,8 @@ export const accessRequests = pgTable("access_requests", {
   /** Um pedido por e-mail. */
   emailHash: text("email_hash").unique(),
   email: text("email"),
+  /** Conta do Firebase que confirmou o e-mail. */
+  firebaseUid: text("firebase_uid"),
   /** Pedido sem e-mail: hash do segredo guardado no aparelho que pediu. Só ele entra depois de liberado. */
   deviceHash: text("device_hash").unique(),
   /** Número que a pessoa vê e o organizador confere. */
