@@ -695,3 +695,18 @@ export const loginAttempts = pgTable(
   },
   (t) => [index("login_attempts_ip_idx").on(t.ipHash, t.createdAt)],
 );
+
+/** Senha escolhida pelo jogador, sempre junto com um aplicativo autenticador. */
+export const passwordLogins = pgTable("password_logins", {
+  playerId: integer("player_id")
+    .primaryKey()
+    .references(() => players.id, { onDelete: "cascade" }),
+  /** scrypt: "sal.hash". */
+  passwordHash: text("password_hash").notNull(),
+  /** Segredo do autenticador, cifrado. */
+  totpSecret: text("totp_secret").notNull(),
+  /** Último intervalo de 30 segundos usado: um código não serve duas vezes. */
+  lastStep: integer("last_step").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

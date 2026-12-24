@@ -218,6 +218,13 @@
       "when": 1798114023627,
       "tag": "0030_chave_de_acesso",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798115739297,
+      "tag": "0031_senha_com_autenticador",
+      "breakpoints": true
     }
   ]
 }

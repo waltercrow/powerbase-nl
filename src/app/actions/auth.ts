@@ -22,7 +22,7 @@ export async function loginWithCode(_prev: ActionState, formData: FormData): Pro
   // O mesmo campo aceita o código de acesso e os códigos de recuperação (uso único).
   const playerId = byCode?.id ?? (await takeRecoveryCode(code));
   if (!playerId) {
-    return { error: "Código não encontrado. Se você já criou a chave de acesso, o código antigo não vale mais: entre com a chave ou com um código de recuperação." };
+    return { error: "Código não encontrado. Se você já criou a chave ou a senha, o código antigo não vale mais: entre com ela ou com um código de recuperação." };
   }
   await attempt.forgive();
   await startSession(playerId, formData.get("remember") === "on");

@@ -14,17 +14,38 @@ const RECOVERY_CODES = 8;
 /** Mexer nas chaves de uma conta protegida pede uma confirmação recente. */
 const FRESH_SECONDS = 15 * 60;
 
-export async function hasPasskey(playerId: number) {
+/** Quantas formas próprias de entrar o jogador tem: chaves de acesso mais a senha com autenticador. */
+export async function ownMethods(playerId: number) {
   const db = await getDb();
-  const [hit] = await db.select({ id: schema.passkeys.id }).from(schema.passkeys).where(eq(schema.passkeys.playerId, playerId)).limit(1);
-  return Boolean(hit);
+  const [keys, passwords] = await Promise.all([
+    db.select({ n: count() }).from(schema.passkeys).where(eq(schema.passkeys.playerId, playerId)),
+    db.select({ n: count() }).from(schema.passwordLogins).where(eq(schema.passwordLogins.playerId, playerId)),
+  ]);
+  return keys[0].n + passwords[0].n;
 }
 
-/** Conta a tentativa antes de conferir o código, para tentativas simultâneas não furarem o limite. */
-export async function recordAttempt() {
+/** A conta já tem chave de acesso ou senha com autenticador, e não usa mais o código do organizador. */
+export async function isProtected(playerId: number) {
+  return (await ownMethods(playerId)) > 0;
+}
+
+/** Na primeira forma própria de entrar: o código do organizador morre e saem os códigos de recuperação. */
+export async function protectAccount(playerId: number) {
+  const codes = await issueRecoveryCodes(playerId);
+  const db = await getDb();
+  // Um código fixo ao lado da chave ou da senha anularia a proteção delas.
+  await db.update(schema.players).set({ accessCodeHash: null }).where(eq(schema.players.id, playerId));
+  return codes;
+}
+
+/**
+ * Conta a tentativa antes de conferir, para tentativas simultâneas não furarem o limite.
+ * Sem `target`, o limite é por rede; com ele, por conta.
+ */
+export async function recordAttempt(target?: string, max = MAX_FAILURES) {
   const h = await headers();
   const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  const ipHash = createHmac("sha256", sessionSecret()).update(`ip:${ip}`).digest("hex");
+  const ipHash = createHmac("sha256", sessionSecret()).update(target ?? `ip:${ip}`).digest("hex");
   const since = new Date(Date.now() - WINDOW_MS);
   const db = await getDb();
   await db.delete(schema.loginAttempts).where(lt(schema.loginAttempts.createdAt, since));
@@ -36,7 +57,7 @@ export async function recordAttempt() {
   const forgive = async () => {
     await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.id, row.id));
   };
-  const allowed = n <= MAX_FAILURES;
+  const allowed = n <= max;
   // Quem já está bloqueado não aumenta a própria espera ao insistir.
   if (!allowed) await forgive();
   return { allowed, forgive };
@@ -77,18 +98,18 @@ export async function takeRecoveryCode(code: string): Promise<number | null> {
   return used.playerId;
 }
 
-/** Um link do organizador deixa de valer quando o jogador cria uma chave de acesso depois dele. */
+/** Um link do organizador deixa de valer quando o jogador cria uma chave de acesso ou senha depois dele. */
 export async function linkStillValid(playerId: number, issuedAt: number) {
   const db = await getDb();
-  const [newer] = await db
-    .select({ id: schema.passkeys.id })
-    .from(schema.passkeys)
-    .where(and(eq(schema.passkeys.playerId, playerId), gt(schema.passkeys.createdAt, new Date(issuedAt * 1000))))
-    .limit(1);
-  return !newer;
+  const since = new Date(issuedAt * 1000);
+  const [keys, passwords] = await Promise.all([
+    db.select({ n: count() }).from(schema.passkeys).where(and(eq(schema.passkeys.playerId, playerId), gt(schema.passkeys.createdAt, since))),
+    db.select({ n: count() }).from(schema.passwordLogins).where(and(eq(schema.passwordLogins.playerId, playerId), gt(schema.passwordLogins.createdAt, since))),
+  ]);
+  return keys[0].n + passwords[0].n === 0;
 }
 
-/** Conta com chave de acesso só muda chaves e códigos logo depois de provar quem é. */
+/** Conta protegida só muda chaves, senha e códigos logo depois de provar quem é. */
 export async function needsConfirmation(playerId: number) {
-  return (await hasPasskey(playerId)) && (await sessionAge()) > FRESH_SECONDS;
+  return (await isProtected(playerId)) && (await sessionAge()) > FRESH_SECONDS;
 }

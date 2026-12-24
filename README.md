@@ -9,6 +9,7 @@ O organizador lança, a cada dia de jogo, as mesas, os VPs e os GWs de cada joga
 - **Jogadores**: o organizador cadastra nome e VEKN ID e gera um código de acesso para cada um.
 - **Login**: por código de acesso. O login com VEKN ID pelo [Archon](https://archon.vekn.net/) já está pronto e liga sozinho quando `ARCHON_CLIENT_ID` e `ARCHON_CLIENT_SECRET` forem configurados.
 - **Chave de acesso (passkey)**: o jogador entra com a digital, o rosto ou o PIN do aparelho. Ao criar a primeira, o código fixo deixa de valer e ele recebe 8 códigos de recuperação de uso único. O organizador só precisa mandar o primeiro acesso. A chave fica presa ao domínio do site: se o domínio mudar, cada um cria outra.
+- **Senha com autenticador**: alternativa à chave. O jogador escolhe a senha (12 caracteres ou mais, sem palavras comuns nem dados pessoais) e vincula um aplicativo autenticador. Pode trocar os dois em Minha conta. O segredo do autenticador é cifrado com `SESSION_SECRET`: trocar essa variável obriga todos a vincular de novo.
 - **Dias de jogo**: data, local e, para cada jogador, mesas, VP (aceita meio ponto) e GW, com validação.
 - **Decks**: importação pelo [KRCG](https://api.krcg.org/docs) a partir de um link do VDB, Amaranth ou VTES Decks, ou da lista colada em texto. Reimportar o link cria uma nova versão só se a lista mudou.
 - **Leaderboard** por período, com mínimo de mesas opcional, e **página do jogador** com histórico e decklists.

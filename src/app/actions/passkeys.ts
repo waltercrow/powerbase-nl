@@ -12,14 +12,14 @@ import {
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { getDb, schema } from "@/db";
-import { hasPasskey, issueRecoveryCodes, needsConfirmation } from "@/lib/access";
+import { isProtected, issueRecoveryCodes, needsConfirmation, ownMethods, protectAccount } from "@/lib/access";
 import { logAction } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
 import { deviceLabel, relyingParty } from "@/lib/rp";
-import { currentPlayer, startSession } from "@/lib/session";
+import { startSession } from "@/lib/session";
+import type { AccessResult } from "./state";
 
 type Kind = "entrar" | "criar" | "confirmar";
-type Result = { ok?: true; error?: string; confirm?: true; codes?: string[] };
 
 const COOKIE = "pb_webauthn";
 const TTL = 5 * 60;
@@ -102,7 +102,7 @@ export async function passkeyLoginOptions() {
   return options;
 }
 
-export async function passkeyLogin(response: AuthenticationResponseJSON): Promise<Result> {
+export async function passkeyLogin(response: AuthenticationResponseJSON): Promise<AccessResult> {
   const challenge = await takeChallenge("entrar", null);
   if (!challenge) return { error: EXPIRED };
   const playerId = await verifyLogin(response, challenge);
@@ -126,7 +126,7 @@ export async function passkeyConfirmOptions() {
   return options;
 }
 
-export async function passkeyConfirm(response: AuthenticationResponseJSON): Promise<Result> {
+export async function passkeyConfirm(response: AuthenticationResponseJSON): Promise<AccessResult> {
   const player = await requirePlayer();
   const challenge = await takeChallenge("confirmar", player.id);
   if (!challenge) return { error: EXPIRED };
@@ -156,7 +156,7 @@ export async function passkeyCreateOptions() {
 }
 
 /** Guarda a chave nova. Na primeira, o código fixo deixa de valer e saem os códigos de recuperação. */
-export async function passkeyCreate(response: RegistrationResponseJSON): Promise<Result> {
+export async function passkeyCreate(response: RegistrationResponseJSON): Promise<AccessResult> {
   const player = await requirePlayer();
   if (await needsConfirmation(player.id)) return { confirm: true };
   const challenge = await takeChallenge("criar", player.id);
@@ -173,7 +173,7 @@ export async function passkeyCreate(response: RegistrationResponseJSON): Promise
 
   const { credential } = res.registrationInfo;
   const label = deviceLabel((await headers()).get("user-agent") ?? "");
-  const first = !(await hasPasskey(player.id));
+  const first = !(await isProtected(player.id));
   const db = await getDb();
   const [saved] = await db
     .insert(schema.passkeys)
@@ -189,12 +189,7 @@ export async function passkeyCreate(response: RegistrationResponseJSON): Promise
     .returning({ id: schema.passkeys.id });
   if (!saved) return { error: "Essa chave já está cadastrada." };
 
-  let codes: string[] | undefined;
-  if (first) {
-    codes = await issueRecoveryCodes(player.id);
-    // Um código fixo ao lado da chave anularia a proteção dela.
-    await db.update(schema.players).set({ accessCodeHash: null }).where(eq(schema.players.id, player.id));
-  }
+  const codes = first ? await protectAccount(player.id) : undefined;
   await db.insert(schema.notifications).values({
     playerId: player.id,
     text: `Nova chave de acesso criada (${label}). Se não foi você, remova a chave e saia de todos os aparelhos.`,
@@ -205,9 +200,10 @@ export async function passkeyCreate(response: RegistrationResponseJSON): Promise
   return { ok: true, codes };
 }
 
-export async function removePasskey(id: string): Promise<Result> {
+export async function removePasskey(id: string): Promise<AccessResult> {
   const player = await requirePlayer();
   if (await needsConfirmation(player.id)) return { confirm: true };
+  if ((await ownMethods(player.id)) < 2) return { error: "Essa é sua única forma de entrar. Crie outra chave ou uma senha antes de remover." };
   const db = await getDb();
   const [gone] = await db
     .delete(schema.passkeys)
@@ -219,9 +215,9 @@ export async function removePasskey(id: string): Promise<Result> {
   return { ok: true };
 }
 
-export async function newRecoveryCodes(): Promise<Result> {
-  const player = await currentPlayer();
-  if (!player || !(await hasPasskey(player.id))) return { error: "Crie uma chave de acesso primeiro." };
+export async function newRecoveryCodes(): Promise<AccessResult> {
+  const player = await requirePlayer();
+  if (!(await isProtected(player.id))) return { error: "Crie uma chave de acesso ou uma senha primeiro." };
   if (await needsConfirmation(player.id)) return { confirm: true };
   const codes = await issueRecoveryCodes(player.id);
   await logAction(player.id, "conta.recuperacao", "gerou novos códigos de recuperação");

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { hasPasskey } from "@/lib/access";
+import { isProtected } from "@/lib/access";
 import { requirePlayer } from "@/lib/auth";
 import { MONTHS, WEEKDAYS, capitalize, todayIso, weekday } from "@/lib/dates";
 import { deckChangeRequestRows, playerDecks, playerHistory } from "@/lib/queries";
@@ -17,7 +17,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
     playerHistory(player.id),
     playerDecks(player.id),
     deckChangeRequestRows({ playerId: player.id, status: "pendente" }),
-    hasPasskey(player.id),
+    isProtected(player.id),
   ]);
   const pendingByResult = new Map(requests.map((r) => [r.req.resultId, { id: r.req.id, toName: r.toName }]));
   const year = todayIso().slice(0, 4);
@@ -45,7 +45,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
       {!protectedAccount && (
         <Link href="/minha-conta/acesso" className="notice">
           <span>
-            <strong>Crie sua chave de acesso.</strong> Você passa a entrar com a digital, o rosto ou o PIN, sem precisar de código.
+            <strong>Escolha como entrar.</strong> Use a digital, o rosto ou o PIN, ou crie uma senha sua com autenticador, sem precisar de código.
           </span>
           <span className="arrow">→</span>
         </Link>

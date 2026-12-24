@@ -2349,3 +2349,13 @@ details.dy-sec > summary::after { content: " ▾"; color: var(--dim); }
 .pk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .pk-login .note { margin-bottom: 0; }
+.pw-login { margin-top: 14px; }
+.guest.pw-login label + label { margin-top: 14px; }
+.guest.pw-login label { display: block; }
+.guest.pw-login input:not([name="totp"]) { letter-spacing: normal; font-family: inherit; }
+.pw-form { display: grid; gap: 16px; }
+.pw-form label, .pw-form input { display: block; width: 100%; }
+.pw-form input { margin-top: 6px; }
+.pw-rules { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--dim); }
+.pw-rules .ok { color: var(--gold); }
+.pw-auth code { display: block; margin: 0 0 16px; overflow-wrap: anywhere; }

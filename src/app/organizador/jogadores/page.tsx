@@ -13,7 +13,7 @@ export default async function CadastroJogadoresPage() {
   const me = await requireOrganizer();
   const db = await getDb();
   const year = todayIso().slice(0, 4);
-  const [players, rows, photos, keys] = await Promise.all([
+  const [players, rows, photos, keys, passwords] = await Promise.all([
     db.select().from(schema.players).orderBy(asc(schema.players.name)),
     db
       .select({ playerId: schema.results.playerId, date: schema.gameDays.date })
@@ -21,6 +21,7 @@ export default async function CadastroJogadoresPage() {
       .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.results.gameDayId)),
     photoVersions(),
     db.selectDistinct({ playerId: schema.passkeys.playerId }).from(schema.passkeys),
+    db.select({ playerId: schema.passwordLogins.playerId }).from(schema.passwordLogins),
   ]);
   const stats = new Map<number, { days: number; last: string | null }>();
   for (const r of rows) {
@@ -29,7 +30,7 @@ export default async function CadastroJogadoresPage() {
     if (!s.last || r.date > s.last) s.last = r.date;
     stats.set(r.playerId, s);
   }
-  const withKey = new Set(keys.map((k) => k.playerId));
+  const own = new Set([...keys, ...passwords].map((k) => k.playerId));
   const list: AdminPlayer[] = players.map((p) => ({
     id: p.id,
     name: p.name,
@@ -37,7 +38,7 @@ export default async function CadastroJogadoresPage() {
     isOrganizer: p.isOrganizer,
     active: p.active,
     archon: Boolean(p.archonUid),
-    passkey: withKey.has(p.id),
+    ownAccess: own.has(p.id),
     deletionRequestedAt: p.deletionRequestedAt ? p.deletionRequestedAt.toISOString().slice(0, 10) : null,
     deletionOn: p.deletionRequestedAt ? deletionDate(p.deletionRequestedAt).toISOString().slice(0, 10) : null,
     deleted: p.deletedAt != null,
