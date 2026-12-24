@@ -46,28 +46,26 @@ const MOVE_PER_RUN = 50;
 
 /** Passa para o Blob as fotos que ainda estão no banco. Só tira do banco depois de conferir a cópia. */
 export async function movePhotosToBlob() {
-  if (!blobEnabled()) return 0;
+  if (!blobEnabled()) return "Blob desligado";
   const db = await getDb();
   let moved = 0;
   const copy = async (data: string, folder: "fotos" | "imagens") => {
     const bytes = Buffer.from(data, "base64");
     const stored = await storePhoto(bytes, folder);
-    if (!stored.blobPath) return null;
+    if (!stored.blobPath) throw new Error("O Blob não aceitou a foto. Confira se ele é privado e está ligado ao projeto.");
     const back = await get(stored.blobPath, { access: "private", useCache: false });
     const same = back?.stream && Buffer.from(await new Response(back.stream).arrayBuffer()).equals(bytes);
     if (same) return stored;
     await dropPhotos([stored.blobPath]);
-    return null;
+    throw new Error("A cópia no Blob saiu diferente da foto.");
   };
   for (const u of await db.select().from(schema.uploads).where(isNull(schema.uploads.blobPath)).limit(MOVE_PER_RUN)) {
     const stored = await copy(u.data, "imagens");
-    if (!stored) return moved;
     await db.update(schema.uploads).set(stored).where(eq(schema.uploads.id, u.id));
     moved++;
   }
   for (const p of await db.select().from(schema.playerPhotos).where(isNull(schema.playerPhotos.blobPath)).limit(MOVE_PER_RUN)) {
     const stored = await copy(p.data, "fotos");
-    if (!stored) return moved;
     // Se a pessoa trocou de foto neste meio-tempo, a nova fica e a cópia sai.
     const done = await db
       .update(schema.playerPhotos)
