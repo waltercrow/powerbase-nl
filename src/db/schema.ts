@@ -132,12 +132,13 @@ export const results = pgTable(
   (t) => [uniqueIndex("results_day_player_idx").on(t.gameDayId, t.playerId)],
 );
 
-/** Foto do jogador (JPEG quadrado, já reduzido no navegador), guardada em base64. */
+/** Foto do jogador (JPEG quadrado, já reduzido no navegador): arquivo no Vercel Blob (blobPath) ou base64 em data. */
 export const playerPhotos = pgTable("player_photos", {
   playerId: integer("player_id")
     .primaryKey()
     .references(() => players.id, { onDelete: "cascade" }),
   data: text("data").notNull(),
+  blobPath: text("blob_path"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -443,6 +444,7 @@ export const uploads = pgTable("uploads", {
   id: serial("id").primaryKey(),
   playerId: integer("player_id").references(() => players.id, { onDelete: "set null" }),
   data: text("data").notNull(),
+  blobPath: text("blob_path"),
   width: integer("width").notNull().default(0),
   height: integer("height").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

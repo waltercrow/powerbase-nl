@@ -8,6 +8,7 @@ import { requireOrganizer, requirePlayer } from "@/lib/auth";
 import { isProtected } from "@/lib/access";
 import { generateAccessCode, hashAccessCode } from "@/lib/codes";
 import { sessionSecret } from "@/lib/env";
+import { dropPhotos, storePhoto } from "@/lib/photoStore";
 import { signToken } from "@/lib/session";
 import { headers } from "next/headers";
 import type { ActionState } from "./state";
@@ -102,11 +103,13 @@ export async function setOwnPhoto(base64: string): Promise<ActionState> {
   if (bytes.length < 100 || bytes.length > MAX_PHOTO_BYTES) return { error: "Foto inválida ou grande demais." };
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return { error: "Formato de imagem não reconhecido." };
   const db = await getDb();
-  const data = bytes.toString("base64");
+  const [old] = await db.select({ blobPath: schema.playerPhotos.blobPath }).from(schema.playerPhotos).where(eq(schema.playerPhotos.playerId, player.id));
+  const photo = { ...(await storePhoto(bytes, "fotos")), updatedAt: new Date() };
   await db
     .insert(schema.playerPhotos)
-    .values({ playerId: player.id, data, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: schema.playerPhotos.playerId, set: { data, updatedAt: new Date() } });
+    .values({ playerId: player.id, ...photo })
+    .onConflictDoUpdate({ target: schema.playerPhotos.playerId, set: photo });
+  await dropPhotos([old?.blobPath]);
   revalidatePath("/", "layout");
   return { message: "Foto atualizada." };
 }
@@ -114,7 +117,8 @@ export async function setOwnPhoto(base64: string): Promise<ActionState> {
 export async function removeOwnPhoto(): Promise<ActionState> {
   const player = await requirePlayer();
   const db = await getDb();
-  await db.delete(schema.playerPhotos).where(eq(schema.playerPhotos.playerId, player.id));
+  const gone = await db.delete(schema.playerPhotos).where(eq(schema.playerPhotos.playerId, player.id)).returning({ blobPath: schema.playerPhotos.blobPath });
+  await dropPhotos(gone.map((g) => g.blobPath));
   revalidatePath("/", "layout");
   return { message: "Foto removida." };
 }

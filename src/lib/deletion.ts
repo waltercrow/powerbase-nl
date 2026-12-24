@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { logAction } from "./audit";
+import { dropPhotos } from "./photoStore";
 
 /** Dias sem entrar no site, depois do pedido, até a conta ser excluída. */
 export const DELETION_DAYS = 30;
@@ -22,7 +23,8 @@ export async function purgeExpiredDeletions(now = new Date()) {
     .where(and(isNotNull(schema.players.deletionRequestedAt), lte(schema.players.deletionRequestedAt, limit)));
   for (const p of due) {
     const mine = <T extends { playerId: unknown }>(t: T) => eq(t.playerId as never, p.id);
-    await db.delete(schema.playerPhotos).where(mine(schema.playerPhotos));
+    const photos = await db.delete(schema.playerPhotos).where(mine(schema.playerPhotos)).returning({ blobPath: schema.playerPhotos.blobPath });
+    await dropPhotos(photos.map((f) => f.blobPath));
     await db.delete(schema.availability).where(mine(schema.availability));
     await db.delete(schema.notifications).where(mine(schema.notifications));
     await db.delete(schema.trades).where(mine(schema.trades));
