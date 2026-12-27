@@ -165,7 +165,7 @@ export function Mesas({
           <div className="ms-tables">
             {r.tables.map((t) => {
               const scored = t.seats.every((s) => s.vp != null);
-              const w = scored ? (t.championId != null && t.seats.some((s) => s.playerId === t.championId) ? t.championId : tableWinner(t.seats)) : null;
+              const w = scored ? tableWinner(t.seats) : null;
               return (
                 <div key={t.tableNumber} className="ms-table">
                   <div className="ms-table-head">
@@ -192,9 +192,9 @@ export function Mesas({
                       ))}
                     </ol>
                     <label className="ms-champ">
-                      Campeão da mesa
+                      Destaque da mesa
                       <select name="champion" defaultValue={t.championId ?? ""}>
-                        <option value="">Pela conta de VP (2 ou mais e sozinho no topo)</option>
+                        <option value="">Sem destaque (a vitória sai da conta de VP)</option>
                         {t.seats.map((s) => (
                           <option key={s.playerId} value={s.playerId}>{s.name}</option>
                         ))}

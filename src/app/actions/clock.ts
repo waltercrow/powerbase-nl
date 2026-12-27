@@ -10,7 +10,7 @@ import { shortDate, todayIso } from "@/lib/dates";
 import { notify, notifyOrganizers } from "@/lib/notify";
 import { purgeGameDay } from "@/lib/purgeDay";
 import { recomputeDay } from "@/lib/results";
-import { clockRemaining, currentPredator, finalVps, shuffle, type LiveSeat } from "@/lib/seating";
+import { clockRemaining, currentPredator, finalVps, shuffle, tableWinner, type LiveSeat } from "@/lib/seating";
 import { seatingDrawOn } from "@/lib/settings";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 import { MAX_SEATS, MIN_SEATS } from "@/lib/tableSize";
@@ -143,7 +143,7 @@ export async function tableClock(formData: FormData) {
   t.done();
 }
 
-/** Elimina um jogador: guarda a hora e dá 1 VP ao predador dele. Se sobrar um só, ele ganha +1 VP e é o campeão. */
+/** Elimina um jogador: guarda a hora e dá 1 VP ao predador dele. Se sobrar um só, ele ganha +1 VP e a mesa encerra. */
 export async function eliminatePlayer(formData: FormData) {
   const t = await loadTable(formData);
   if (!t || t.clock?.endedAt || t.locked) return;
@@ -166,8 +166,10 @@ export async function eliminatePlayer(formData: FormData) {
   const after = seats.map((s) => (s.playerId === playerId ? { ...s, outAt: now.getTime(), oustedBy: predator, withdrew } : s));
   const alive = after.filter((s) => s.outAt == null);
   if (alive.length === 1) {
-    await closeTable(t, after, alive[0].playerId, now);
-    await t.log("mesa.encerrar", `${t.names.get(alive[0].playerId)} ficou por último e foi declarado campeão`);
+    // Ficar por último não basta: vence quem tem mais VP, com pelo menos 2, mesmo que já tenha sido eliminado.
+    const winner = tableWinner([...finalVps(after)].map(([id, vp]) => ({ playerId: id, vp })));
+    await closeTable(t, after, winner, now);
+    await t.log("mesa.encerrar", `${t.names.get(alive[0].playerId)} ficou por último; ${winner ? `${t.names.get(winner)} venceu a mesa` : "ninguém venceu a mesa"}`);
   }
   t.done();
 }
