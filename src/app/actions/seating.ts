@@ -87,7 +87,7 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   });
   const err = tableVpError(vps, seats.length);
   if (err) return { error: err };
-  // Campeão: "" segue a conta por VP; um id declara o campeão da mesa.
+  // Destaque da mesa: opcional, não muda a vitória, que sai da conta de VP.
   const champRaw = String(formData.get("champion") ?? "");
   const championId = champRaw && seats.some((s) => s.playerId === Number(champRaw)) ? Number(champRaw) : null;
   for (const [i, s] of seats.entries()) await db.update(schema.tableSeats).set({ vp: vps[i] }).where(eq(schema.tableSeats.id, s.id));
@@ -110,7 +110,7 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const name = players.find((p) => p.id === winner)?.name;
   const vpText = seats.map((s, i) => `${players.find((p) => p.id === s.playerId)?.name.split(" ")[0]} ${String(vps[i]).replace(".", ",")}`).join(", ");
   await logAction(me.id, "mesa.vp", `${round}ª partida, mesa ${tableNumber}: lançou o VP (${vpText})${name ? `; vencedor ${name}` : ""}`, gameDayId);
-  return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo, ou ser declarado campeão)." };
+  return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo)." };
 }
 
 /** Apaga uma partida da noite (lugares e VP) e refaz os totais. */
