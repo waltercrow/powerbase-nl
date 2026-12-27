@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 export function Refresher({ every = 8000 }: { every?: number }) {
   const router = useRouter();
   useEffect(() => {
-    const t = setInterval(() => router.refresh(), every);
+    const t = setInterval(() => navigator.onLine && router.refresh(), every);
     return () => clearInterval(t);
   }, [router, every]);
   return null;

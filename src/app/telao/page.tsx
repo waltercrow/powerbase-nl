@@ -8,7 +8,8 @@ import { loadDayPartial } from "@/lib/dayPartial";
 import { photoVersions } from "@/lib/queries";
 import { TableClock } from "../mesa/[dia]/[partida]/[mesa]/TableClock";
 import { Refresher } from "../mesa/[dia]/[partida]/Refresher";
-import { FullscreenButton } from "./FullscreenButton";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { gridShape } from "@/lib/tableLayout";
 
 export const metadata = { title: "Telão do Elysium · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
   }
   const [seats, clocks, partial] = await Promise.all([
     db
-      .select({ round: schema.tableSeats.round, seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, name: schema.players.name })
+      .select({ round: schema.tableSeats.round, seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name })
       .from(schema.tableSeats)
       .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
       .where(eq(schema.tableSeats.gameDayId, day.id)),
@@ -47,17 +48,18 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
     .filter((x) => x.ts.length > 0)
     .sort((a, b) => Number(Boolean(a.c.endedAt)) - Number(Boolean(b.c.endedAt)) || a.c.round - b.c.round || a.c.tableNumber - b.c.tableNumber);
   const photos = await photoVersions([...new Set(seats.map((s) => s.playerId))]);
+  const playing = open.filter((x) => x.c.startedAt && !x.c.endedAt).length;
   const now = Date.now();
 
   return (
-    <div className={`tv mz mz-all n${Math.min(Math.max(open.length, 1), 3)}`}>
+    <div className="tv mz mz-all" style={gridShape(open.length)}>
       <Refresher />
       <div className="tv-head">
         <div>
           <h1>Telão do Elysium</h1>
           <p className="muted">
             {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)}
-            {day.location ? ` · ${day.location}` : ""} · {open.filter((x) => !x.c.endedAt).length} mesas em jogo
+            {day.location ? ` · ${day.location}` : ""} · {playing} {playing === 1 ? "mesa" : "mesas"} em jogo
           </p>
         </div>
         <FullscreenButton />
@@ -66,11 +68,11 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
         <div className="mz-grid">
           {open.map(({ c, ts }) => (
             <div key={`${c.round}-${c.tableNumber}`} className="tv-table">
-              <h2>{c.round}ª partida · mesa {c.tableNumber}</h2>
               <TableClock
                 compact
+                showRound
                 ids={{ gameDayId: day.id, round: c.round, tableNumber: c.tableNumber }}
-                me={player.id}
+                me={0}
                 canControl={false}
                 isOrganizer={false}
                 serverNow={now}
@@ -78,7 +80,7 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
                 championId={c.championId}
                 endedAt={c.endedAt?.getTime() ?? null}
                 winMethod={c.winMethod}
-                seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, photo: photos.get(s.playerId) }))}
+                seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId) }))}
               />
             </div>
           ))}
