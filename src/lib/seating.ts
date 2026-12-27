@@ -100,6 +100,11 @@ export function clockElapsed(c: ClockState, now: number): number {
   return Math.max(0, (c.pausedAt ?? now) - c.startedAt - c.pausedMs);
 }
 
+/** Tempo de jogo quando algo aconteceu (uma eliminação): o relógio pode ter parado depois disso. */
+export function elapsedAt(c: ClockState, at: number): number {
+  return clockElapsed({ ...c, pausedAt: c.pausedAt == null ? null : Math.min(c.pausedAt, at) }, at);
+}
+
 export function clockRemaining(c: ClockState, now: number): number {
   return c.durationMin * 60_000 - clockElapsed(c, now);
 }
@@ -171,4 +176,15 @@ export function tablePoints(seats: { playerId: number; vp: number | null }[]): M
     i = j + 1;
   }
   return tp;
+}
+
+/** Primeiro nome de cada jogador; quando dois da mesa têm o mesmo, entra a inicial do último sobrenome (Fernanda L.). */
+export function shortNames(seats: { playerId: number; name: string }[]): Map<number, string> {
+  const parts = seats.map((s) => ({ id: s.playerId, p: s.name.trim().split(/\s+/) }));
+  return new Map(
+    parts.map(({ id, p }) => {
+      const same = parts.filter((o) => o.p[0].toLowerCase() === p[0].toLowerCase()).length > 1;
+      return [id, same && p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0]];
+    }),
+  );
 }

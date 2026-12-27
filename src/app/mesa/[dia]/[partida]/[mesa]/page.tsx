@@ -73,7 +73,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         <div>
           <h1>Mesa {tableNumber}</h1>
           <p className="muted">
-            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida{seats.length ? ` · ${seats.length} jogadores` : ""}{seats.length && seats.length !== 4 && seats.length !== 5 ? " · fora do padrão da VEKN" : ""} · <Link href={`/mesa/${gameDayId}`}>Parcial do dia</Link> · <Link href="/grimorio" target="_blank" rel="noreferrer">Consultar carta e rulings</Link>
+            {WEEKDAYS[weekday(day.date)].replace(/^./, (c) => c.toUpperCase())}, {shortDate(day.date)} · {round}ª partida{seats.length ? ` · ${seats.length} ${seats.length === 1 ? "jogador" : "jogadores"}` : ""}{seats.length && seats.length !== 4 && seats.length !== 5 ? " · fora do padrão da VEKN" : ""} · <Link href={`/mesa/${gameDayId}`}>Parcial do dia</Link> · <Link href="/grimorio" target="_blank" rel="noreferrer">Consultar carta e rulings</Link>
           </p>
         </div>
         {tableNumbers.length > 1 && (

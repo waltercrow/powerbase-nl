@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { callJudge, confirmResult, contestResult, warnTime, cancelTable, setWinMethod, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
-import { clockElapsed, clockRemaining, currentPredator, currentPrey, finalVps, oustVps, tablePoints, type ClockState } from "@/lib/seating";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, oustVps, shortNames, tablePoints, type ClockState } from "@/lib/seating";
+import { LANDSCAPE, PORTRAIT, seatSpot } from "@/lib/tableLayout";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 
 type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; confirmed?: boolean; contest?: string; photo?: number };
@@ -27,6 +29,8 @@ type Props = {
   seatCount?: number | null;
   /** Versão menor, para ver duas ou três mesas na mesma tela. */
   compact?: boolean;
+  /** Mostra a partida no título da versão menor (telão com mesas de várias partidas). */
+  showRound?: boolean;
   /** Sorteio de lugares ligado nas configurações. */
   drawOn?: boolean;
   /** Pode apagar a mesa antes de começar (quem abriu ou o organizador). */
@@ -42,7 +46,6 @@ type Props = {
 };
 
 const DURATIONS = [60, 90, 105, 120, 150];
-const first = (name: string) => name.split(" ")[0];
 const fmtVp = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ","));
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -69,7 +72,7 @@ function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
   return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
 }
 
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, isTournament = false, needsOtherOrganizer = false, compact, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, isTournament = false, needsOtherOrganizer = false, compact, showRound, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
@@ -78,6 +81,8 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const [slot, setSlot] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [ending, setEnding] = useState(false);
+  /** O último comando não chegou ao site (sem internet, por exemplo). */
+  const [failed, setFailed] = useState(false);
   const [champ, setChamp] = useState<string>("");
   const [judge, setJudge] = useState<string | null>(null);
   const [contest, setContest] = useState<string | null>(null);
@@ -85,11 +90,23 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const key = `pb_clock_${ids.gameDayId}_${ids.round}_${ids.tableNumber}`;
   const [queue, setQueue] = useState<QueuedOp[]>([]);
   const [base, setBase] = useState<ClockState | null>(null);
+  // A fila mais recente: um toque dado enquanto o anterior ainda está indo para o site não pode se perder.
+  const queueRef = useRef<QueuedOp[]>([]);
+  const saveQueue = (b: ClockState | null, items: QueuedOp[]) => {
+    queueRef.current = items;
+    setBase(items.length ? b : null);
+    setQueue(items);
+    try {
+      if (items.length) localStorage.setItem(key, JSON.stringify({ base: b, queue: items }));
+      else localStorage.removeItem(key);
+    } catch {}
+  };
   const [online, setOnline] = useState(true);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? "null") as { base: ClockState; queue: QueuedOp[] } | null;
       if (saved?.queue?.length) {
+        queueRef.current = saved.queue;
         setBase(saved.base);
         setQueue(saved.queue);
       }
@@ -139,9 +156,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
         await tableClock(fd);
         left = left.slice(1);
       }
-      localStorage.removeItem(key);
-      setQueue([]);
-      setBase(null);
+      saveQueue(items.reduce(applyOp, base ?? serverClock), queueRef.current.slice(items.length));
       setOnline(true);
       router.refresh();
     } catch {
@@ -149,9 +164,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       const sent = items.slice(0, items.length - left.length);
       const b = sent.reduce(applyOp, base ?? serverClock);
       setOnline(false);
-      setBase(b);
-      setQueue(left);
-      localStorage.setItem(key, JSON.stringify({ base: b, queue: left }));
+      saveQueue(b, queueRef.current.slice(sent.length));
     } finally {
       flushing.current = false;
     }
@@ -166,11 +179,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
 
   const clockOp = (op: QueuedOp["op"]) => {
     const item = { op, at: Date.now() + skew.current };
-    const b = queue.length && base ? base : serverClock;
-    const next = [...queue, item];
-    setBase(b);
-    setQueue(next);
-    localStorage.setItem(key, JSON.stringify({ base: b, queue: next }));
+    saveQueue(queue.length && base ? base : serverClock, [...queueRef.current, item]);
   };
 
   const ended = endedAt != null;
@@ -197,8 +206,22 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   useEffect(() => {
     if (!running || !("wakeLock" in navigator)) return;
     let lock: WakeLockSentinel | null = null;
-    navigator.wakeLock.request("screen").then((l) => (lock = l)).catch(() => {});
-    return () => void lock?.release().catch(() => {});
+    let off = false;
+    // O aparelho solta o bloqueio quando a pessoa troca de aplicativo: pede de novo na volta.
+    const ask = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then((l) => {
+        if (off) void l.release().catch(() => {});
+        else lock = l;
+      }).catch(() => {});
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      off = true;
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release().catch(() => {});
+    };
   }, [running]);
 
   const send = (fn: (fd: FormData) => Promise<void>, extra?: Record<string, string>) => {
@@ -207,8 +230,16 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
     fd.set("round", String(ids.round));
     fd.set("tableNumber", String(ids.tableNumber));
     for (const [k, v] of Object.entries(extra ?? {})) fd.set(k, v);
+    setFailed(false);
     start(async () => {
-      await fn(fd);
+      try {
+        await fn(fd);
+      } catch (e) {
+        // Apagar a mesa muda de página por aqui; o resto é falha de conexão, e a tela continua de pé.
+        unstable_rethrow(e);
+        setFailed(true);
+        return;
+      }
       setPick(null);
       setEnding(false);
       setSlot(null);
@@ -217,31 +248,52 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
     });
   };
 
+  // Esc fecha a janela aberta.
+  const openPick = (id: number | null) => {
+    setVpTo("");
+    setPick(id);
+  };
+  useEffect(() => {
+    if (pick == null && slot == null && !ending) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setVpTo("");
+      setPick(null);
+      setSlot(null);
+      setEnding(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [pick, slot, ending]);
+
   const n = seats.length;
+  const short = shortNames(seats);
   const C = 2 * Math.PI * 46;
-  const nameOf = (id: number | null) => (id == null ? "?" : first(seats.find((s) => s.playerId === id)?.name ?? "?"));
+  const nameOf = (id: number | null) => (id == null ? "?" : (short.get(id) ?? "?"));
   const liveVp = ended ? new Map(seats.map((s) => [s.playerId, s.vp ?? 0])) : oustVps(seats);
   const alive = seats.filter((s) => s.outAt == null);
   const tps = ended ? tablePoints(seats.map((s) => ({ playerId: s.playerId, vp: s.vp ?? 0 }))) : null;
-  const atMin = (t: number) => played(clockElapsed(clock, t));
+  const atMin = (t: number) => played(elapsedAt(clock, t));
   const validated = validatedAt != null;
   /** Montando a mesa: ainda dá para sentar, trocar e tirar jogadores. */
   const setup = !ended && clock.startedAt == null && seats.every((s) => s.outAt == null);
   const status = validated
-    ? "Validada · duração"
+    ? "Validada"
     : ended
-      ? "Encerrada · duração"
+      ? "Encerrada"
       : setup
         ? n < 2
-          ? "Montando a mesa"
-          : "Pronto para começar"
+          ? "Montando"
+          : "Tudo pronto"
         : over
           ? "Tempo esgotado"
           : running
             ? warn
-              ? "Últimos 15 minutos"
+              ? "Últimos 15 min"
               : "Em jogo"
-            : "Pausado";
+            : clock.startedAt == null
+              ? "Não começou"
+              : "Pausado";
   // Lugares em volta da mesa: 5 (ou 6, quando os 5 estão ocupados) enquanto monta; depois, só os ocupados.
   const slots = setup && canControl && !compact ? Array.from({ length: seatCount ? Math.max(seatCount, n) : Math.min(6, Math.max(5, n + (n >= 5 ? 1 : 0))) }, (_, i) => i + 1) : seats.map((s) => s.seat);
   const seatAt = new Map(seats.map((s) => [s.seat, s]));
@@ -262,13 +314,15 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const choices = roster.filter((p) => !seats.some((s) => s.playerId === p.id) && (!q || p.name.toLowerCase().includes(q)));
 
   return (
-    <div className={compact ? "mz-compact" : undefined}>
+    <div className={compact ? "mz-compact" : "mz-single"}>
       {compact && (
         <div className="mz-ctitle">
           <Link href={`/mesa/${ids.gameDayId}/${ids.round}/${ids.tableNumber}`}>Mesa {ids.tableNumber}</Link>
-          <span>{n} jogadores</span>
+          <span>{showRound ? `${ids.round}ª partida · ` : ""}{n} {n === 1 ? "jogador" : "jogadores"}</span>
         </div>
       )}
+      <div className="mz-main">
+      <div className="mz-stage">
       <div className={`mz-table${over ? " over" : warn ? " warn" : ""}${ended ? " ended" : ""}${setup ? " setup" : ""}`}>
         <div className="mz-rail" aria-hidden="true">
           <div className="mz-felt">
@@ -277,8 +331,9 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
         </div>
         {/* O jogo anda para a esquerda de cada jogador: visto de cima, no sentido horário. */}
         {slots.map((seatNo, i) => {
-          const a = (-90 + (i * 360) / slots.length) * (Math.PI / 180);
-          const style = { ["--cx" as string]: Math.cos(a).toFixed(4), ["--cy" as string]: Math.sin(a).toFixed(4) };
+          const l = seatSpot(i, slots.length, LANDSCAPE);
+          const p = seatSpot(i, slots.length, PORTRAIT);
+          const style = { "--lx": l.x, "--ly": l.y, "--px": p.x, "--py": p.y } as CSSProperties;
           const s = seatAt.get(seatNo);
           if (!s)
             return (
@@ -296,7 +351,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 <span className="mz-num">{s.seat}º</span>
                 {(vp > 0 || ended) && <span className="mz-chip">{fmtVp(vp)}</span>}
               </span>
-              <b>{s.playerId === me ? "Você" : first(s.name)}</b>
+              <b>{s.playerId === me ? "Você" : short.get(s.playerId)}</b>
               <small>{[championId === s.playerId ? "Destaque" : "", s.outAt != null ? `fora ${hhmm(s.outAt)}` : ""].filter(Boolean).join(" · ")}</small>
             </>
           );
@@ -307,7 +362,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               </button>
             );
           return canControl && !ended && !setup ? (
-            <button key={s.playerId} type="button" className={cls} style={style} onClick={() => setPick(s.playerId)} aria-label={s.outAt != null ? `${s.name}, eliminado` : `Eliminar ${s.name}`}>
+            <button key={s.playerId} type="button" className={cls} style={style} onClick={() => openPick(s.playerId)} aria-label={s.outAt != null ? `${s.name}, eliminado` : `Eliminar ${s.name}`}>
               {body}
             </button>
           ) : (
@@ -326,11 +381,17 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             {fmt(ended ? clockElapsed(clock, endedAt) : clock.startedAt == null ? total : left)}
           </span>
           <span className="mz-sub">
-            {ended ? `Vitória pela conta de VP${championId ? ` · destaque: ${nameOf(championId)}` : ""}` : setup ? `${n} ${n === 1 ? "jogador sentado" : "jogadores sentados"}` : `${alive.length} de ${n} na mesa`}
+            {ended ? "tempo de jogo" : setup ? `${n} ${n === 1 ? "sentado" : "sentados"}` : `${alive.length} de ${n} na mesa`}
           </span>
         </div>
       </div>
+      </div>
 
+      {failed && (
+        <p className="mz-offline" role="alert">
+          Não deu para enviar. Confira a internet e tente de novo.
+        </p>
+      )}
       {(!online || queue.length > 0) && (
         <p className="mz-offline" role="status">
           {online
@@ -343,7 +404,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           <p>O tempo acabou: a partida termina agora. Cada jogador que ainda está na mesa ganha ½ VP.</p>
           {canControl && (
             <button type="button" onClick={openEnd}>
-              Escolher destaque
+              Encerrar a mesa
             </button>
           )}
         </div>
@@ -368,7 +429,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 {seats.map((s, i) => (
                   <span key={s.playerId} className={s.contest ? "bad" : s.confirmed ? "ok" : "wait"} title={s.contest || undefined}>
                     {i > 0 && ", "}
-                    {first(s.name)} {s.contest ? "contestou" : s.confirmed ? "✓" : "…"}
+                    {short.get(s.playerId)} {s.contest ? "contestou" : s.confirmed ? "✓" : "(falta)"}
                   </span>
                 ))}
               </p>
@@ -376,7 +437,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 .filter((s) => s.contest)
                 .map((s) => (
                   <p key={s.playerId} className="mz-flag">
-                    {first(s.name)} contestou: {s.contest}
+                    {short.get(s.playerId)} contestou: {s.contest}
                   </p>
                 ))}
               {(() => {
@@ -428,7 +489,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               <ul>
                 {decks.map((d) => (
                   <li key={d.playerId}>
-                    <span>{seats.find((s) => s.playerId === d.playerId)?.name.split(" ")[0]}</span>
+                    <span>{short.get(d.playerId)}</span>
                     {d.href ? <a href={d.href}>{d.name}</a> : <b>{d.name}</b>}
                     {d.archetype && <small>{d.archetype}</small>}
                   </li>
@@ -464,20 +525,6 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   Reabrir mesa
                 </button>
               )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {canControl && !validated && !compact && (
-        <div className="mz-judge">
-          {judge == null ? (
-            <button type="button" className="secondary" onClick={() => setJudge("")}>Chamar juiz</button>
-          ) : (
-            <div className="mz-inline">
-              <input value={judge} onChange={(e) => setJudge(e.target.value)} maxLength={140} placeholder="Motivo (opcional)" aria-label="Motivo do chamado" />
-              <button type="button" disabled={pending} onClick={() => { send(callJudge, { reason: judge }); setJudge(null); }}>Chamar</button>
-              <button type="button" className="secondary" onClick={() => setJudge(null)}>Cancelar</button>
             </div>
           )}
         </div>
@@ -533,12 +580,31 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             </>
           )}
           {!compact && (
-            <button type="button" className="secondary" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>
-              Tela cheia
-            </button>
+            <>
+              {judge == null && (
+                <button type="button" className="secondary" onClick={() => setJudge("")}>
+                  Chamar juiz
+                </button>
+              )}
+              <FullscreenButton />
+            </>
           )}
         </div>
       )}
+      {canControl && !validated && !compact && (ended || judge != null) && (
+        <div className="mz-judge">
+          {judge == null ? (
+            <button type="button" className="secondary" onClick={() => setJudge("")}>Chamar juiz</button>
+          ) : (
+            <div className="mz-inline">
+              <input value={judge} onChange={(e) => setJudge(e.target.value)} maxLength={140} placeholder="Motivo (opcional)" aria-label="Motivo do chamado" />
+              <button type="button" disabled={pending} onClick={() => { send(callJudge, { reason: judge }); setJudge(null); }}>Chamar</button>
+              <button type="button" className="secondary" onClick={() => setJudge(null)}>Cancelar</button>
+            </div>
+          )}
+        </div>
+      )}
+
       {canControl && setup && !compact && (
         <p className="mz-hint">
           {n < 2 ? "Toque no + de cada lugar para sentar os jogadores, na ordem da mesa. A partida começa com 2 jogadores ou mais." : "Toque num jogador para trocar ou tirar da mesa."}
@@ -553,6 +619,8 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
         </p>
       )}
       {canControl && !ended && !setup && !compact && <p className="mz-hint">Toque no jogador para marcar que foi eliminado. O site guarda a hora de cada eliminação.</p>}
+
+      </div>
 
       {!compact && n > 0 && (
         <section className="panel mz-order">
@@ -571,9 +639,11 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                     </b>
                     <small>
                       {s.outAt != null
-                        ? `Eliminado às ${hhmm(s.outAt)}, com ${atMin(s.outAt)} de jogo · VP para ${nameOf(s.oustedBy)}`
+                        ? `${s.withdrew ? "Withdraw" : "Fora"} às ${hhmm(s.outAt)}, com ${atMin(s.outAt)} de jogo · ${s.withdrew ? "levou ½ VP" : s.oustedBy != null ? `VP para ${nameOf(s.oustedBy)}` : "ninguém levou o VP"}`
                         : n < 2
                           ? "Esperando os outros jogadores"
+                          : ended && alive.length > 1
+                            ? "Ficou até o fim"
                           : alive.length > 1
                             ? `Presa: ${nameOf(currentPrey(seats, s.playerId))} · Predador: ${nameOf(currentPredator(seats, s.playerId))}`
                             : "Último na mesa"}
@@ -623,7 +693,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 <span className="faint">ou escolha quem entra no lugar:</span>
               </div>
             )}
-            <input className="mz-search" autoFocus placeholder="Buscar jogador" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="mz-search" autoFocus={window.matchMedia("(pointer: fine)").matches} placeholder="Buscar jogador" value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="mz-roster">
               {choices.length === 0 && <p className="faint">Ninguém encontrado.</p>}
               {choices.map((p) => (
@@ -650,7 +720,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       )}
 
       {picked && (
-        <div className="mz-modal" role="dialog" aria-modal="true" aria-labelledby="mz-pick-title" onClick={(e) => e.target === e.currentTarget && setPick(null)}>
+        <div className="mz-modal" role="dialog" aria-modal="true" aria-labelledby="mz-pick-title" onClick={(e) => e.target === e.currentTarget && openPick(null)}>
           <div className="mz-sheet">
             {picked.outAt == null ? (
               <>
@@ -681,14 +751,14 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   <button type="button" className="secondary" disabled={pending} title="Sai com ½ VP, e ninguém ganha VP pela saída" onClick={() => { send(eliminatePlayer, { playerId: String(picked.playerId), withdraw: "1" }); setVpTo(""); }}>
                     Saiu com Withdraw (½ VP)
                   </button>
-                  <button type="button" className="secondary" onClick={() => setPick(null)}>
+                  <button type="button" className="secondary" onClick={() => openPick(null)}>
                     Cancelar
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <h3 id="mz-pick-title">{picked.name} {picked.withdrew ? "saiu com Withdraw" : "foi eliminado"}</h3>
+                <h3 id="mz-pick-title">{picked.name} {picked.withdrew ? "saiu com Withdraw" : "está fora"}</h3>
                 <p>
                   Saiu às {hhmm(picked.outAt)}, com {atMin(picked.outAt)} de jogo.{" "}
                   {picked.withdrew ? "Levou ½ VP, e ninguém ganhou VP pela saída." : picked.oustedBy != null ? `O VP foi para ${nameOf(picked.oustedBy)}.` : "Ninguém levou o VP."}
@@ -697,7 +767,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   <button type="button" className="secondary" disabled={pending} onClick={() => send(undoElimination, { playerId: String(picked.playerId) })}>
                     Desfazer eliminação
                   </button>
-                  <button type="button" onClick={() => setPick(null)}>
+                  <button type="button" onClick={() => openPick(null)}>
                     Fechar
                   </button>
                 </div>
@@ -712,7 +782,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           <div className="mz-sheet">
             <h3 id="mz-end-title">{ended ? "Trocar o destaque" : "Encerrar a mesa"}</h3>
             <p className="muted">
-              {ended ? "O VP fica como está." : alive.length > 1 ? `Quem ainda está na mesa ganha ½ VP: ${alive.map((s) => first(s.name)).join(", ")}.` : "A mesa fecha com o VP de cada um."} A vitória (GW) sai da conta: pelo menos 2 VP e mais que todos. Se quiser, escolha um destaque da mesa:
+              {ended ? "O VP fica como está." : alive.length > 1 ? `Quem ainda está na mesa ganha ½ VP: ${alive.map((s) => short.get(s.playerId)).join(", ")}.` : "A mesa fecha com o VP de cada um."} A vitória (GW) sai da conta: pelo menos 2 VP e mais que todos. Se quiser, escolha um destaque da mesa:
             </p>
             <div className="mz-champs">
               {seats.map((s) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finalVps, tablePoints, tableWinner } from "../seating";
+import { elapsedAt, finalVps, shortNames, tablePoints, tableWinner } from "../seating";
 
 const t = (vps: number[]) => vps.map((vp, i) => ({ playerId: i + 1, vp }));
 
@@ -50,5 +50,20 @@ describe("tableWinner", () => {
     expect(tableWinner(t([2, 1, 0]))).toBe(1);
     expect(tableWinner(t([1.5, 1, 0]))).toBeNull();
     expect(tableWinner(t([2, 2, 1]))).toBeNull();
+  });
+});
+
+describe("elapsedAt", () => {
+  it("eliminação antes de o relógio parar conta só o tempo até ela", () => {
+    const c = { durationMin: 120, startedAt: 0, pausedAt: 85 * 60_000, pausedMs: 0 };
+    expect(elapsedAt(c, 40 * 60_000)).toBe(40 * 60_000);
+    expect(elapsedAt(c, 90 * 60_000)).toBe(85 * 60_000);
+  });
+});
+
+describe("shortNames", () => {
+  it("só diferencia quem tem o mesmo primeiro nome", () => {
+    const m = shortNames([{ playerId: 1, name: "Fernanda Lima" }, { playerId: 2, name: "Fernanda Souza" }, { playerId: 3, name: "Bruno Reis" }]);
+    expect([...m.values()]).toEqual(["Fernanda L.", "Fernanda S.", "Bruno"]);
   });
 });
