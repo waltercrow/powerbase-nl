@@ -35,7 +35,7 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
   }
   const [seats, clocks, partial] = await Promise.all([
     db
-      .select({ round: schema.tableSeats.round, seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name })
+      .select({ round: schema.tableSeats.round, seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name, clan: schema.players.favoriteClan })
       .from(schema.tableSeats)
       .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
       .where(eq(schema.tableSeats.gameDayId, day.id)),
@@ -80,7 +80,7 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
                 championId={c.championId}
                 endedAt={c.endedAt?.getTime() ?? null}
                 winMethod={c.winMethod}
-                seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId) }))}
+                seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId), clan: s.clan }))}
               />
             </div>
           ))}

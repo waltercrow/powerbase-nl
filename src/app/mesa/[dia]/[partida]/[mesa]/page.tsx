@@ -25,7 +25,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
   if (!day) notFound();
   const roundSeats = await db
-    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, confirmedAt: schema.tableSeats.confirmedAt, contest: schema.tableSeats.contest, name: schema.players.name })
+    .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, confirmedAt: schema.tableSeats.confirmedAt, contest: schema.tableSeats.contest, name: schema.players.name, clan: schema.players.favoriteClan })
     .from(schema.tableSeats)
     .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
     .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round)));
@@ -109,7 +109,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         winMethod={clock?.winMethod ?? null}
         decks={decks.sort((a, b) => (seats.find((s) => s.playerId === a.playerId)?.seat ?? 0) - (seats.find((s) => s.playerId === b.playerId)?.seat ?? 0))}
         roster={everyone.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id), busy: busy.get(p.id) ?? null }))}
-        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, confirmed: s.confirmedAt != null, contest: s.contest, photo: photos.get(s.playerId) }))}
+        seats={seats.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, confirmed: s.confirmedAt != null, contest: s.contest, photo: photos.get(s.playerId), clan: s.clan }))}
         isTournament={day.kind === "torneio"}
         needsOtherOrganizer={player.isOrganizer && seats.some((s) => s.playerId === player.id) && orgCount > 1}
       />

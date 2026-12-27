@@ -1927,6 +1927,56 @@ button.mz-seat:hover .avatar, button.mz-seat:focus-visible .avatar { box-shadow:
 .mz-seat.empty:hover .mz-plus, .mz-seat.empty:focus-visible .mz-plus { background: #3a2410; transform: scale(1.06); }
 .mz-seat.empty small { color: #f0d49a; }
 
+/* Clã favorito: a cor em volta da foto e o símbolo embaixo, à esquerda. */
+.mz-face.clan { --glow: color-mix(in srgb, var(--clan) 62%, #fff); }
+.mz-face.clan .avatar { border: max(3px, var(--face) * .06) solid var(--glow); }
+.mz-seat:not(.me):not(.champ):not(.out) .mz-face.clan .avatar { box-shadow: 0 0 0 2px #1b0f0a, 0 0 calc(var(--face) * .3) color-mix(in srgb, var(--glow) 60%, transparent), 0 8px 16px #000b; }
+.mz-face .clan-mark { position: absolute; left: -14%; bottom: -8%; width: calc(var(--face) * .4) !important; height: calc(var(--face) * .4) !important; padding: calc(var(--face) * .06); box-shadow: 0 0 0 2px #1b0f0a, 0 2px 6px #000a; }
+.mz-seat.out .clan-mark { filter: grayscale(1) brightness(.75); }
+
+/* Cenas da mesa (TableFx). As posições usam as mesmas medidas dos lugares. */
+.fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* O brilho do vencedor fica atrás das fotos e dos nomes. */
+.fx.win { z-index: 1; }
+.fx-spot, .fx-chip { --x: var(--px); --y: var(--py); --tx: var(--tpx); --ty: var(--tpy); --mid: 57.5; position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc((var(--mid) + var(--y)) * var(--u)); transform: translate(-50%, -50%); }
+.fx-spot { width: var(--face); height: var(--face); }
+.fx-text { position: absolute; left: 50%; top: calc(81 * var(--u)); margin: 0; max-width: 92%; padding: .3em .9em; border-radius: 999px; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 700; font-size: max(13px, 3.8 * var(--u)); color: #fff3e0; background: #120a0cf2; border: 1px solid #f0d49a88; box-shadow: 0 8px 24px #000c; animation: fx-text 3.4s ease both; }
+.fx-text.win { color: #2a1606; background: linear-gradient(180deg, #ffe7a8, #d9a441); border-color: #fff6dd; animation-duration: 6.5s; }
+@container (min-width: 460px) {
+  .fx-spot, .fx-chip { --x: var(--lx); --y: var(--ly); --tx: var(--tlx); --ty: var(--tly); --mid: 34; }
+  .fx-text { top: 50.5cqw; font-size: max(13px, 2cqw); }
+}
+.fx-shard { position: absolute; inset: 0; animation: fx-shard 2.2s cubic-bezier(.3, 0, .6, 1) both; }
+.fx-shard .avatar { width: 100% !important; height: 100% !important; font-size: calc(var(--face) * .36) !important; background: #2a1a20; color: #f0e2e0; box-shadow: inset 0 0 0 2px #ff6b7d; }
+.fx-ash { position: absolute; left: 50%; top: 50%; width: calc(var(--face) * .07); height: calc(var(--face) * .07); border-radius: 50%; background: #ff8a5c; box-shadow: 0 0 6px #ff5a2e; opacity: 0; animation: fx-ash 1.6s ease-out both; }
+.fx-chip { width: calc(var(--face) * .56); height: calc(var(--face) * .56); border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: calc(var(--face) * .24); color: #2a1606; background: radial-gradient(circle at 50% 40%, #ffe7a8, #d9a441 70%); border: 2px dashed #fff6dd; box-shadow: 0 0 18px #f0d49acc; animation: fx-chip 1.5s .9s cubic-bezier(.5, 0, .3, 1) both; }
+.fx-halo { z-index: -1; }
+.fx-halo::before { content: ""; position: absolute; inset: -75%; border-radius: 50%; background: repeating-conic-gradient(#ffe7a8cc 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, transparent 28%, #000 30%, transparent 70%); mask: radial-gradient(circle, transparent 28%, #000 30%, transparent 70%); animation: fx-spin 14s linear infinite, fx-text-fade 6.5s ease both; }
+@keyframes fx-shard { 0% { transform: none; filter: none; opacity: 1; } 12% { transform: translate(2%, -2%); } 18% { transform: translate(-2%, 2%); } 30% { transform: translate(calc(var(--dx) * .08), calc(var(--dy) * .08)); filter: none; opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.6); filter: grayscale(1) brightness(.5) blur(2px); opacity: 0; } }
+@keyframes fx-ash { 0% { opacity: 0; transform: translate(-50%, -50%); } 15% { opacity: 1; } 100% { opacity: 0; background: #6b6063; transform: translate(calc(var(--dx) * 12), calc(var(--dy) * 14)); } }
+@keyframes fx-chip { 0% { opacity: 0; scale: .3; } 20% { opacity: 1; scale: 1.25; left: calc(50% + var(--x) * var(--u)); top: calc((var(--mid) + var(--y)) * var(--u)); } 85% { opacity: 1; scale: 1; left: calc(50% + var(--tx) * var(--u)); top: calc((var(--mid) + var(--ty)) * var(--u)); } 100% { opacity: 0; scale: 1.6; left: calc(50% + var(--tx) * var(--u)); top: calc((var(--mid) + var(--ty)) * var(--u)); } }
+@keyframes fx-text { 0%, 8% { opacity: 0; translate: 0 8px; } 16%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@keyframes fx-text-fade { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .fx-shard, .fx-ash, .fx-chip { display: none; } .fx-halo::before, .fx-text { animation: none; } }
+
+/* Resumo da partida validada. */
+.rc { max-width: 620px; margin: 18px auto 0; }
+.rc h3 { margin: 0; }
+.rc > p { margin: 2px 0 0; font-size: 14px; }
+.rc-bar { position: relative; height: 4px; margin: 20px 8px 16px; border-radius: 4px; background: linear-gradient(90deg, #8a1527, #f0d49a); }
+.rc-bar i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: #c4182f; border: 2px solid var(--panel); }
+.rc-bar i.inicio { background: #8a7f82; }
+.rc-bar i.withdraw { background: #8a7f82; }
+.rc-bar i.fim { width: 18px; height: 18px; background: #f0d49a; }
+.rc ol { list-style: none; margin: 0; padding: 0; }
+.rc li { display: grid; grid-template-columns: 44px 34px 1fr; gap: 10px; align-items: center; padding: 6px 0; font-size: 15px; }
+.rc time { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rc li.eliminado .avatar, .rc li.withdraw .avatar { filter: grayscale(1); }
+.rc li.fim .avatar { box-shadow: 0 0 0 3px #f0d49a; }
+.rc li.fim { font-size: 17px; }
+.rc-dot { width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--dim); }
+
 /* Tela larga: a mesa de um lado e a ordem de jogo do outro, tudo à vista sem rolar. */
 @media (min-width: 1100px) {
   .mz-single { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 24%); gap: 0 32px; align-items: start; }
