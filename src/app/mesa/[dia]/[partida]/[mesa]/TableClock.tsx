@@ -5,12 +5,17 @@ import { useEffect, useRef, useState, useTransition, type CSSProperties } from "
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { callJudge, confirmResult, contestResult, warnTime, cancelTable, setWinMethod, declareChampion, deleteTable, eliminatePlayer, reopenTable, seatPlayer, shuffleSeats, submitTable, tableClock, undoElimination, unseatPlayer, validateTable } from "@/app/actions/clock";
 import { Avatar } from "@/components/Avatar";
+import { ClanMark } from "@/components/ClanMark";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, oustVps, shortNames, tablePoints, type ClockState } from "@/lib/seating";
+import { clanColor } from "@/lib/clans";
+import { tableRecap } from "@/lib/tableRecap";
 import { LANDSCAPE, PORTRAIT, seatSpot } from "@/lib/tableLayout";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
+import { Recap } from "./Recap";
+import { TableFx } from "./TableFx";
 
-type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; confirmed?: boolean; contest?: string; photo?: number };
+type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; confirmed?: boolean; contest?: string; photo?: number; clan?: string | null };
 type Props = {
   ids: { gameDayId: number; round: number; tableNumber: number };
   me: number;
@@ -346,8 +351,9 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
           const cls = `mz-seat${s.playerId === me ? " me" : ""}${s.outAt != null ? " out" : ""}${championId === s.playerId ? " champ" : ""}`;
           const body = (
             <>
-              <span className="mz-face">
+              <span className={`mz-face${s.clan ? " clan" : ""}`} style={s.clan ? ({ "--clan": clanColor(s.clan) } as CSSProperties) : undefined}>
                 <Avatar playerId={s.playerId} name={s.name} version={s.photo} size={56} />
+                {s.clan && <ClanMark clan={s.clan} />}
                 <span className="mz-num">{s.seat}º</span>
                 {(vp > 0 || ended) && <span className="mz-chip">{fmtVp(vp)}</span>}
               </span>
@@ -371,6 +377,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             </div>
           );
         })}
+        <TableFx seats={seats} endedAt={endedAt} now={now} nameOf={(id) => nameOf(id)} />
         <div className="mz-center">
           <svg className="mz-ring" viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="46" className="mz-ring-bg" />
@@ -528,6 +535,17 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             </div>
           )}
         </div>
+      )}
+
+      {ended && validated && !compact && (
+        <Recap
+          events={tableRecap(seats, clock.startedAt, endedAt)}
+          people={seats}
+          duration={clock.startedAt != null ? played(clockElapsed(clock, endedAt)) : null}
+          hour={hhmm}
+          nameOf={(id) => nameOf(id)}
+          vpOf={(id) => fmtVp(liveVp.get(id) ?? 0)}
+        />
       )}
 
       {canControl && !ended && (

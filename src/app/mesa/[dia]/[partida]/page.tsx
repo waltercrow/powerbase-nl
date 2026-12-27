@@ -25,7 +25,7 @@ export default async function MesasJuntasPage({ params }: { params: Promise<{ di
   if (!day) notFound();
   const [seats, clocks] = await Promise.all([
     db
-      .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name })
+      .select({ seat: schema.tableSeats.seat, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, roll: schema.tableSeats.roll, vp: schema.tableSeats.vp, outAt: schema.tableSeats.outAt, oustedBy: schema.tableSeats.oustedBy, withdrew: schema.tableSeats.withdrew, name: schema.players.name, clan: schema.players.favoriteClan })
       .from(schema.tableSeats)
       .innerJoin(schema.players, eq(schema.players.id, schema.tableSeats.playerId))
       .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round))),
@@ -66,7 +66,7 @@ export default async function MesasJuntasPage({ params }: { params: Promise<{ di
               clock={{ durationMin: c?.durationMin ?? 120, startedAt: c?.startedAt?.getTime() ?? null, pausedAt: c?.pausedAt?.getTime() ?? null, pausedMs: c?.pausedMs ?? 0 }}
               championId={c?.championId ?? null}
               endedAt={c?.endedAt?.getTime() ?? null}
-              seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId) }))}
+              seats={ts.map((s) => ({ seat: s.seat, playerId: s.playerId, name: s.name, roll: s.roll, vp: s.vp, outAt: s.outAt?.getTime() ?? null, oustedBy: s.oustedBy, withdrew: s.withdrew, photo: photos.get(s.playerId), clan: s.clan }))}
             />
           );
         })}
