@@ -1,6 +1,6 @@
 "use server";
 
-import { deckCutoff, versionBefore } from "@/lib/deckIntegrity";
+import { applyDeclaredDecks, deckCutoff, versionBefore } from "@/lib/deckIntegrity";
 import { deckLegality } from "@/lib/deckStats";
 import { cryptInfo } from "@/lib/cardInfo";
 import { notify, notifyOrganizers } from "@/lib/notify";
@@ -364,9 +364,10 @@ export async function declareDeck(_prev: ActionState, formData: FormData): Promi
     .select()
     .from(schema.tableClocks)
     .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
-  if (clock?.startedAt && !player.isOrganizer) return { error: "A partida já começou: o deck ficou como estava. Se precisar, informe em Meus jogos." };
-  if (!(await ownedVersion(deckVersionId, playerId))) return { error: "Escolha um dos decks do jogador." };
   const [day] = await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, gameDayId));
+  if (clock?.startedAt && !player.isOrganizer && (seat.deckVersionId || day?.kind === "torneio")) return { error: "A partida já começou: o deck ficou como estava. Se precisar trocar, fale com o organizador." };
+  if (!(await ownedVersion(deckVersionId, playerId))) return { error: "Escolha um dos decks do jogador." };
+  if (clock?.startedAt && !player.isOrganizer && !(await versionBefore(deckVersionId, clock.startedAt))) return { error: "Esta versão do deck entrou no site depois de a partida começar. Peça para o organizador informar." };
   if (day?.kind === "torneio") {
     // Deck legal (regras 4.1 e 6.2): cripta 12+, biblioteca de 60 a 90, grupos vizinhos e nada banido.
     const [v] = await db.select({ cards: schema.deckVersions.cards }).from(schema.deckVersions).where(eq(schema.deckVersions.id, deckVersionId));
@@ -390,6 +391,10 @@ export async function declareDeck(_prev: ActionState, formData: FormData): Promi
     }
   }
   await db.update(schema.tableSeats).set({ deckVersionId, declaredAt: new Date() }).where(eq(schema.tableSeats.id, seat.id));
+  if (clock?.validatedAt) {
+    await applyDeclaredDecks(gameDayId);
+    for (const p of ["/leaderboard", "/meus-jogos"]) revalidatePath(p);
+  }
   revalidatePath(`/mesa/${gameDayId}/${round}/${tableNumber}`);
   return { message: "Deck declarado." };
 }

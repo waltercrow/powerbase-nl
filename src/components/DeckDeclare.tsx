@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { declareDeck } from "@/app/actions/decks";
 import { ActionForm } from "@/components/ActionForm";
@@ -10,7 +10,7 @@ type Seat = { playerId: number; name: string; seat: number };
  * Deck da mesa: antes do relógio começar, cada jogador escolhe o deck que vai jogar.
  * Fica guardada a versão exata daquele momento: é ela que vale para o dia.
  */
-export async function DeckDeclare({ ids, seats, me, isOrganizer, started, closed = false }: { ids: { gameDayId: number; round: number; tableNumber: number }; seats: Seat[]; me: number; isOrganizer: boolean; started: boolean; closed?: boolean }) {
+export async function DeckDeclare({ ids, seats, me, isOrganizer, started, ended = false, closed = false }: { ids: { gameDayId: number; round: number; tableNumber: number }; seats: Seat[]; me: number; isOrganizer: boolean; started: boolean; ended?: boolean; closed?: boolean }) {
   if (!seats.length) return null;
   const db = await getDb();
   const ids2 = seats.map((s) => s.playerId);
@@ -20,7 +20,7 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started, closed
       .from(schema.tableSeats)
       .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.tableSeats.deckVersionId))
       .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
-      .where(eq(schema.tableSeats.gameDayId, ids.gameDayId)),
+      .where(and(eq(schema.tableSeats.gameDayId, ids.gameDayId), eq(schema.tableSeats.round, ids.round), eq(schema.tableSeats.tableNumber, ids.tableNumber))),
     db
       .select({ deckId: schema.decks.id, playerId: schema.decks.playerId, name: schema.decks.name, versionId: schema.deckVersions.id, version: schema.deckVersions.version })
       .from(schema.decks)
@@ -39,13 +39,14 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started, closed
       <h3>Deck de cada jogador</h3>
       <p className="faint">
         {started
-          ? "A partida já começou: vale o deck declarado. Quem não declarou informa em Meus jogos, e versão de depois do início vai para o organizador aprovar."
+          ? "Cada mesa conta para o deck jogado nela. Quem ainda não informou pode escolher agora, desde que o deck já estivesse no site quando a partida começou."
           : "Antes de começar, cada um escolhe o deck que vai jogar. Fica guardada a versão exata de agora. Mudou o deck no VDB ou no Amaranth? Toque em \"Atualizar da origem\" em Meus decks antes."}
       </p>
       <ul className="dd-list">
         {seats.map((s) => {
           const d = mine(s.playerId);
-          const can = !started && (s.playerId === me || isOrganizer);
+          // Depois do começo, dá para informar o que faltou; trocar, só o organizador.
+          const can = isOrganizer || (s.playerId === me && (!started || !d));
           const opts = can ? optionsOf(s.playerId) : [];
           return (
             <li key={s.playerId}>
@@ -76,7 +77,7 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started, closed
           );
         })}
       </ul>
-      {!started && missing.length > 0 && <p className="faint">Falta declarar: {missing.map((s) => s.name.split(" ")[0]).join(", ")}.</p>}
+      {(!started || ended) && missing.length > 0 && <p className="faint">Falta declarar: {missing.map((s) => s.name.split(" ")[0]).join(", ")}.</p>}
     </section>
   );
 }

@@ -27,6 +27,16 @@ export default async function ConfiguracoesPage() {
             </span>
           </label>
           <label className="cfg-toggle">
+            <input type="checkbox" name="autoPublish" defaultChecked={settings.autoPublish === "1"} />
+            <span>
+              <b>Pontos no leaderboard ao encerrar a mesa</b>
+              <small>
+                Ligado, os pontos entram no leaderboard assim que a mesa encerra, e o organizador corrige o VP depois se precisar.
+                Desligado, cada mesa espera a validação do organizador. Mesa de torneio sempre espera.
+              </small>
+            </span>
+          </label>
+          <label className="cfg-toggle">
             <input type="checkbox" name="retroPlayers" defaultChecked={settings.retroPlayers === "1"} />
             <span>
               <b>Bloco da retrospectiva aberto aos jogadores</b>

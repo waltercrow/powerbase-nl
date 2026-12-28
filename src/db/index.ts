@@ -12,7 +12,13 @@ async function connect(): Promise<Db> {
   if (url) {
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { Pool } = await import("pg");
-    return drizzle(new Pool({ connectionString: url, max: 5 }), { schema });
+    const { attachDatabasePool } = await import("@vercel/functions/db-connections");
+    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 5_000, connectionTimeoutMillis: 10_000, keepAlive: true });
+    // O Neon derruba conexões paradas. Sem este ouvinte, a queda de uma delas derruba o servidor no meio de um pedido.
+    pool.on("error", (e) => console.warn("Conexão parada com o banco caiu:", e.message));
+    // Fecha as conexões paradas antes de a Vercel congelar a função, para o próximo pedido não pegar uma conexão morta.
+    attachDatabasePool(pool);
+    return drizzle(pool, { schema });
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error("DATABASE_URL não configurada.");

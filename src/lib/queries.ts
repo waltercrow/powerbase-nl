@@ -1,6 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { splitDayByDeck } from "./dayDecks";
+import { tooShort } from "./openSlot";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
 
@@ -115,14 +117,15 @@ export async function photoVersions(playerIds?: number[]): Promise<Map<number, n
   return new Map(rows.map((r) => [r.playerId, r.updatedAt.getTime()]));
 }
 
-/** Resultados com o deck usado, para o ranking de decks do período. */
+/** Resultados com o deck usado, para o ranking de decks do período. Quem trocou de deck entre as mesas do dia tem uma linha por deck. */
 export async function deckRowsForPeriod(period: Period) {
   const db = await getDb();
   const conds: SQL[] = [eq(schema.players.active, true), official()];
   if (period.from) conds.push(gte(schema.gameDays.date, period.from));
   if (period.to) conds.push(lte(schema.gameDays.date, period.to));
-  return db
+  const rows = await db
     .select({
+      gameDayId: schema.results.gameDayId,
       date: schema.gameDays.date,
       deckId: schema.decks.id,
       deckName: schema.decks.name,
@@ -139,6 +142,22 @@ export async function deckRowsForPeriod(period: Period) {
     .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
     .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
     .where(and(...conds));
+  const dayIds = [...new Set(rows.map((r) => r.gameDayId))];
+  if (!dayIds.length) return [];
+  const [seats, clocks] = await Promise.all([
+    db
+      .select({ gameDayId: schema.tableSeats.gameDayId, round: schema.tableSeats.round, tableNumber: schema.tableSeats.tableNumber, playerId: schema.tableSeats.playerId, vp: schema.tableSeats.vp, deckId: schema.decks.id, deckName: schema.decks.name, archetype: schema.decks.archetype })
+      .from(schema.tableSeats)
+      .leftJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.tableSeats.deckVersionId))
+      .leftJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+      .where(inArray(schema.tableSeats.gameDayId, dayIds)),
+    db.select().from(schema.tableClocks).where(inArray(schema.tableClocks.gameDayId, dayIds)),
+  ]);
+  return splitDayByDeck(rows, seats, clocks).map((r) => {
+    const base = rows.find((x) => x.gameDayId === r.gameDayId && x.playerId === r.playerId)!;
+    const deck = r.deckId === base.deckId ? base : seats.find((s) => s.deckId === r.deckId);
+    return { ...base, ...r, deckName: deck?.deckName ?? base.deckName, archetype: deck ? deck.archetype : base.archetype };
+  });
 }
 
 /** Dias em que o jogador tem resultado lançado mas ainda não informou o deck. */
@@ -247,4 +266,21 @@ export async function pendingDeckChangeCount(): Promise<number> {
   const db = await getDb();
   const [{ n }] = await db.select({ n: count() }).from(schema.deckChangeRequests).where(eq(schema.deckChangeRequests.status, "pendente"));
   return n;
+}
+
+/** Mesas encerradas que ainda não entraram no placar, por dia de jogo (o mais recente primeiro). Mesa com menos de 1 minuto não conta. */
+export async function unpublishedTables(): Promise<{ gameDayId: number; date: string; tables: number }[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({ gameDayId: schema.gameDays.id, date: schema.gameDays.date, clock: schema.tableClocks })
+    .from(schema.tableClocks)
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, schema.tableClocks.gameDayId))
+    .where(and(isNotNull(schema.tableClocks.endedAt), isNull(schema.tableClocks.validatedAt)))
+    .orderBy(desc(schema.gameDays.date));
+  const out = new Map<number, { gameDayId: number; date: string; tables: number }>();
+  for (const { gameDayId, date, clock } of rows) {
+    if (tooShort(clock)) continue;
+    out.set(gameDayId, { gameDayId, date, tables: (out.get(gameDayId)?.tables ?? 0) + 1 });
+  }
+  return [...out.values()];
 }

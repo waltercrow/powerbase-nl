@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, like, or } from "drizzle-orm";
+import { after } from "next/server";
 import { shortDate } from "@/lib/dates";
 import { getDb, schema } from "@/db";
 import { sendPush } from "@/lib/push";
@@ -10,7 +11,8 @@ export async function notify(playerIds: number[], text: string, href = "") {
   if (!ids.length) return;
   const db = await getDb();
   await db.insert(schema.notifications).values(ids.map((playerId) => ({ playerId, text, href })));
-  await sendPush(ids, text, href);
+  // O aviso no celular sai depois da resposta: servidor de push lento não pode segurar a tela de quem abriu a mesa.
+  after(() => sendPush(ids, text, href));
 }
 
 export async function notifyOrganizers(text: string, href = "") {

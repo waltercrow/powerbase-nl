@@ -29,7 +29,7 @@ export async function sendPush(playerIds: number[], text: string, href: string) 
     await Promise.all(
       subs.map(async (s) => {
         try {
-          await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
+          await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, timeout: 8_000 });
         } catch (e) {
           const code = (e as { statusCode?: number }).statusCode;
           // Aparelho que desligou ou trocou de navegador: some da lista.

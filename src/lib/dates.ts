@@ -10,6 +10,11 @@ export function todayIso(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(now);
 }
 
+/** Data da noite de jogo: mesa aberta depois da meia-noite, até as 6h, ainda é do dia anterior. */
+export function nightIso(now = new Date()): string {
+  return todayIso(new Date(now.getTime() - 6 * 3600_000));
+}
+
 export const capitalize = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 export const shortDate = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS_SHORT[Number(d.slice(5, 7)) - 1]}`;
 export const longDate = (d: string) => `${Number(d.slice(8, 10))} de ${MONTHS[Number(d.slice(5, 7)) - 1]} de ${d.slice(0, 4)}`;

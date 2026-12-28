@@ -7,12 +7,14 @@ import { callJudge, confirmResult, contestResult, warnTime, cancelTable, setWinM
 import { Avatar } from "@/components/Avatar";
 import { ClanMark } from "@/components/ClanMark";
 import { FullscreenButton } from "@/components/FullscreenButton";
-import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, oustVps, shortNames, tablePoints, tableWinner, type ClockState } from "@/lib/seating";
+import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, oustVps, shortNames, tablePoints, tableVpError, tableWinner, type ClockState } from "@/lib/seating";
 import { clanColor } from "@/lib/clans";
+import { MIN_PLAY_MS } from "@/lib/openSlot";
 import { tableRecap } from "@/lib/tableRecap";
 import { LANDSCAPE, PORTRAIT, seatSpot } from "@/lib/tableLayout";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 import { Recap } from "./Recap";
+import { NextTable } from "./NextTable";
 import { TableFx } from "./TableFx";
 
 type Seat = { seat: number; playerId: number; name: string; roll: number | null; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean; confirmed?: boolean; contest?: string; photo?: number; clan?: string | null };
@@ -47,6 +49,10 @@ type Props = {
   /** Como o campeão venceu. */
   winMethod?: string | null;
   /** Cartas na mesa: o deck de cada jogador, revelado depois da validação. */
+  /** Os pontos vão para o placar ao encerrar, sem esperar o organizador. */
+  autoPublish?: boolean;
+  /** Mesa da noite de hoje: ao encerrar, oferece abrir a próxima. */
+  canReplay?: boolean;
   decks?: { playerId: number; name: string; archetype: string | null; href: string | null }[];
 };
 
@@ -77,7 +83,7 @@ function applyOp(c: ClockState, { op, at }: QueuedOp): ClockState {
   return { ...c, startedAt: null, pausedAt: null, pausedMs: 0 };
 }
 
-export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, isTournament = false, needsOtherOrganizer = false, compact, showRound, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [] }: Props) {
+export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock: serverClock, championId, endedAt, seats, seatCount = null, isTournament = false, needsOtherOrganizer = false, compact, showRound, drawOn, canDelete, submittedAt = null, validatedAt = null, roster = [], winMethod = null, decks = [], autoPublish = false, canReplay = false }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<number | null>(null);
@@ -88,7 +94,8 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const [ending, setEnding] = useState(false);
   /** O último comando não chegou ao site (sem internet, por exemplo). */
   const [failed, setFailed] = useState(false);
-  const [champ, setChamp] = useState<string>("");
+  /** VP de cada um na janela de encerrar ou corrigir. */
+  const [vps, setVps] = useState<Record<number, number>>({});
   const [judge, setJudge] = useState<string | null>(null);
   const [contest, setContest] = useState<string | null>(null);
   // Sem internet: os comandos do relógio ficam guardados neste aparelho e vão para o site quando a conexão voltar.
@@ -306,10 +313,12 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const seatAt = new Map(seats.map((s) => [s.seat, s]));
 
   const openEnd = () => {
-    const w = tableWinner(ended ? seats : [...finalVps(seats)].map(([playerId, vp]) => ({ playerId, vp })));
-    setChamp(ended && championId != null ? String(championId) : w != null ? String(w) : "");
+    setVps(Object.fromEntries(ended ? seats.map((s) => [s.playerId, s.vp ?? 0]) : finalVps(seats)));
     setEnding(true);
   };
+  const endError = ending ? tableVpError(seats.map((s) => vps[s.playerId] ?? 0), n) : null;
+  const endWinner = ending ? tableWinner(seats.map((s) => ({ playerId: s.playerId, vp: vps[s.playerId] ?? 0 }))) : null;
+  const sendEnd = (extra?: Record<string, string>) => send(declareChampion, { ...Object.fromEntries(seats.map((s) => [`vp_${s.playerId}`, String(vps[s.playerId] ?? 0)])), ...extra });
 
   const picked = seats.find((s) => s.playerId === pick);
   const pickedPred = picked && picked.outAt == null ? currentPredator(seats, picked.playerId) : null;
@@ -428,15 +437,18 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             {championId != null && championId !== winnerId && <> Destaque: {short.get(championId)}.</>}
           </p>
           {validated ? (
-            <p className="mz-flag ok">Validada pelo organizador às {hhmm(validatedAt)}. Já está no placar oficial.</p>
+            <p className="mz-flag ok">Os pontos já estão no leaderboard.</p>
           ) : submittedAt != null ? (
             <p className="mz-flag">Enviada para validação às {hhmm(submittedAt)}. {isOrganizer ? "Confira e valide." : "Aguardando o organizador."}</p>
           ) : (
-            <p className="mz-flag">Ainda não está no placar: {isOrganizer ? "confira e valide." : "mande para o organizador validar."}</p>
+            <p className="mz-flag">
+              Ainda não está no leaderboard{autoPublish && clock.startedAt != null && clockElapsed(clock, endedAt) < MIN_PLAY_MS ? ", porque teve menos de 1 minuto de jogo" : ""}. {isOrganizer ? "Se a mesa valeu, confira e valide." : "Se a mesa valeu, mande para o organizador validar."}
+            </p>
           )}
-          {!validated && !compact && (
+          {canReplay && canControl && !compact && <NextTable gameDayId={ids.gameDayId} players={seats.map((s) => s.playerId)} />}
+          {!compact && (
             <div className="mz-confirm">
-              <p>
+              {!validated && <p>
                 <b>Confirmações:</b>{" "}
                 {seats.map((s, i) => (
                   <span key={s.playerId} className={s.contest ? "bad" : s.confirmed ? "ok" : "wait"} title={s.contest || undefined}>
@@ -444,7 +456,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                     {short.get(s.playerId)} {s.contest ? "contestou" : s.confirmed ? "✓" : "(falta)"}
                   </span>
                 ))}
-              </p>
+              </p>}
               {seats
                 .filter((s) => s.contest)
                 .map((s) => (
@@ -465,7 +477,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   );
                 return (
                   <div className="mz-inline">
-                    {!mine.confirmed && (
+                    {!mine.confirmed && !validated && (
                       <button type="button" disabled={pending} onClick={() => send(confirmResult)}>Confirmo o resultado</button>
                     )}
                     <button type="button" className="secondary" disabled={pending} onClick={() => setContest("")}>Contestar</button>
@@ -522,9 +534,9 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                   Enviar para validação
                 </button>
               )}
-              {isOrganizer && !validated && (
+              {isOrganizer && (
                 <button type="button" className="secondary" disabled={pending} onClick={openEnd}>
-                  Trocar destaque
+                  Corrigir o VP
                 </button>
               )}
               {isOrganizer && (
@@ -803,46 +815,53 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
       {ending && (
         <div className="mz-modal" role="dialog" aria-modal="true" aria-labelledby="mz-end-title" onClick={(e) => e.target === e.currentTarget && setEnding(false)}>
           <div className="mz-sheet">
-            <h3 id="mz-end-title">{ended ? "Trocar o destaque" : "Encerrar a mesa"}</h3>
+            <h3 id="mz-end-title">{ended ? "Corrigir o VP" : "Encerrar a mesa"}</h3>
             <p className="muted">
-              {ended ? "O VP fica como está." : alive.length > 1 ? `Quem ainda está na mesa ganha ½ VP: ${alive.map((s) => short.get(s.playerId)).join(", ")}.` : "A mesa fecha com o VP de cada um."} A vitória (GW) sai da conta: pelo menos 2 VP e mais que todos. Se quiser, escolha um destaque da mesa:
+              {ended
+                ? "Acerte o VP de cada um. O placar é refeito na hora."
+                : `Confira o VP de cada um.${alive.length > 1 ? " Quem ainda está na mesa entra com ½ VP." : ""} Se alguma eliminação não foi marcada, acerte aqui.`}
             </p>
-            <div className="mz-champs">
-              {seats.map((s) => (
-                <label key={s.playerId} className={champ === String(s.playerId) ? "on" : undefined}>
-                  <input type="radio" name="champ" value={s.playerId} checked={champ === String(s.playerId)} onChange={() => setChamp(String(s.playerId))} />
-                  <span>{s.name}</span>
-                  <small>{fmtVp(ended ? (s.vp ?? 0) : (finalVps(seats).get(s.playerId) ?? 0))} VP</small>
-                </label>
-              ))}
-              <label className={champ === "" ? "on" : undefined}>
-                <input type="radio" name="champ" value="" checked={champ === ""} onChange={() => setChamp("")} />
-                <span>Sem destaque</span>
-                <small>a vitória continua pela conta de VP</small>
-              </label>
-            </div>
+            <ul className="mz-vps">
+              {seats.map((s) => {
+                const v = vps[s.playerId] ?? 0;
+                return (
+                  <li key={s.playerId} className={endWinner === s.playerId ? "on" : undefined}>
+                    <span>
+                      <b>{s.name}</b>
+                      {endWinner === s.playerId && <small>vence a mesa</small>}
+                    </span>
+                    <button type="button" className="secondary" aria-label={`Tirar ½ VP de ${s.name}`} disabled={v <= 0} onClick={() => setVps({ ...vps, [s.playerId]: v - 0.5 })}>−</button>
+                    <output aria-label={`VP de ${s.name}`}>{fmtVp(v)}</output>
+                    <button type="button" className="secondary" aria-label={`Dar ½ VP para ${s.name}`} disabled={v >= n} onClick={() => setVps({ ...vps, [s.playerId]: v + 0.5 })}>+</button>
+                  </li>
+                );
+              })}
+            </ul>
+            {endError ? (
+              <p className="msg error" role="alert">{endError}</p>
+            ) : (
+              <p className="mz-winner">
+                {endWinner != null ? <>Vitória (GW): <b>{seats.find((s) => s.playerId === endWinner)?.name}</b></> : "Ninguém vence: precisa de pelo menos 2 VP e mais que todos."}
+              </p>
+            )}
             <div className="mz-sheet-actions">
-              {isOrganizer ? (
-                <>
-                  {!needsOtherOrganizer && (
-                    <button type="button" disabled={pending} onClick={() => send(declareChampion, { championId: champ, validate: "1" })}>
-                      Encerrar e validar
-                    </button>
-                  )}
-                  <button type="button" className="secondary" disabled={pending} onClick={() => send(declareChampion, { championId: champ })}>
-                    {ended ? "Só trocar o destaque" : "Só encerrar"}
-                  </button>
-                </>
-              ) : (
-                <button type="button" disabled={pending} onClick={() => send(declareChampion, { championId: champ })}>
-                  Encerrar a mesa
+              <button type="button" disabled={pending || endError != null} onClick={() => sendEnd()}>
+                {pending ? "Salvando…" : ended ? "Salvar o VP" : "Encerrar a mesa"}
+              </button>
+              {!ended && isOrganizer && !needsOtherOrganizer && !autoPublish && (
+                <button type="button" className="secondary" disabled={pending || endError != null} onClick={() => sendEnd({ validate: "1" })}>
+                  Encerrar e validar
                 </button>
               )}
               <button type="button" className="secondary" onClick={() => setEnding(false)}>
                 Cancelar
               </button>
             </div>
-            {!isOrganizer && <p className="faint">Depois de encerrar, mande para o organizador validar. Só a mesa validada entra no placar.</p>}
+            {!ended && (
+              <p className="faint">
+                {autoPublish ? "Os pontos entram no leaderboard ao encerrar. Mesa com menos de 1 minuto de jogo não conta." : "Os pontos entram no leaderboard depois que o organizador validar."}
+              </p>
+            )}
           </div>
         </div>
       )}
