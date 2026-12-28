@@ -1,4 +1,5 @@
 import { todayIso } from "@/lib/dates";
+import { SENTRY_DSN } from "@/lib/errorReport";
 import { purgeExpiredDeletions } from "@/lib/deletion";
 import { movePhotosToBlob } from "@/lib/photoStore";
 import { remindCards, remindDecks } from "@/lib/reminders";
@@ -24,6 +25,11 @@ export async function GET(req: Request) {
       failed = true;
       done[name] = "erro";
       console.error(`Rotina diária, ${name}:`, e);
+      if (SENTRY_DSN) {
+        const Sentry = await import("@sentry/nextjs");
+        Sentry.captureException(e, { tags: { rotina: name } });
+        await Sentry.flush(2000);
+      }
     }
   }
   return Response.json({ ok: !failed, ...done }, { status: failed ? 500 : 200, headers: { "Cache-Control": "no-store" } });
