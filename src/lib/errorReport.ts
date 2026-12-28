@@ -1,7 +1,9 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 
-/** Endereço do projeto no Sentry. Não é segredo; sem ele, nada é enviado. */
-export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? "";
+const PROJECT_DSN = "https://b32ecc3c0b7f38581db4eb72dc7f22c0@o4512657639342080.ingest.us.sentry.io/4512680964784128";
+
+/** Endereço do projeto no Sentry. Não é segredo: só serve para enviar erros. No computador de quem programa, nada é enviado. */
+export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? (process.env.NODE_ENV === "production" ? PROJECT_DSN : "");
 
 /** Links de acesso e de check-in levam a chave no endereço, então só o caminho segue. */
 const path = (url: string) => url.replace(/[?#].*$/, "");

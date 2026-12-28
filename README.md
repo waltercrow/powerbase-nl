@@ -66,10 +66,10 @@ O jogador é reconhecido pelo VEKN ID cadastrado pelo organizador. Quem não est
 
 ## Serviços opcionais
 
-Sem as variáveis abaixo, o site funciona igual, só sem o serviço.
+Sem eles, o site funciona igual, só sem o serviço.
 
 - **Fotos no Vercel Blob:** crie um Blob **privado** em Storage, no projeto da Vercel, e ligue ao projeto. As variáveis entram sozinhas. As fotos novas vão para lá e as antigas passam aos poucos, na rotina diária.
-- **Aviso de erros no Sentry:** defina `NEXT_PUBLIC_SENTRY_DSN`. O aviso sai sem cookies, cabeçalhos, e-mails, chaves dos links nem valores enviados ao banco.
+- **Aviso de erros no Sentry:** já ligado no site publicado, com o endereço em `src/lib/errorReport.ts`. Para usar outro projeto, defina `NEXT_PUBLIC_SENTRY_DSN`; vazio, desliga. O aviso sai sem cookies, cabeçalhos, e-mails, chaves dos links nem valores enviados ao banco.
 
 ## Estrutura
 
