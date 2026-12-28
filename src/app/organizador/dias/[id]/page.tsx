@@ -22,6 +22,7 @@ import { AuditList } from "@/components/AuditList";
 import { auditRows } from "@/lib/auditQueries";
 import { topSeeds } from "@/lib/tournament";
 import { loadTournament } from "@/lib/tournamentData";
+import { CloseDay } from "./CloseDay";
 import { Mesas, type RoundRow } from "./Mesas";
 
 export default async function DiaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
@@ -107,7 +108,7 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       <p className="dy-sub">{day.location || "Local a definir"}{day.notes ? ` · ${day.notes}` : ""}</p>
       <nav className="dy-steps" aria-label="Etapas do dia">
         <a href="#mesas"><b>1</b> Mesas</a>
-        <a href="#validar"><b>2</b> Validação</a>
+        <a href="#validar"><b>2</b> Fechar o dia</a>
         <a href="#resultados"><b>3</b> Resultados</a>
         <a href="#conquistas"><b>4</b> Conquistas e destaques</a>
       </nav>
@@ -221,10 +222,9 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
               : "As mesas são montadas na tela Jogar: qualquer jogador abre a mesa e senta cada um no seu lugar. Daqui você acompanha e corrige o VP."}
         </p>
         {!isTournament && (
-          <form action={openTable} className="dy-buttons">
+          <ActionForm action={openTable} submitLabel="Abrir uma mesa neste dia">
             <input type="hidden" name="gameDayId" value={day.id} />
-            <button type="submit">Abrir uma mesa neste dia</button>
-          </form>
+          </ActionForm>
         )}
         <Mesas
           allowDraw={drawOn || isTournament}
@@ -239,34 +239,10 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
       </section>
 
       <section className="card dy-sec" id="validar">
-        <h2>Validação</h2>
+        <h2>Fechar o dia</h2>
         <p className="muted">
-          Cada mesa entra no placar oficial quando você valida. Os jogadores encerram a mesa e mandam para cá; você confere e valida na tela da mesa.
+          Confira as mesas do dia e publique os pontos de uma vez. Mesa de dia comum pode entrar no leaderboard sozinha ao encerrar (veja em Configurações).
         </p>
-        {partial && partial.tables.some((t) => t.state === "encerrada" && !t.validated) && (
-          <ul className="dy-queue">
-            {partial.tables
-              .filter((t) => t.state === "encerrada" && !t.validated)
-              .map((t) => (
-                <li key={`${t.round}-${t.tableNumber}`}>
-                  <span>
-                    <b>{t.round}ª partida, mesa {t.tableNumber}</b>
-                    <small>{t.players.map((p) => `${p.name.split(" ")[0]} ${String(p.vp).replace(".", ",")}`).join(" · ")}</small>
-                  </span>
-                  <em className="pc-state encerrada">{t.submitted ? "Enviada" : "Encerrada"}</em>
-                  <Link className="btn-ghost" href={`/mesa/${day.id}/${t.round}/${t.tableNumber}`}>Conferir e validar</Link>
-                </li>
-              ))}
-          </ul>
-        )}
-        {partial && (partial.tables.length > 0 || partial.standings.length > 0) ? (
-          <DayPartial data={partial} />
-        ) : (
-          <p className="faint">A parcial aparece quando a primeira partida for publicada ou houver resultado lançado.</p>
-        )}
-        <div className="dy-buttons">
-          <Link className="btn-ghost" href={`/mesa/${day.id}`}>Abrir a parcial (tela para os jogadores)</Link>
-        </div>
         {day.validatedAt && !partial?.tables.some((t) => !t.validated) ? (
           <div className="pc-valid">
             <p>
@@ -284,15 +260,22 @@ export default async function DiaPage({ params, searchParams }: { params: Promis
             </details>
           </div>
         ) : (
-          <ActionForm action={validateDay} submitLabel="Validar todas as mesas encerradas">
-            <input type="hidden" name="gameDayId" value={day.id} />
-            <p className="faint">
-              {partial?.openTables
-                ? `Ainda ${partial.openTables === 1 ? "há 1 mesa" : `há ${partial.openTables} mesas`} sem resultado. Encerre todas antes de validar.`
-                : "Atalho para validar de uma vez tudo o que falta. Ao validar, as mesas entram no leaderboard, nas páginas dos jogadores e na retrospectiva, e cada jogador recebe o aviso no sininho."}
-            </p>
-          </ActionForm>
+          partial && partial.tables.length > 0 ? (
+            <CloseDay dayId={day.id} tables={partial.tables} />
+          ) : (
+            <ActionForm action={validateDay} submitLabel="Publicar os resultados no leaderboard">
+              <input type="hidden" name="gameDayId" value={day.id} />
+            </ActionForm>
+          )
         )}
+        {partial && (partial.tables.length > 0 || partial.standings.length > 0) ? (
+          <DayPartial data={partial} />
+        ) : (
+          <p className="faint">A parcial aparece quando a primeira partida for publicada ou houver resultado lançado.</p>
+        )}
+        <div className="dy-buttons">
+          <Link className="btn-ghost" href={`/mesa/${day.id}`}>Abrir a parcial (tela para os jogadores)</Link>
+        </div>
       </section>
 
       {played.length > 0 && (

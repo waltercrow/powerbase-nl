@@ -3,13 +3,12 @@ import { notFound } from "next/navigation";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { WEEKDAYS, shortDate, weekday } from "@/lib/dates";
+import { WEEKDAYS, nightIso, shortDate, weekday } from "@/lib/dates";
 import { photoVersions } from "@/lib/queries";
-import { seatingDrawOn } from "@/lib/settings";
 import { TableClock } from "./TableClock";
 import { HuntDiary } from "@/components/HuntDiary";
 import { DeckDeclare } from "@/components/DeckDeclare";
-import { retroContribOpen } from "@/lib/settings";
+import { autoPublishOn, retroContribOpen, seatingDrawOn } from "@/lib/settings";
 
 export const metadata = { title: "Mesa · Powerbase NL" };
 export const dynamic = "force-dynamic";
@@ -47,7 +46,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
   const busy = new Map(roundSeats.filter((s) => s.tableNumber !== tableNumber).map((s) => [s.playerId, s.tableNumber]));
   const canControl = player.isOrganizer || seats.some((s) => s.playerId === player.id) || clock?.createdBy === player.id;
   const back = "/jogar";
-  const drawOn = await seatingDrawOn();
+  const [drawOn, autoPublish] = await Promise.all([seatingDrawOn(), autoPublishOn()]);
   const orgCount = (await db.select({ id: schema.players.id }).from(schema.players).where(and(eq(schema.players.isOrganizer, true), eq(schema.players.active, true)))).length;
   // Cartas na mesa: depois de validada, cada um vê com que deck os outros jogaram (a lista privada continua privada no perfil).
   // Torneio: as listas ficam fechadas até o fim (a final validada ou o dia validado).
@@ -55,6 +54,13 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
     day.finalRound != null &&
     (await db.select({ v: schema.tableClocks.validatedAt }).from(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, day.finalRound)))).every((c) => c.v != null)
   );
+  // Vale o deck declarado nesta mesa; sem declaração, o deck informado no dia.
+  const deckHere = await db
+    .select({ playerId: schema.tableSeats.playerId, versionId: schema.deckVersions.id, name: schema.decks.name, archetype: schema.decks.archetype })
+    .from(schema.tableSeats)
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.tableSeats.deckVersionId))
+    .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
+    .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber)));
   const decks = clock?.validatedAt && seats.length && !tournamentOpen
     ? (
         await db
@@ -63,7 +69,7 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
           .innerJoin(schema.deckVersions, eq(schema.deckVersions.id, schema.results.deckVersionId))
           .innerJoin(schema.decks, eq(schema.decks.id, schema.deckVersions.deckId))
           .where(and(eq(schema.results.gameDayId, gameDayId), inArray(schema.results.playerId, seats.map((s) => s.playerId))))
-      ).map((d) => ({ playerId: d.playerId, name: d.name, archetype: d.archetype, href: `/jogadores/${d.playerId}?deck=${d.versionId}` }))
+      ).map((d) => deckHere.find((h) => h.playerId === d.playerId) ?? d).map((d) => ({ playerId: d.playerId, name: d.name, archetype: d.archetype, href: `/jogadores/${d.playerId}?deck=${d.versionId}` }))
     : [];
 
   return (
@@ -103,6 +109,8 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         endedAt={clock?.endedAt?.getTime() ?? null}
         isOrganizer={player.isOrganizer}
         drawOn={drawOn}
+        autoPublish={autoPublish && day.kind !== "torneio"}
+        canReplay={day.kind !== "torneio" && day.date === nightIso()}
         canDelete={player.isOrganizer || clock?.createdBy === player.id}
         submittedAt={clock?.submittedAt?.getTime() ?? null}
         validatedAt={clock?.validatedAt?.getTime() ?? null}
@@ -113,8 +121,8 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
         isTournament={day.kind === "torneio"}
         needsOtherOrganizer={player.isOrganizer && seats.some((s) => s.playerId === player.id) && orgCount > 1}
       />
-      {!clock?.endedAt && canControl && (
-        <DeckDeclare ids={{ gameDayId, round, tableNumber }} seats={seats} me={player.id} isOrganizer={player.isOrganizer} started={Boolean(clock?.startedAt)} closed={tournamentOpen} />
+      {(!clock?.endedAt || day.kind !== "torneio") && canControl && (
+        <DeckDeclare ids={{ gameDayId, round, tableNumber }} seats={seats} me={player.id} isOrganizer={player.isOrganizer} started={Boolean(clock?.startedAt)} ended={Boolean(clock?.endedAt)} closed={tournamentOpen} />
       )}
       {clock?.endedAt && seats.some((s) => s.playerId === player.id) && (await retroContribOpen(player)) && (
         <HuntDiary gameDayId={gameDayId} round={round} tableNumber={tableNumber} playerId={player.id} />

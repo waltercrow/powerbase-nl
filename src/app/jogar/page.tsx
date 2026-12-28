@@ -33,15 +33,16 @@ function Card({ t, me, showDate }: { t: TableCard; me: number; showDate?: boolea
         )}
       </div>
       <em className={`pc-state ${t.state === "validada" ? "validada" : t.state}`}>
-        {t.state === "encerrada" && t.submitted ? "Aguarda validação" : STATE[t.state]}
+        {t.short ? "Não conta" : t.state === "encerrada" && t.submitted ? "Aguarda validação" : STATE[t.state]}
       </em>
     </Link>
   );
 }
 
 /** Jogar: abrir uma mesa, ver as mesas de hoje e (para o organizador) as que aguardam validação. */
-export default async function JogarPage() {
+export default async function JogarPage({ searchParams }: { searchParams: Promise<{ com?: string }> }) {
   const me = await requirePlayer();
+  const { com } = await searchParams;
   const { todays, open, pending, todayDays } = await loadJogar(me.isOrganizer);
   const live = todays.filter((t) => t.state === "montando" || t.state === "jogando");
   const db = await getDb();
@@ -49,7 +50,14 @@ export default async function JogarPage() {
     db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(eq(schema.players.active, true)).orderBy(schema.players.name),
     photoVersions(),
   ]);
-  const busy = new Set(live.flatMap((t) => t.players.filter((p) => !p.out).map((p) => p.playerId)));
+  // Só quem está jogando de verdade fica preso: quem está numa mesa que não começou passa para a nova.
+  const busy = new Map(
+    live
+      .filter((t) => t.state === "jogando")
+      .flatMap((t) => t.players.filter((p) => !p.out).map((p) => [p.playerId, `em jogo na ${t.round}ª partida, mesa ${t.tableNumber}`] as const)),
+  );
+  const latest = [...todays].reverse().find((t) => t.players.length > 1);
+  const pendingDays = [...new Map(pending.map((t) => [t.gameDayId, t.date])).entries()];
   const done = todays.filter((t) => t.state === "encerrada" || t.state === "validada");
   return (
     <div className="jg">
@@ -57,10 +65,15 @@ export default async function JogarPage() {
         <div>
           <h1>Jogar</h1>
           <p className="muted">
-            Abra uma mesa, escolha quantos jogam (de 2 a 8) e quem senta, e comece o relógio. No fim, encerre a mesa e mande para o organizador validar.
+            Marque quem joga, comece o relógio e, no fim, encerre a mesa com o VP de cada um. Todas as mesas da noite somam no mesmo dia de jogo.
           </p>
         </div>
-        <OpenTable me={me.id} players={roster.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id) ?? null, busy: busy.has(p.id) }))} />
+        <OpenTable
+          me={me.id}
+          players={roster.map((p) => ({ id: p.id, name: p.name, photo: photos.get(p.id) ?? null, busy: busy.get(p.id) ?? null }))}
+          last={latest?.players.map((p) => p.playerId) ?? []}
+          start={com ? com.split(",").map(Number) : null}
+        />
       </header>
       {todayDays[0] ? (
         <p className="faint jg-day">
@@ -74,7 +87,13 @@ export default async function JogarPage() {
 
       {pending.length > 0 && (
         <section className="jg-sec">
-          <h2>Aguardando a sua validação</h2>
+          <h2>Mesas fora do leaderboard</h2>
+          {pendingDays.map(([id, date]) => (
+            <Link key={id} href={`/organizador/dias/${id}#validar`} className="notice">
+              <strong>Os pontos de {shortDate(date)} ainda não contam.</strong> Confira as mesas do dia e publique todas de uma vez.
+              <span className="arrow">→</span>
+            </Link>
+          ))}
           <div className="jg-grid">{pending.map((t) => <Card key={`${t.gameDayId}-${t.round}-${t.tableNumber}`} t={t} me={me.id} showDate />)}</div>
         </section>
       )}

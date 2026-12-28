@@ -1,7 +1,8 @@
 import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { todayIso } from "./dates";
+import { nightIso, todayIso } from "./dates";
+import { tooShort } from "./openSlot";
 import { photoVersions } from "./queries";
 
 export type TableCard = {
@@ -11,13 +12,15 @@ export type TableCard = {
   tableNumber: number;
   state: "montando" | "jogando" | "encerrada" | "validada";
   submitted: boolean;
+  /** Encerrada com menos de 1 minuto de jogo: não conta. */
+  short: boolean;
   players: { playerId: number; name: string; seat: number; out: boolean; photo?: number }[];
 };
 
 /** Mesas para a tela Jogar: as de hoje, as que ficaram em andamento nos últimos dias e as que aguardam validação. */
 export async function loadJogar(isOrganizer: boolean) {
   const db = await getDb();
-  const today = todayIso();
+  const today = nightIso();
   const weekAgo = todayIso(new Date(Date.now() - 7 * 86400_000));
   const recentDays = await db.select().from(schema.gameDays).where(gte(schema.gameDays.date, weekAgo));
   const pendingClocks = isOrganizer
@@ -50,6 +53,7 @@ export async function loadJogar(isOrganizer: boolean) {
       round,
       tableNumber,
       state,
+      short: Boolean(c && ended && !c.validatedAt && tooShort(c)),
       submitted: Boolean(c?.submittedAt),
       players: ts.map((s) => ({ playerId: s.playerId, name: nameOf.get(s.playerId) ?? "?", seat: s.seat, out: s.outAt != null, photo: photos.get(s.playerId) })),
     };
@@ -57,6 +61,6 @@ export async function loadJogar(isOrganizer: boolean) {
   const order = (a: TableCard, b: TableCard) => b.date.localeCompare(a.date) || a.round - b.round || a.tableNumber - b.tableNumber;
   const todays = cards.filter((c) => c.date === today).sort(order);
   const open = cards.filter((c) => c.date < today && c.date >= weekAgo && (c.state === "montando" || c.state === "jogando") && c.players.length > 0).sort(order);
-  const pending = isOrganizer ? cards.filter((c) => c.state === "encerrada").sort(order) : [];
+  const pending = isOrganizer ? cards.filter((c) => c.state === "encerrada" && !c.short).sort(order) : [];
   return { today, todays, open, pending, todayDays: days.filter((d) => d.date === today) };
 }

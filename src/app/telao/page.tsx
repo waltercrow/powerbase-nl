@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { DayPartial } from "@/components/DayPartial";
 import { requirePlayer } from "@/lib/auth";
-import { WEEKDAYS, shortDate, todayIso, weekday } from "@/lib/dates";
+import { WEEKDAYS, nightIso, shortDate, weekday } from "@/lib/dates";
 import { loadDayPartial } from "@/lib/dayPartial";
 import { photoVersions } from "@/lib/queries";
 import { TableClock } from "../mesa/[dia]/[partida]/[mesa]/TableClock";
@@ -19,7 +19,7 @@ export default async function TelaoPage({ searchParams }: { searchParams: Promis
   const player = await requirePlayer();
   const db = await getDb();
   const wanted = Number((await searchParams).dia);
-  const today = todayIso();
+  const today = nightIso();
   const days = wanted
     ? await db.select().from(schema.gameDays).where(eq(schema.gameDays.id, wanted))
     : await db.select().from(schema.gameDays).where(eq(schema.gameDays.date, today));
