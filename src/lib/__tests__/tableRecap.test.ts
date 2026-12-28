@@ -11,6 +11,6 @@ describe("tableRecap", () => {
   });
   it("sem 2 VP ninguém vence, e funciona sem o relógio", () => {
     const r = tableRecap([s(1, 0.5), s(2, 0.5)], null, 200);
-    expect(r).toEqual([{ kind: "fim", at: 200, winner: null, pos: 0 }]);
+    expect(r).toEqual([{ kind: "fim", at: 200, winner: null, tied: [1, 2], pos: 0 }]);
   });
 });

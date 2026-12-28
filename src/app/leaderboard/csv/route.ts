@@ -1,5 +1,5 @@
 import { parsePeriod } from "@/lib/period";
-import { deckRowsForPeriod, resultRowsForPeriod } from "@/lib/queries";
+import { deckRowsForPeriod, resultRowsForPeriod, tiesForPeriod } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 
 const cell = (v: string | number | null) => {
@@ -19,10 +19,11 @@ export async function GET(req: Request) {
     lines = [line(["Posição", "Deck", "Piloto", "Presenças", "Mesas", "GW", "VP", "% GW"])];
     for (const d of decks) lines.push(line([d.position, d.deckName, d.playerName, d.days, d.tables, d.gw, d.vp, Math.round(d.gwRate * 100)]));
   } else {
-    const standings = computeStandings(await resultRowsForPeriod(period), minTables);
-    lines = [line(["Posição", "Jogador", "VEKN", "Presenças", "Mesas", "GW", "VP", "TP", "Média VP", "% GW", "Deck mais jogado"])];
+    const [rows, ties] = await Promise.all([resultRowsForPeriod(period), tiesForPeriod(period)]);
+    const standings = computeStandings(rows, minTables);
+    lines = [line(["Posição", "Jogador", "VEKN", "Presenças", "Mesas", "GW", "Empates", "VP", "TP", "Média VP", "% GW", "Deck mais jogado"])];
     for (const s of standings)
-      lines.push(line([s.position, s.playerName, s.veknId, s.days, s.tables, s.gw, s.vp, s.tp, Math.round(s.vpPerTable * 100) / 100, Math.round(s.gwRate * 100), s.topDeck]));
+      lines.push(line([s.position, s.playerName, s.veknId, s.days, s.tables, s.gw, ties.get(s.playerId) ?? 0, s.vp, s.tp, Math.round(s.vpPerTable * 100) / 100, Math.round(s.gwRate * 100), s.topDeck]));
   }
   const name = `powerbase-${sp.get("aba") === "decks" ? "decks" : "leaderboard"}-${period.key}.csv`;
   return new Response("\uFEFF" + lines.join("\r\n"), {

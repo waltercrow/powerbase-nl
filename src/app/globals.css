@@ -2471,3 +2471,18 @@ button.mz-seat:hover .avatar, button.mz-seat:focus-visible .avatar { box-shadow:
 .dy-close .dy-queue input[type="checkbox"] { width: 22px; height: 22px; margin: 0; flex: none; }
 .dy-close .dy-queue li > span { min-width: 160px; }
 .dy-close .btn-ghost { margin: 0; }
+.mz-tie { width: 100%; margin: 0 0 8px; }
+
+/* O meu deck, no alto da mesa */
+.my-deck { margin: 0 auto 18px; max-width: 720px; }
+.my-deck-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.my-deck h2 { margin: 0 0 12px; font-size: 18px; }
+.my-deck.done { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.my-deck-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; }
+.my-deck-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; min-width: 0; min-height: 52px; padding: 8px 12px; text-align: left; }
+.my-deck-list b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-deck-list small { color: var(--dim); font-weight: 400; }
+.my-deck-list .on { border-color: var(--gold); }
+.my-deck details { margin-top: 12px; }
+.my-deck summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.my-deck textarea, .my-deck input:not([type="hidden"]) { width: 100%; }

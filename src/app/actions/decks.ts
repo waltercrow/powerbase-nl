@@ -14,8 +14,8 @@ import { requirePlayer } from "@/lib/auth";
 import { deckCounts, deckHash, DeckImportError, deckWarnings, importDeck } from "@/lib/krcg";
 import type { ActionState } from "./state";
 
-export async function importNewDeck(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const player = await requirePlayer();
+/** Lê o link ou a lista e guarda como deck novo do jogador. */
+async function saveNewDeck(player: { id: number; newDecksPrivate: boolean }, formData: FormData) {
   let imported;
   try {
     imported = await importDeck(String(formData.get("input") ?? ""));
@@ -30,16 +30,43 @@ export async function importNewDeck(_prev: ActionState, formData: FormData): Pro
     .insert(schema.decks)
     .values({ playerId: player.id, name, source: imported.source, sourceUrl: imported.sourceUrl, isPrivate: player.newDecksPrivate })
     .returning();
-  await db.insert(schema.deckVersions).values({
-    deckId: deck.id,
-    version: 1,
-    cards: imported.cards,
-    hash: deckHash(imported.cards),
-    cryptCount: crypt,
-    libraryCount: library,
-  });
+  const [version] = await db
+    .insert(schema.deckVersions)
+    .values({ deckId: deck.id, version: 1, cards: imported.cards, hash: deckHash(imported.cards), cryptCount: crypt, libraryCount: library })
+    .returning({ id: schema.deckVersions.id });
   revalidatePath("/meus-decks");
-  return { message: `"${name}" importado: cripta ${crypt}, biblioteca ${library}.`, warnings: deckWarnings(imported.cards) };
+  return { versionId: version.id, name, message: `"${name}" importado: cripta ${crypt}, biblioteca ${library}.`, warnings: deckWarnings(imported.cards) };
+}
+
+export async function importNewDeck(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const saved = await saveNewDeck(player, formData);
+  return "error" in saved ? { error: saved.error } : { message: saved.message, warnings: saved.warnings };
+}
+
+/** Sobe um deck na tela da mesa e já escolhe ele. Se a partida já tinha começado, o organizador é avisado para escolher. */
+export async function uploadTableDeck(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const player = await requirePlayer();
+  const [gameDayId, round, tableNumber] = ["gameDayId", "round", "tableNumber"].map((k) => Number(formData.get(k)));
+  const db = await getDb();
+  const [seat] = await db
+    .select({ id: schema.tableSeats.id })
+    .from(schema.tableSeats)
+    .where(and(eq(schema.tableSeats.gameDayId, gameDayId), eq(schema.tableSeats.round, round), eq(schema.tableSeats.tableNumber, tableNumber), eq(schema.tableSeats.playerId, player.id)));
+  if (!seat) return { error: "Você não está nesta mesa." };
+  const saved = await saveNewDeck(player, formData);
+  if ("error" in saved) return { error: saved.error };
+  const pick = new FormData();
+  for (const [k, v] of Object.entries({ gameDayId, round, tableNumber, deckVersionId: saved.versionId })) pick.set(k, String(v));
+  const declared = await declareDeck({}, pick);
+  if (!declared.error) return { message: `Deck "${saved.name}" salvo e escolhido para esta mesa.`, warnings: saved.warnings };
+  const [clock] = await db
+    .select({ startedAt: schema.tableClocks.startedAt })
+    .from(schema.tableClocks)
+    .where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, round), eq(schema.tableClocks.tableNumber, tableNumber)));
+  if (!clock?.startedAt) return { error: `O deck "${saved.name}" foi salvo em Meus decks, mas não entrou nesta mesa. ${declared.error}` };
+  await notifyOrganizers(`${player.name.split(" ")[0]} subiu o deck "${saved.name}" depois de a partida começar. Confira e escolha ele na mesa.`, `/mesa/${gameDayId}/${round}/${tableNumber}`);
+  return { message: `Deck "${saved.name}" salvo em Meus decks. Como a partida já tinha começado, o organizador foi avisado para confirmar que foi este.` };
 }
 
 /** Reimporta o link salvo. Cria uma nova versão só se a lista mudou. */

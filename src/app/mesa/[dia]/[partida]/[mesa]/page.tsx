@@ -5,9 +5,10 @@ import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { WEEKDAYS, nightIso, shortDate, weekday } from "@/lib/dates";
 import { photoVersions } from "@/lib/queries";
+import { MyDeck } from "./MyDeck";
 import { TableClock } from "./TableClock";
 import { HuntDiary } from "@/components/HuntDiary";
-import { DeckDeclare } from "@/components/DeckDeclare";
+import { DeckDeclare, latestDecks } from "@/components/DeckDeclare";
 import { autoPublishOn, retroContribOpen, seatingDrawOn } from "@/lib/settings";
 
 export const metadata = { title: "Mesa · Powerbase NL" };
@@ -54,6 +55,8 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
     day.finalRound != null &&
     (await db.select({ v: schema.tableClocks.validatedAt }).from(schema.tableClocks).where(and(eq(schema.tableClocks.gameDayId, gameDayId), eq(schema.tableClocks.round, day.finalRound)))).every((c) => c.v != null)
   );
+  const seated = seats.some((s) => s.playerId === player.id);
+  const myDecks = seated ? await latestDecks(player.id) : [];
   // Vale o deck declarado nesta mesa; sem declaração, o deck informado no dia.
   const deckHere = await db
     .select({ playerId: schema.tableSeats.playerId, versionId: schema.deckVersions.id, name: schema.decks.name, archetype: schema.decks.archetype })
@@ -93,6 +96,15 @@ export default async function MesaPage({ params }: { params: Promise<{ dia: stri
           </nav>
         )}
       </div>
+      {seated && (day.kind !== "torneio" || !clock?.endedAt) && (
+        <MyDeck
+          ids={{ gameDayId, round, tableNumber }}
+          decks={myDecks.map((d) => ({ versionId: d.versionId, name: d.name, version: d.version }))}
+          current={deckHere.find((d) => d.playerId === player.id) ?? null}
+          started={Boolean(clock?.startedAt)}
+          isOrganizer={player.isOrganizer}
+        />
+      )}
       <TableClock
         ids={{ gameDayId, round, tableNumber }}
         me={player.id}

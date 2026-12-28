@@ -9,7 +9,7 @@ import { notify } from "@/lib/notify";
 import { parseDecimal } from "@/lib/ranking";
 import { logAction } from "@/lib/audit";
 import { TABLE_LOCKED, recomputeDay, validatedTables, winnerOf } from "@/lib/results";
-import { tableVpError } from "@/lib/seating";
+import { nameList, tableTie, tableVpError } from "@/lib/seating";
 import type { ActionState } from "./state";
 
 type TablePayload = { seats: { playerId: number; roll: number | null }[] };
@@ -110,6 +110,8 @@ export async function saveTableVp(_prev: ActionState, formData: FormData): Promi
   const name = players.find((p) => p.id === winner)?.name;
   const vpText = seats.map((s, i) => `${players.find((p) => p.id === s.playerId)?.name.split(" ")[0]} ${String(vps[i]).replace(".", ",")}`).join(", ");
   await logAction(me.id, "mesa.vp", `${round}ª partida, mesa ${tableNumber}: lançou o VP (${vpText})${name ? `; vencedor ${name}` : ""}`, gameDayId);
+  const tied = tableTie(seats.map((s, i) => ({ ...s, vp: vps[i] }))).map((id) => players.find((p) => p.id === id)?.name.split(" ")[0] ?? "?");
+  if (tied.length) return { message: `Mesa salva. Empate entre ${nameList(tied)}: cada um fica com o seu VP, sem GW.` };
   return { message: name ? `Mesa salva. ${name} venceu a mesa.` : "Mesa salva. Ninguém venceu a mesa (precisa de 2 VP e ser o único no topo)." };
 }
 

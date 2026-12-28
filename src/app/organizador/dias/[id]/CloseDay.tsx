@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { validateDay } from "@/app/actions/validation";
 import { ActionForm } from "@/components/ActionForm";
+import { nameList } from "@/lib/seating";
 import type { PartialTable } from "@/lib/dayPartial";
 
 const num = (n: number) => String(n).replace(".", ",");
@@ -17,7 +18,7 @@ export function CloseDay({ dayId, tables }: { dayId: number; tables: PartialTabl
       <b>{t.round}ª partida, mesa {t.tableNumber}{t.minutes != null ? ` · ${t.minutes < 1 ? "menos de 1 min" : `${t.minutes} min`}` : ""}</b>
       <small>
         {t.players.length ? t.players.map((p) => `${p.name.split(" ")[0]} ${num(p.vp)} VP`).join(" · ") : "Ninguém sentado"}
-        {t.state === "encerrada" && !t.isVoid ? ` · ${t.winnerId ? `venceu ${t.players.find((p) => p.playerId === t.winnerId)?.name.split(" ")[0]}` : "ninguém venceu"}` : ""}
+        {t.state === "encerrada" && !t.isVoid ? ` · ${t.winnerId ? `venceu ${t.players.find((p) => p.playerId === t.winnerId)?.name.split(" ")[0]}` : t.tied.length ? `empate entre ${nameList(t.players.filter((p) => t.tied.includes(p.playerId)).map((p) => p.name.split(" ")[0]))}` : "ninguém venceu"}` : ""}
       </small>
     </span>
   );

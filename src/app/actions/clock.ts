@@ -12,7 +12,7 @@ import { purgeGameDay } from "@/lib/purgeDay";
 import { recomputeDay } from "@/lib/results";
 import { isVoidTable, nextSlot, notStarted } from "@/lib/openSlot";
 import { parseDecimal } from "@/lib/ranking";
-import { clockRemaining, currentPredator, finalVps, shuffle, tableVpError, tableWinner, type LiveSeat } from "@/lib/seating";
+import { clockRemaining, currentPredator, finalVps, nameList, shuffle, tableTie, tableVpError, tableWinner, type LiveSeat } from "@/lib/seating";
 import { autoPublishOn, seatingDrawOn } from "@/lib/settings";
 import { WIN_METHODS, winMethodLabel } from "@/lib/winMethods";
 import { MAX_SEATS, MIN_SEATS } from "@/lib/tableSize";
@@ -83,6 +83,13 @@ function typedVps(t: Table, formData: FormData): Map<number, number> | null | "e
   return new Map(t.seats.map((s, i) => [s.playerId, vps[i]]));
 }
 
+/** Como a mesa terminou, para o registro. */
+function outcome(t: Table, vps: Map<number, number>, seats: LiveSeat[]): string {
+  const winner = winnerIn(vps);
+  if (winner) return `${t.names.get(winner)} venceu a mesa`;
+  const tied = tableTie(seats.map((s) => ({ ...s, vp: vps.get(s.playerId) ?? 0 })));
+  return tied.length ? `empate entre ${nameList(tied.map((id) => t.names.get(id)?.split(" ")[0] ?? "?"))}` : "ninguém venceu a mesa";
+}
 const winnerIn = (vps: Map<number, number>) => tableWinner([...vps].map(([playerId, vp]) => ({ playerId, vp })));
 const vpList = (t: Table, vps: Map<number, number>) => [...vps].map(([id, vp]) => `${t.names.get(id)?.split(" ")[0]} ${String(vp).replace(".", ",")}`).join(", ");
 
@@ -192,7 +199,7 @@ export async function eliminatePlayer(formData: FormData) {
     const vps = finalVps(after);
     const winner = winnerIn(vps);
     await closeTable(t, vps, winner, now);
-    await t.log("mesa.encerrar", `${t.names.get(alive[0].playerId)} ficou por último; ${winner ? `${t.names.get(winner)} venceu a mesa` : "ninguém venceu a mesa"}`);
+    await t.log("mesa.encerrar", `${t.names.get(alive[0].playerId)} ficou por último; ${outcome(t, vps, after)}`);
     await autoPublish(t, now);
   }
   t.done();
@@ -226,7 +233,7 @@ export async function declareChampion(formData: FormData) {
     const vps = typed ?? finalVps(live(t.seats));
     const winner = winnerIn(vps);
     await closeTable(t, vps, winner, now);
-    await t.log("mesa.encerrar", `encerrou a mesa (${vpList(t, vps)}); ${winner ? `${t.names.get(winner)} venceu` : "ninguém venceu"}`);
+    await t.log("mesa.encerrar", `encerrou a mesa (${vpList(t, vps)}); ${outcome(t, vps, live(t.seats))}`);
     if (formData.get("validate") === "1" && t.player.isOrganizer && (await crossCheck(t))) {
       await publishTable(t, now);
       await t.log("mesa.validar", "validou a mesa e publicou no placar oficial");
