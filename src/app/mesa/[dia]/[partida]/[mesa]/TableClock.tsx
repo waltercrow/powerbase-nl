@@ -7,7 +7,7 @@ import { callJudge, confirmResult, contestResult, warnTime, cancelTable, setWinM
 import { Avatar } from "@/components/Avatar";
 import { ClanMark } from "@/components/ClanMark";
 import { FullscreenButton } from "@/components/FullscreenButton";
-import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, oustVps, shortNames, tablePoints, tableVpError, tableWinner, type ClockState } from "@/lib/seating";
+import { clockElapsed, clockRemaining, currentPredator, currentPrey, elapsedAt, finalVps, nameList, oustVps, shortNames, tablePoints, tableTie, tableVpError, tableWinner, type ClockState } from "@/lib/seating";
 import { clanColor } from "@/lib/clans";
 import { MIN_PLAY_MS } from "@/lib/openSlot";
 import { tableRecap } from "@/lib/tableRecap";
@@ -286,6 +286,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   const alive = seats.filter((s) => s.outAt == null);
   /** Quem fez a vitória (GW): sai só da conta de VP, e o destaque não muda isso. */
   const winnerId = ended ? tableWinner(seats) : null;
+  const tied = ended ? tableTie(seats) : [];
   const tps = ended ? tablePoints(seats.map((s) => ({ playerId: s.playerId, vp: s.vp ?? 0 }))) : null;
   const atMin = (t: number) => played(elapsedAt(clock, t));
   const validated = validatedAt != null;
@@ -318,6 +319,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
   };
   const endError = ending ? tableVpError(seats.map((s) => vps[s.playerId] ?? 0), n) : null;
   const endWinner = ending ? tableWinner(seats.map((s) => ({ playerId: s.playerId, vp: vps[s.playerId] ?? 0 }))) : null;
+  const endTied = ending && !endError ? tableTie(seats.map((s) => ({ ...s, vp: vps[s.playerId] ?? 0 }))) : [];
   const sendEnd = (extra?: Record<string, string>) => send(declareChampion, { ...Object.fromEntries(seats.map((s) => [`vp_${s.playerId}`, String(vps[s.playerId] ?? 0)])), ...extra });
 
   const picked = seats.find((s) => s.playerId === pick);
@@ -367,7 +369,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 {(vp > 0 || ended) && <span className="mz-chip">{fmtVp(vp)}</span>}
               </span>
               <b>{s.playerId === me ? "Você" : short.get(s.playerId)}</b>
-              <small>{[winnerId === s.playerId ? "Venceu" : championId === s.playerId ? "Destaque" : "", s.outAt != null ? `fora ${hhmm(s.outAt)}` : ""].filter(Boolean).join(" · ")}</small>
+              <small>{[winnerId === s.playerId ? "Venceu" : tied.includes(s.playerId) ? "Empatou" : championId === s.playerId ? "Destaque" : "", s.outAt != null ? `fora ${hhmm(s.outAt)}` : ""].filter(Boolean).join(" · ")}</small>
             </>
           );
           if (canControl && setup && !compact)
@@ -432,7 +434,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
             {winnerId != null ? (
               <>Vitória (GW): <b>{seats.find((s) => s.playerId === winnerId)?.name}</b>, com {fmtVp(liveVp.get(winnerId) ?? 0)} VP.</>
             ) : (
-              "Ninguém fez a vitória (GW): precisa de pelo menos 2 VP e mais que todos."
+              tied.length ? <><b>Empate</b> entre {nameList(tied.map((id) => nameOf(id)))}. Cada um fica com o seu VP, sem GW.</> : "Ninguém fez a vitória (GW): precisa de pelo menos 2 VP e mais que todos."
             )}
             {championId != null && championId !== winnerId && <> Destaque: {short.get(championId)}.</>}
           </p>
@@ -670,7 +672,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                     <b>
                       {s.name}
                       {s.playerId === me ? " (você)" : ""}
-                      {winnerId === s.playerId ? " · venceu a mesa" : championId === s.playerId ? " · destaque" : ""}
+                      {winnerId === s.playerId ? " · venceu a mesa" : tied.includes(s.playerId) ? " · empatou" : championId === s.playerId ? " · destaque" : ""}
                     </b>
                     <small>
                       {s.outAt != null
@@ -821,6 +823,11 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
                 ? "Acerte o VP de cada um. O placar é refeito na hora."
                 : `Confira o VP de cada um.${alive.length > 1 ? " Quem ainda está na mesa entra com ½ VP." : ""} Se alguma eliminação não foi marcada, acerte aqui.`}
             </p>
+            {alive.length > 1 && (
+              <button type="button" className="secondary mz-tie" onClick={() => setVps(Object.fromEntries(finalVps(seats)))}>
+                Empate: ½ VP para quem ficou na mesa
+              </button>
+            )}
             <ul className="mz-vps">
               {seats.map((s) => {
                 const v = vps[s.playerId] ?? 0;
@@ -841,7 +848,7 @@ export function TableClock({ ids, me, canControl, isOrganizer, serverNow, clock:
               <p className="msg error" role="alert">{endError}</p>
             ) : (
               <p className="mz-winner">
-                {endWinner != null ? <>Vitória (GW): <b>{seats.find((s) => s.playerId === endWinner)?.name}</b></> : "Ninguém vence: precisa de pelo menos 2 VP e mais que todos."}
+                {endWinner != null ? <>Vitória (GW): <b>{seats.find((s) => s.playerId === endWinner)?.name}</b></> : endTied.length ? <><b>Empate</b> entre {nameList(endTied.map((id) => nameOf(id)))}: cada um fica com o seu VP, sem GW.</> : "Ninguém vence: precisa de pelo menos 2 VP e mais que todos."}
               </p>
             )}
             <div className="mz-sheet-actions">

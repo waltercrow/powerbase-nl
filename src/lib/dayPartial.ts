@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { isVoidTable } from "./openSlot";
-import { clockElapsed } from "./seating";
+import { clockElapsed, tableTie } from "./seating";
 import { tallyTables, winnerOf } from "./tally";
 
 export type PartialTable = {
@@ -14,13 +14,15 @@ export type PartialTable = {
   /** Validada: está no placar oficial. */
   validated: boolean;
   winnerId: number | null;
+  /** Mesa sem vencedor em que estes jogadores empataram. */
+  tied: number[];
   /** Aberta por engano: não começou ou teve menos de 1 minuto de jogo. */
   isVoid: boolean;
   /** Minutos de jogo; null quando o relógio não foi usado. */
   minutes: number | null;
   players: { playerId: number; name: string; seat: number; vp: number; out: boolean }[];
 };
-export type PartialRow = { playerId: number; name: string; tables: number; vp: number; gw: number; tp: number };
+export type PartialRow = { playerId: number; name: string; tables: number; vp: number; gw: number; tp: number; ties: number };
 
 /** Parcial do dia: situação de cada mesa e a soma das mesas já encerradas (GW, depois VP, depois TP). */
 export async function loadDayPartial(gameDayId: number) {
@@ -56,6 +58,7 @@ export async function loadDayPartial(gameDayId: number) {
         minutes: clock?.startedAt
           ? Math.floor(clockElapsed({ durationMin: 0, startedAt: clock.startedAt.getTime(), pausedAt: clock.pausedAt?.getTime() ?? null, pausedMs: clock.pausedMs }, clock.endedAt?.getTime() ?? now) / 60_000)
           : null,
+        tied: closed ? tableTie(ts) : [],
         winnerId: closed ? winnerOf(ts, clock?.championId) : null,
         players: ts.map((s) => ({ playerId: s.playerId, name: nameOf.get(s.playerId) ?? "?", seat: s.seat, vp: closed ? (s.vp ?? 0) : (liveVp.get(s.playerId) ?? 0), out: s.outAt != null })),
       };
@@ -66,7 +69,7 @@ export async function loadDayPartial(gameDayId: number) {
   const tally = tallyTables(seats.filter((s) => !voids.has(`${s.round}-${s.tableNumber}`)), clocks);
   const rows = tally.size ? [...tally].map(([playerId, t]) => ({ playerId, ...t })) : results;
   const standings: PartialRow[] = rows
-    .map((r) => ({ playerId: r.playerId, name: nameOf.get(r.playerId) ?? "?", tables: r.tables, vp: r.vp, gw: r.gw, tp: r.tp }))
+    .map((r) => ({ playerId: r.playerId, name: nameOf.get(r.playerId) ?? "?", tables: r.tables, vp: r.vp, gw: r.gw, tp: r.tp, ties: tables.filter((t) => !t.isVoid && t.tied.includes(r.playerId)).length }))
     .sort((a, b) => b.gw - a.gw || b.vp - a.vp || b.tp - a.tp || a.name.localeCompare(b.name));
   const openTables = tables.filter((t) => t.state !== "encerrada" && !t.isVoid).length;
   return { day, tables, standings, openTables };

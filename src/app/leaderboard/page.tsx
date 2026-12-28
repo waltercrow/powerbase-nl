@@ -3,7 +3,7 @@ import { Avatar } from "@/components/Avatar";
 import { MONTHS, capitalize, longDate, shortDate, todayIso } from "@/lib/dates";
 import { parsePeriod } from "@/lib/period";
 import { FIRST_SEASON, TEST_SEASON, seasonLabel } from "@/lib/season";
-import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, photoVersions, resultRowsForPeriod, unpublishedTables } from "@/lib/queries";
+import { availablePeriods, deckRowsForPeriod, missingDeckCount, periodSummary, photoVersions, resultRowsForPeriod, tiesForPeriod, unpublishedTables } from "@/lib/queries";
 import { computeDeckStandings, computeStandings } from "@/lib/ranking";
 import { currentPlayer } from "@/lib/session";
 import { Filters } from "./Filters";
@@ -23,13 +23,14 @@ export default async function LeaderboardPage({
   const tab = sp.aba === "decks" ? "decks" : sp.aba === "panteao" ? "panteao" : "jogadores";
   const today = todayIso();
   const me = await currentPlayer();
-  const [rows, periods, summary, deckRows, missing, waiting] = await Promise.all([
+  const [rows, periods, summary, deckRows, missing, waiting, ties] = await Promise.all([
     resultRowsForPeriod(period),
     availablePeriods(),
     periodSummary(period, today),
     tab === "decks" ? deckRowsForPeriod(period) : Promise.resolve([]),
     me ? missingDeckCount(me.id) : Promise.resolve(0),
     me ? unpublishedTables() : Promise.resolve([]),
+    tiesForPeriod(period),
   ]);
   const standings = computeStandings(rows, minTables);
   const below = new Set(rows.map((r) => r.playerId)).size - standings.length;
@@ -130,6 +131,7 @@ export default async function LeaderboardPage({
                   <th className="num" title="Em quantos dias de jogo a pessoa jogou">Presenças</th>
                   <th className="num" title="Total de mesas jogadas">Mesas</th>
                   <th className="num" title="Game Wins: mesas vencidas">GW</th>
+                  <th className="num" title="Mesas que terminaram empatadas, sem GW">Empates</th>
                   <th className="num" title="Victory Points somados em todas as mesas">VP</th>
                   <th className="num" title="Tournament Points: pontos pela colocação em VP em cada mesa">TP</th>
                   <th className="num" title="VP dividido pelo número de mesas">Média VP</th>
@@ -156,6 +158,7 @@ export default async function LeaderboardPage({
                     <td className="num">{s.days}</td>
                     <td className="num">{s.tables}</td>
                     <td className="num gw">{s.gw}</td>
+                    <td className="num dim">{ties.get(s.playerId) ?? 0}</td>
                     <td className="num">{fmt(s.vp)}</td>
                     <td className="num dim">{fmt(s.tp, Number.isInteger(s.tp) ? 0 : 1)}</td>
                     <td className="num dim">{fmt(s.vpPerTable, 2)}</td>
@@ -210,6 +213,8 @@ export default async function LeaderboardPage({
         <dl>
           <dt>GW</dt>
           <dd>Game Wins, as mesas vencidas. Vence a mesa quem termina com mais VP e pelo menos 2, sozinho no topo.</dd>
+          <dt>Empates</dt>
+          <dd>Mesas que terminaram sem vencedor, com jogadores empatados. Não dão GW: cada um soma o seu VP e divide o TP da colocação.</dd>
           <dt>VP</dt>
           <dd>Victory Points. 1 por presa eliminada, mais 1 para quem fica por último na mesa. Se o tempo acaba, cada jogador ainda na mesa ganha ½.</dd>
           <dt>TP</dt>

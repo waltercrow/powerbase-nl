@@ -41,6 +41,7 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
         <div>
           <h1>Meus jogos</h1>
           <p className="lb-sub">O organizador lança mesas, VP e GW. Aqui você diz com qual deck jogou em cada dia. Depois de confirmado, o deck fica travado.</p>
+          <p><Link href="/meus-decks#subir" className="btn-ghost">Subir um deck</Link></p>
         </div>
       </div>
 
@@ -70,9 +71,9 @@ export default async function MeusJogosPage({ searchParams }: { searchParams: Pr
       )}
 
       {decks.length === 0 ? (
-        <Link href="/meus-decks" className="notice">
+        <Link href="/meus-decks#subir" className="notice">
           <span>
-            <strong>Importe seu deck primeiro.</strong> Depois é só escolher aqui com qual jogou em cada dia.
+            <strong>Suba o seu deck primeiro.</strong> Depois é só escolher aqui com qual jogou em cada dia.
           </span>
           <span className="arrow">→</span>
         </Link>

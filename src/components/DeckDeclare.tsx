@@ -1,8 +1,19 @@
-import Link from "next/link";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { declareDeck } from "@/app/actions/decks";
 import { ActionForm } from "@/components/ActionForm";
+
+/** Decks de um jogador para escolher na mesa: a versão mais nova de cada um. */
+export async function latestDecks(playerId: number) {
+  const db = await getDb();
+  const rows = await db
+    .select({ deckId: schema.decks.id, name: schema.decks.name, versionId: schema.deckVersions.id, version: schema.deckVersions.version })
+    .from(schema.decks)
+    .innerJoin(schema.deckVersions, eq(schema.deckVersions.deckId, schema.decks.id))
+    .where(eq(schema.decks.playerId, playerId))
+    .orderBy(desc(schema.decks.isMain), schema.decks.name, desc(schema.deckVersions.version));
+  return rows.filter((r, i) => rows.findIndex((o) => o.deckId === r.deckId) === i);
+}
 
 type Seat = { playerId: number; name: string; seat: number };
 
@@ -39,14 +50,14 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started, ended 
       <h3>Deck de cada jogador</h3>
       <p className="faint">
         {started
-          ? "Cada mesa conta para o deck jogado nela. Quem ainda não informou pode escolher agora, desde que o deck já estivesse no site quando a partida começou."
-          : "Antes de começar, cada um escolhe o deck que vai jogar. Fica guardada a versão exata de agora. Mudou o deck no VDB ou no Amaranth? Toque em \"Atualizar da origem\" em Meus decks antes."}
+          ? "Cada mesa conta para o deck jogado nela. Quem ainda não escolheu pode escolher na tela desta mesa."
+          : "Cada um escolhe o seu no alto desta tela, no próprio aparelho. Fica guardada a versão exata de agora."}
       </p>
       <ul className="dd-list">
         {seats.map((s) => {
           const d = mine(s.playerId);
-          // Depois do começo, dá para informar o que faltou; trocar, só o organizador.
-          const can = isOrganizer || (s.playerId === me && (!started || !d));
+          // O próprio deck se escolhe na caixa do topo; aqui o organizador escolhe pelos outros.
+          const can = isOrganizer && s.playerId !== me;
           const opts = can ? optionsOf(s.playerId) : [];
           return (
             <li key={s.playerId}>
@@ -71,7 +82,7 @@ export async function DeckDeclare({ ids, seats, me, isOrganizer, started, ended 
                   </select>
                 </ActionForm>
               ) : (
-                s.playerId === me ? <Link href="/meus-decks" className="faint">Importar um deck</Link> : <small className="faint">sem deck no site</small>
+                <small className="faint">sem deck no site</small>
               ))}
             </li>
           );

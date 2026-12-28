@@ -14,6 +14,7 @@ export function DayPartial({ data, meId, links = true }: { data: Data; meId?: nu
   const closed = tables.filter((t) => t.state === "encerrada" && !t.isVoid);
   const validated = closed.length > 0 ? closed.every((t) => t.validated) && openTables === 0 : Boolean(day.validatedAt);
   const waiting = closed.filter((t) => !t.validated).length;
+  const someTie = standings.some((r) => r.ties > 0);
   const rounds = [...new Set(tables.map((t) => t.round))];
   return (
     <div className="pc">
@@ -43,7 +44,7 @@ export function DayPartial({ data, meId, links = true }: { data: Data; meId?: nu
                     {t.players.map((p) => (
                       <li key={p.playerId} className={`${p.out ? "out" : ""} ${p.playerId === meId ? "me" : ""} ${p.playerId === t.winnerId ? "win" : ""}`}>
                         <span>{p.name.split(" ")[0]}{p.playerId === t.winnerId ? " ★" : ""}</span>
-                        <b>{num(p.vp)} VP</b>
+                        <b>{t.tied.includes(p.playerId) ? "empate · " : ""}{num(p.vp)} VP</b>
                       </li>
                     ))}
                   </ol>
@@ -66,7 +67,7 @@ export function DayPartial({ data, meId, links = true }: { data: Data; meId?: nu
         <div className="lb-table-wrap">
           <table className="lb-table pc-sum">
             <thead>
-              <tr><th>#</th><th>Jogador</th><th>Mesas</th><th>GW</th><th>VP</th><th>TP</th></tr>
+              <tr><th>#</th><th>Jogador</th><th>Mesas</th><th>GW</th>{someTie && <th>Empates</th>}<th>VP</th><th>TP</th></tr>
             </thead>
             <tbody>
               {standings.map((r, i) => (
@@ -75,6 +76,7 @@ export function DayPartial({ data, meId, links = true }: { data: Data; meId?: nu
                   <td>{r.name}</td>
                   <td>{num(r.tables)}</td>
                   <td>{r.gw}</td>
+                  {someTie && <td>{r.ties}</td>}
                   <td>{num(r.vp)}</td>
                   <td>{num(r.tp)}</td>
                 </tr>

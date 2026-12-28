@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Avatar } from "@/components/Avatar";
-import { tableWinner } from "@/lib/seating";
+import { nameList, tableTie, tableWinner } from "@/lib/seating";
 import { LANDSCAPE, PORTRAIT, seatSpot } from "@/lib/tableLayout";
 
 type FxSeat = { seat: number; playerId: number; name: string; photo?: number; vp: number | null; outAt: number | null; oustedBy: number | null; withdrew?: boolean };
@@ -40,7 +40,8 @@ export function TableFx({ seats, endedAt, now, nameOf }: { seats: FxSeat[]; ende
       }));
     if (endedAt != null && before.ended == null && now - endedAt < FRESH_MS) {
       const w = tableWinner(seats);
-      scenes.push({ key: `w${endedAt}`, kind: "win", victim: null, hunter: w, text: w != null ? `${nameOf(w)} venceu a mesa` : "Mesa encerrada, sem vencedor", ms: WIN_MS });
+      const tied = tableTie(seats);
+      scenes.push({ key: `w${endedAt}`, kind: "win", victim: null, hunter: w, text: w != null ? `${nameOf(w)} venceu a mesa` : tied.length ? `Empate entre ${nameList(tied.map(nameOf))}` : "Mesa encerrada, sem vencedor", ms: WIN_MS });
     }
     if (scenes.length) setQueue((q) => [...q, ...scenes]);
     // Só reage ao que muda na mesa; a hora e os nomes acompanham.

@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/Avatar";
+import { nameList } from "@/lib/seating";
 import type { RecapEvent } from "@/lib/tableRecap";
 
 type Person = { playerId: number; name: string; photo?: number };
@@ -31,7 +32,7 @@ export function Recap({ events, people, duration, hour, nameOf, vpOf }: { events
               {e.kind === "inicio" && "A partida começou"}
               {e.kind === "eliminado" && (e.by != null ? <><b>{nameOf(e.by)}</b> eliminou <b>{nameOf(e.playerId)}</b></> : <><b>{nameOf(e.playerId)}</b> foi eliminado, e ninguém levou o VP</>)}
               {e.kind === "withdraw" && <><b>{nameOf(e.playerId)}</b> saiu com Withdraw e levou ½ VP</>}
-              {e.kind === "fim" && (e.winner != null ? <><b>{nameOf(e.winner)}</b> venceu a mesa com {vpOf(e.winner)} VP</> : "A partida terminou sem vencedor")}
+              {e.kind === "fim" && (e.winner != null ? <><b>{nameOf(e.winner)}</b> venceu a mesa com {vpOf(e.winner)} VP</> : e.tied.length ? <>Empate entre <b>{nameList(e.tied.map(nameOf))}</b></> : "A partida terminou sem vencedor")}
             </span>
           </li>
         ))}

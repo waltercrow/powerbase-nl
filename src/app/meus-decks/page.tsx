@@ -81,9 +81,9 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
       {sp.ok === "apagado" && <p className="ok">Deck apagado.</p>}
       {sp.ok === "duplicado" && <p className="ok">Cópia criada. Ela começa na versão 1 e pode ser renomeada.</p>}
 
-      <section className="panel md-import">
-        <h2>Importar deck</h2>
-        <ActionForm action={importNewDeck} submitLabel="Importar" className="md-import-form">
+      <section className="panel md-import" id="subir">
+        <h2>Subir um deck</h2>
+        <ActionForm action={importNewDeck} submitLabel="Subir deck" className="md-import-form">
           <label className="grow">
             Link ou lista em texto (TWD, Lackey, JOL)
             <textarea name="input" required rows={2} placeholder="https://vdb.im/decks/..." />
@@ -96,7 +96,7 @@ export default async function MeusDecksPage({ searchParams }: { searchParams: Pr
       </section>
 
       {decks.length === 0 ? (
-        <div className="lb-empty">Você ainda não importou nenhum deck.</div>
+        <div className="lb-empty">Você ainda não subiu nenhum deck.</div>
       ) : (
         <div className="md-grid">
           <div className="md-side">

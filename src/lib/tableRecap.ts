@@ -1,10 +1,10 @@
-import { tableWinner, type LiveSeat } from "./seating";
+import { tableTie, tableWinner, type LiveSeat } from "./seating";
 
 export type RecapEvent =
   | { kind: "inicio"; at: number }
   | { kind: "eliminado"; at: number; playerId: number; by: number | null }
   | { kind: "withdraw"; at: number; playerId: number }
-  | { kind: "fim"; at: number; winner: number | null };
+  | { kind: "fim"; at: number; winner: number | null; tied: number[] };
 
 /**
  * Linha do tempo de uma mesa encerrada, pela hora do relógio de parede. pos vai de 0 (começo) a 100 (fim).
@@ -18,7 +18,7 @@ export function tableRecap(seats: (LiveSeat & { vp: number | null })[], startedA
   const events: RecapEvent[] = [
     ...(startedAt != null ? [{ kind: "inicio" as const, at: startedAt }] : []),
     ...outs,
-    { kind: "fim", at: endedAt, winner: tableWinner(seats) },
+    { kind: "fim", at: endedAt, winner: tableWinner(seats), tied: tableTie(seats) },
   ];
   const from = Math.min(...events.map((e) => e.at));
   const span = Math.max(1, endedAt - from);

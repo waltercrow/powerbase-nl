@@ -5,6 +5,7 @@ import { shortDate } from "@/lib/dates";
 import { loadJogar, type TableCard } from "@/lib/jogar";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { latestDecks } from "@/components/DeckDeclare";
 import { photoVersions } from "@/lib/queries";
 import { OpenTable } from "./OpenTable";
 
@@ -46,9 +47,10 @@ export default async function JogarPage({ searchParams }: { searchParams: Promis
   const { todays, open, pending, todayDays } = await loadJogar(me.isOrganizer);
   const live = todays.filter((t) => t.state === "montando" || t.state === "jogando");
   const db = await getDb();
-  const [roster, photos] = await Promise.all([
+  const [roster, photos, myDecks] = await Promise.all([
     db.select({ id: schema.players.id, name: schema.players.name }).from(schema.players).where(eq(schema.players.active, true)).orderBy(schema.players.name),
     photoVersions(),
+    latestDecks(me.id),
   ]);
   // Só quem está jogando de verdade fica preso: quem está numa mesa que não começou passa para a nova.
   const busy = new Map(
@@ -75,6 +77,16 @@ export default async function JogarPage({ searchParams }: { searchParams: Promis
           start={com ? com.split(",").map(Number) : null}
         />
       </header>
+      {myDecks.length === 0 ? (
+        <Link href="/meus-decks#subir" className="notice">
+          <strong>Suba o seu deck.</strong> Cole o link do VDB ou do Amaranth, e na mesa é só tocar nele.
+          <span className="arrow">→</span>
+        </Link>
+      ) : (
+        <p className="faint jg-day">
+          Você tem {myDecks.length} {myDecks.length === 1 ? "deck" : "decks"} no site. <Link href="/meus-decks#subir">Subir outro deck →</Link>
+        </p>
+      )}
       {todayDays[0] ? (
         <p className="faint jg-day">
           Hoje: {todayDays.map((d) => d.kind === "torneio" ? d.tournamentName : d.location || "dia de jogo").join(", ")}.{" "}

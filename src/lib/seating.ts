@@ -83,6 +83,22 @@ export function tableWinner(seats: { playerId: number; vp: number | null }[]): n
   return top >= 2 && atTop.length === 1 ? atTop[0].playerId : null;
 }
 
+/**
+ * Quem empatou, quando a mesa termina sem vencedor: quem ainda estava na mesa, se houve eliminação marcada,
+ * ou quem dividiu o maior VP. O empate não dá GW (regra 3.7.1): cada um fica com o seu VP e divide o TP. Vazio: não foi empate.
+ */
+export function tableTie(seats: { playerId: number; vp: number | null; outAt?: Date | number | null }[]): number[] {
+  if (!seats.length || seats.some((s) => s.vp == null) || tableWinner(seats) != null) return [];
+  const top = Math.max(...seats.map((s) => s.vp ?? 0));
+  if (top <= 0) return [];
+  const stayed = seats.some((s) => s.outAt != null) ? seats.filter((s) => s.outAt == null && (s.vp ?? 0) > 0) : [];
+  const tied = stayed.length > 1 ? stayed : seats.filter((s) => s.vp === top);
+  return tied.length > 1 ? tied.map((s) => s.playerId) : [];
+}
+
+/** "Ana, Bruno e Caio". */
+export const nameList = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`);
+
 /** Confere os VP de uma mesa: meio em meio ponto, e no máximo 1 VP por jogador da mesa no total. */
 export function tableVpError(vps: number[], players: number): string | null {
   if (vps.some((v) => !Number.isFinite(v) || v < 0)) return "VP inválido.";

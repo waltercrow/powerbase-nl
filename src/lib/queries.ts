@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql, t
 import { getDb, schema } from "@/db";
 import { splitDayByDeck } from "./dayDecks";
 import { tooShort } from "./openSlot";
+import { tableTie } from "./seating";
 import type { Period } from "./period";
 import type { ResultRow } from "./ranking";
 
@@ -283,4 +284,28 @@ export async function unpublishedTables(): Promise<{ gameDayId: number; date: st
     out.set(gameDayId, { gameDayId, date, tables: (out.get(gameDayId)?.tables ?? 0) + 1 });
   }
   return [...out.values()];
+}
+
+/** Quantas mesas do placar cada jogador empatou no período. */
+export async function tiesForPeriod(period: Period): Promise<Map<number, number>> {
+  const db = await getDb();
+  const conds: SQL[] = [official(), isNotNull(schema.tableClocks.validatedAt)];
+  if (period.from) conds.push(gte(schema.gameDays.date, period.from));
+  if (period.to) conds.push(lte(schema.gameDays.date, period.to));
+  const s = schema.tableSeats;
+  const c = schema.tableClocks;
+  const rows = await db
+    .select({ gameDayId: s.gameDayId, round: s.round, tableNumber: s.tableNumber, playerId: s.playerId, vp: s.vp, outAt: s.outAt })
+    .from(s)
+    .innerJoin(c, and(eq(c.gameDayId, s.gameDayId), eq(c.round, s.round), eq(c.tableNumber, s.tableNumber)))
+    .innerJoin(schema.gameDays, eq(schema.gameDays.id, s.gameDayId))
+    .where(and(...conds));
+  const tables = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const key = `${r.gameDayId}-${r.round}-${r.tableNumber}`;
+    tables.set(key, [...(tables.get(key) ?? []), r]);
+  }
+  const out = new Map<number, number>();
+  for (const t of tables.values()) for (const id of tableTie(t)) out.set(id, (out.get(id) ?? 0) + 1);
+  return out;
 }
