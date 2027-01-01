@@ -13,8 +13,8 @@
     "db:migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.3",
-    "@sentry/nextjs": "^11.29.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@sentry/nextjs": "^11.30.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "@vercel/blob": "^3.0.1",
@@ -23,7 +23,7 @@
     "firebase": "^13.5.1",
     "jose": "^6.3.1",
     "next": "^16.5.3",
-    "nodemailer": "^11.1.0",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
@@ -41,7 +41,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
